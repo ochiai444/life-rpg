@@ -21,7 +21,17 @@ function kiosk(b: Builder, x: number, z: number, name: string, colors = [0xff5d5
   b.lamp(x, 2.3, z + 1.8, 0xffe0a0, 7);
 }
 
+/** 깔아 둔 길 (풀을 흩뿌릴 때 피한다) */
+const PATHS: [number, number, number, number, number][] = [];
+function onPath(x: number, z: number): boolean {
+  return PATHS.some(([x0, z0, x1, z1, w]) => {
+    const dx = x1 - x0, dz = z1 - z0;
+    const t = Math.max(0, Math.min(1, ((x - x0) * dx + (z - z0) * dz) / (dx * dx + dz * dz)));
+    return Math.hypot(x - x0 - t * dx, z - z0 - t * dz) < w / 2 + 0.6;
+  });
+}
 function path(b: Builder, x0: number, z0: number, x1: number, z1: number, w = 3.2): void {
+  PATHS.push([x0, z0, x1, z1, w]);
   const len = Math.hypot(x1 - x0, z1 - z0);
   const m = b.cube(0xe9dcbf, [(x0 + x1) / 2, 0.02, (z0 + z1) / 2], [w, 0.04, len]);
   m.rotation.y = Math.atan2(x1 - x0, z1 - z0);
@@ -49,6 +59,7 @@ function npc(b: Builder, look: string, stage: StageKey, x: number, z: number, ro
 }
 
 export async function buildTown(c: Character, playerLook = ""): Promise<World> {
+  PATHS.length = 0;
   const stage = stageOf(c).key;
   const uni = stage === "university";
   const b = new Builder(stage);
@@ -228,7 +239,7 @@ export async function buildTown(c: Character, playerLook = ""): Promise<World> {
 
   // ---------------- 풀·꽃·돌 흩뿌리기 (포장된 곳과 길은 빼고) ----------------
   const paved: [number, number, number, number][] = [[-13, -11, 13, 22], [13, -27, 56, -5], [32, 11, 48, 23], [-22, -27, 22, -13], [-43, -13, -29, -3]];
-  b.scatter([wx0, -30, wx1, wz1], 2600, rng, (x, z) => paved.some(([a, c, d, e]) => x > a && x < d && z > c && z < e) || (Math.abs(x) < 2.5 && z < -10) || Math.hypot(x + 44, (z - 14) * 1.4) < 7.5);
+  b.scatter([wx0, -30, wx1, wz1], 2600, rng, (x, z) => paved.some(([a, c, d, e]) => x > a && x < d && z > c && z < e) || onPath(x, z) || Math.hypot(x + 44, (z - 14) * 1.4) < 7.5);
 
   // ---------------- 동네 사람들 ----------------
   const npcs: Record<string, Person> = { stage: friend };
