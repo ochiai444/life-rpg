@@ -8,6 +8,19 @@
 - 저장: SQLite (`data/life_rpg.db`, 환경변수 `LIFE_RPG_DB`로 경로 변경 가능)
 - 환경: uv (Python 3.13)
 
+## 데모
+
+![타이틀](docs/demo/images/01_title.png)
+
+| 모습 고르기 | 아기 · 우리 집 | 리듬 미니게임 |
+|---|---|---|
+| ![](docs/demo/images/02_select.png) | ![](docs/demo/images/04_baby_prompt.png) | ![](docs/demo/images/08_rhythm.png) |
+| **유치원생 · 동네** | **합격 통지서** | **대학 캠퍼스** |
+| ![](docs/demo/images/10_town.png) | ![](docs/demo/images/13_admission.png) | ![](docs/demo/images/14_campus.png) |
+
+🎬 플레이 영상 (1분 36초, 소리 포함): [docs/demo/life_rpg_demo.mp4](docs/demo/life_rpg_demo.mp4)
+— 다시 녹화: `tools/demo/record_demo.py` → `tools/demo/mix_demo.py` (사용법은 각 파일 맨 위)
+
 ## 실행
 
 ```bash
