@@ -2,13 +2,14 @@
 // 좌표: 카메라는 +z 쪽에서 -z 쪽(뒤쪽 건물)을 바라본다. 모델: KayKit (CC0), Kenney (CC0)
 import * as THREE from "three";
 import { model } from "./assets";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { Person } from "./person";
 import { LOOKS } from "./assets";
 import { STAGES, type ActionKey, type Character, type StageKey, stageOf } from "../core/rules";
 import { FRIENDS } from "../core/extras";
-import { hashString, seeded, type Rng } from "../core/minigames";
+import { seeded, type Rng } from "../core/minigames";
 
-const CITY = 4;
+export const CITY = 4;
 export const PLACES: Record<StageKey, string> = {
   baby: "우리 집",
   kinder: "햇살 유치원",
@@ -18,7 +19,7 @@ export const PLACES: Record<StageKey, string> = {
   university: "대학 캠퍼스",
 };
 
-export type StationKey = ActionKey | "grades" | "shop" | "friend";
+export type StationKey = ActionKey | "grades" | "shop" | "friend" | "board";
 export interface Station {
   key: StationKey;
   label: string;
@@ -26,8 +27,10 @@ export interface Station {
   pos: THREE.Vector3;
   reach: number;
   markerY: number;
+  npc?: string; // friend: 동네 사람 id ("stage"면 그 단계의 친구)
+  game?: "memory"; // 다른 미니게임을 쓰는 장소 (도서관)
 }
-type Box = [number, number, number, number]; // x0, z0, x1, z1
+export type Box = [number, number, number, number]; // x0, z0, x1, z1
 
 export class Wanderer {
   target: THREE.Vector3;
@@ -152,6 +155,8 @@ export interface World {
   camOffset: THREE.Vector3;
   friend: Person;
   friendPos: THREE.Vector3;
+  npcs: Record<string, Person>;
+  pickupCount: number;
   wanderers: Wanderer[];
   cats: Cat[];
   lamps: THREE.PointLight[];
@@ -160,7 +165,7 @@ export interface World {
   blocked(x: number, z: number, radius?: number): boolean;
 }
 
-class Builder {
+export class Builder {
   root = new THREE.Group();
   boxes: Box[] = [];
   stations: Station[] = [];
@@ -201,8 +206,10 @@ class Builder {
   cube(color: number, pos: [number, number, number], size: [number, number, number], solid = false, opts = {}): THREE.Mesh {
     return this.shape(new THREE.BoxGeometry(...size), color, pos, solid, opts);
   }
-  station(key: StationKey, label: string, icon: string, x: number, z: number, reach: number, markerY = 2.4): void {
-    this.stations.push({ key, label, icon, pos: new THREE.Vector3(x, 0, z), reach, markerY });
+  station(key: StationKey, label: string, icon: string, x: number, z: number, reach: number, markerY = 2.4, extra: Partial<Station> = {}): Station {
+    const s: Station = { key, label, icon, pos: new THREE.Vector3(x, 0, z), reach, markerY, ...extra };
+    this.stations.push(s);
+    return s;
   }
   sign(text: string, pos: [number, number, number], width: number, height = 1.2, rotY = 0): void {
     const board = this.cube(0x5b3a29, pos, [width, height, 0.18]);
@@ -256,6 +263,83 @@ class Builder {
     plane.name = "ground";
     this.root.add(plane);
   }
+  /** 무늬 있는 바닥 (paving: 보도블록, brick: 벽돌) */
+  tile(color: number, x: number, z: number, w: number, d: number, pattern: "paving" | "brick" = "paving", y = 0.015): THREE.Mesh {
+    const c = document.createElement("canvas");
+    c.width = c.height = 64;
+    const g = c.getContext("2d")!;
+    const base = new THREE.Color(color);
+    g.fillStyle = `#${base.getHexString()}`;
+    g.fillRect(0, 0, 64, 64);
+    g.strokeStyle = `#${base.clone().multiplyScalar(0.82).getHexString()}`;
+    g.lineWidth = 3;
+    if (pattern === "paving") {
+      g.strokeRect(1.5, 1.5, 61, 61);
+      g.fillStyle = `#${base.clone().multiplyScalar(0.95).getHexString()}`;
+      g.fillRect(4, 4, 26, 26);
+      g.fillRect(34, 34, 26, 26);
+    } else {
+      for (const yy of [0, 32]) {
+        g.strokeRect(0, yy + 1.5, 64, 30);
+        const off = yy ? 16 : 48;
+        g.beginPath();
+        g.moveTo(off, yy);
+        g.lineTo(off, yy + 32);
+        g.stroke();
+      }
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(w / 2, d / 2);
+    tex.anisotropy = 4;
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95 }));
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.set(x, y, z);
+    mesh.receiveShadow = true;
+    this.root.add(mesh);
+    return mesh;
+  }
+  /** 풀잎·꽃·돌을 잔뜩 흩뿌린다 (InstancedMesh라 가볍다). skip: 깔지 않을 곳 */
+  scatter(area: Box, count: number, rng: Rng, skip: (x: number, z: number) => boolean): void {
+    // 풀 한 포기 = 가는 잎 3장
+    const blades = [-0.08, 0, 0.08].map((dx, i) => {
+      const g = new THREE.ConeGeometry(0.035, 0.28 + i * 0.05, 3);
+      g.translate(dx, 0.14, (i - 1) * 0.04);
+      g.rotateZ(dx * 2);
+      return g;
+    });
+    const tuft = mergeGeometries(blades)!;
+    const grass = new THREE.InstancedMesh(tuft, new THREE.MeshStandardMaterial({ roughness: 1 }), count);
+    const greens = [0x5aa845, 0x6dbb4f, 0x4c9a3a].map((c) => new THREE.Color(c));
+    const flower = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.11, 0), new THREE.MeshStandardMaterial({ roughness: 0.8 }), Math.floor(count / 3));
+    const rock = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.3, 0), new THREE.MeshStandardMaterial({ color: 0x9a9184, roughness: 1, flatShading: true }), Math.floor(count / 20));
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const colors = [0xff6b8b, 0xffd23f, 0xffffff, 0xb980ff, 0xff9f43].map((c) => new THREE.Color(c));
+    const place = (mesh: THREE.InstancedMesh, y: number, scale: () => number, onPlace?: (i: number) => void) => {
+      let i = 0;
+      for (let t = 0; t < mesh.count * 6 && i < mesh.count; t++) {
+        const x = area[0] + rng() * (area[2] - area[0]);
+        const z = area[1] + rng() * (area[3] - area[1]);
+        if (skip(x, z) || this.boxes.some(([a, b, c, d]) => x > a - 0.3 && x < c + 0.3 && z > b - 0.3 && z < d + 0.3)) continue;
+        const s = scale();
+        q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rng() * Math.PI * 2);
+        m.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(s, s * (0.7 + rng() * 0.6), s));
+        mesh.setMatrixAt(i, m);
+        onPlace?.(i);
+        i++;
+      }
+      mesh.count = i;
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.receiveShadow = true;
+      this.root.add(mesh);
+    };
+    place(grass, 0, () => 0.8 + rng() * 0.7, (i) => grass.setColorAt(i, greens[Math.floor(rng() * greens.length)]));
+    place(flower, 0.12, () => 0.8 + rng() * 0.6, (i) => flower.setColorAt(i, colors[Math.floor(rng() * colors.length)]));
+    place(rock, 0.05, () => 0.5 + rng());
+    rock.castShadow = true;
+  }
   lamp(x: number, y: number, z: number, color = 0xffc46b, distance = 9): void {
     const l = new THREE.PointLight(color, 0, distance, 1.6);
     l.position.set(x, y, z);
@@ -285,14 +369,14 @@ class Builder {
   }
 }
 
-function stageNames(stage: StageKey): Record<string, string> {
+export function stageNames(stage: StageKey): Record<string, string> {
   const s = STAGES.find((x) => x.key === stage)!;
   return Object.fromEntries(s.actions.map((a) => [a.key, a.name]));
 }
 
-const ICON: Record<string, string> = { intel: "📘", strength: "💪", sense: "🎨", social: "💬", rest: "😴", grades: "💻", shop: "🛒" };
+export const ICON: Record<string, string> = { intel: "📘", strength: "💪", sense: "🎨", social: "💬", rest: "😴", grades: "💻", shop: "🛒", job: "☕", board: "📜", library: "📚" };
 
-function finish(b: Builder, extra: Omit<World, "root" | "stations" | "boxes" | "lamps" | "blocked">): World {
+export function finish(b: Builder, extra: Omit<World, "root" | "stations" | "boxes" | "lamps" | "blocked">): World {
   const world: World = {
     ...extra,
     root: b.root,
@@ -367,10 +451,12 @@ async function buildHome(): Promise<World> {
   b.root.add(mom.root);
   b.box(3.2, 2.0, 0.8, 0.8);
   b.station("friend", friend.name, ICON.social, 3.2, 2.0, 1.9, 2.4);
+  b.stations[b.stations.length - 1].npc = "stage";
   await b.done();
   const world = finish(b, {
     stage: "baby", place: PLACES.baby, bounds: [-7, -6, 7, 6], spawn: new THREE.Vector3(0, 0, 1),
     camOffset: new THREE.Vector3(0, 10, 10.5), friend: mom, friendPos: new THREE.Vector3(3.2, 0, 2.0),
+    npcs: { stage: mom }, pickupCount: 6,
     wanderers: [], cats: [], pickupArea: [-6, -3, 6, 5.5], outdoor: false,
   });
   const cat = new Cat(-2, 4, [-6, 0, 6, 5.5], rng, 0x9a9a9a);
@@ -379,189 +465,26 @@ async function buildHome(): Promise<World> {
   return world;
 }
 
-// ---------------- 유치원~고등학교: 동네 / 대학 캠퍼스 ----------------
-function townBase(b: Builder, rng: Rng, buildings: string[], campus: boolean): void {
-  b.ground(campus ? 0x7bbf68 : 0xa8e07e, 60, 50, true);
-  // 길: 플레이어 영역 가운데 십자 산책로
-  const path = campus ? 0xd9cdb5 : 0xe9dcbf;
-  b.cube(path, [0, 0.015, 6], [44, 0.03, 2.2]);
-  b.cube(path, [0, 0.015, 2], [2.6, 0.03, 9]);
-  // 도로 (뒤쪽, 가로 방향)
-  for (let x = -28; x <= 28; x += 8) b.prop("city", "road_straight", x, -8, { rot: 90, scale: CITY, solid: false });
-  b.box(0, -8, 70, 8);
-  for (const x of [-18, -6, 6, 18]) {
-    b.prop("city", "streetlight", x, -3.6, { rot: 0, scale: CITY, pad: 0.1 });
-    b.lamp(x - 0.7, 3.6, -3.4, 0xffc46b, 11);
-  }
-  b.prop("city", "car_sedan", -14, -6.5, { rot: 90, scale: CITY, solid: false });
-  b.prop("city", "car_taxi", 10, -9.5, { rot: -90, scale: CITY, solid: false });
-  b.prop("city", campus ? "car_hatchback" : "car_police", 24, -6.5, { rot: 90, scale: CITY, solid: false });
-  buildings.forEach((m, i) => b.prop("city", m, [-18, -10, 10, 18][i], -16, { scale: CITY }));
-  b.prop("city", "building_D", -26, -16, { scale: CITY });
-  b.prop("city", "building_F", 26, -16, { scale: CITY });
-  // 가장자리 울타리 나무
-  for (let x = -22; x <= 22; x += 4) b.prop("city", "bush", x + (rng() - 0.5) * 1.2, 17.5, { scale: CITY * 2.2, solid: false });
-  for (let z = -2; z <= 16; z += 4) for (const x of [-23.5, 23.5]) b.prop("city", "bush", x, z + (rng() - 0.5), { scale: CITY * 2.2, solid: false });
-  b.tree(-21, 14, 1.1);
-  b.tree(21, 14.5, 1.2);
-  b.tree(-21, 1, 0.9);
-  b.tree(21.5, 9, 1.0);
-  b.prop("city", "firehydrant", -8, -2.6, { scale: CITY });
-  b.prop("city", "trash_A", 8.4, -2.6, { scale: CITY });
-  b.prop("city", "trafficlight_A", -1, -4.2, { scale: CITY * 0.9, rot: 0 });
-}
-
-function kiosk(b: Builder, x: number, z: number, name: string): void {
-  // 매점: 지붕 줄무늬 차양 + 진열대
-  b.cube(0xfff4e0, [x, 1.0, z], [4.4, 2.0, 2.4], true);
-  b.cube(0x8b5e3c, [x, 1.05, z + 1.25], [4.2, 0.12, 0.5]);
-  for (let i = 0; i < 7; i++) {
-    const awning = b.cube(i % 2 ? 0xffffff : 0xff5d5d, [x - 2.1 + i * 0.7 + 0.35, 2.45, z + 1.05], [0.7, 0.12, 1.4]);
-    awning.rotation.x = 0.35;
-  }
-  b.cube(0xff5d5d, [x, 2.9, z], [4.6, 0.5, 2.5]);
-  for (let i = 0; i < 5; i++) b.cube([0xffd43b, 0x69db7c, 0x74c0fc, 0xff8787, 0xb197fc][i], [x - 1.6 + i * 0.8, 1.32, z + 1.2], [0.4, 0.4, 0.3]);
-  b.sign(name, [x, 3.55, z + 0.2], 3.2, 0.8);
-  b.lamp(x, 2.3, z + 1.8, 0xffe0a0, 7);
-  b.station("shop", name, ICON.shop, x, z + 2.3, 2.4, 3.9);
-}
-
-async function buildTown(stage: StageKey): Promise<World> {
-  const b = new Builder(stage);
-  const n = stageNames(stage);
-  const rng = seeded(hashString(stage));
-  townBase(b, rng, ["building_B", "building_D", "building_F", "building_H"], false);
-
-  // 지능: 학교 + 공부 책상
-  b.prop("city", "building_C", 0, -16, { scale: CITY * 1.3 });
-  for (const gx of [-3.4, 3.4]) b.cube(0x785a46, [gx, 1.7, -2.6], [0.35, 3.4, 0.35], true);
-  b.sign(PLACES[stage], [0, 3.5, -2.6], 7.2, 1.1);
-  b.prop("furniture", "table_medium", 0, -0.5, { scale: 1.0 });
-  b.prop("furniture", "chair_A", 0, 1.2, { rot: 180 });
-  b.prop("furniture", "book_set", 0, -0.5, { y: 1.0, solid: false });
-  b.station("intel", n.intel, ICON.intel, 0, 0.6, 2.6);
-
-  // 체력: 운동장
-  b.cube(0x5faa5a, [-13, 0.02, 7], [10, 0.04, 7]);
-  for (const [x, z, sx, sz] of [[-13, 3.5, 10, 0.12], [-13, 10.5, 10, 0.12], [-18, 7, 0.12, 7], [-8, 7, 0.12, 7], [-13, 7, 0.12, 7]]) b.cube(0xffffff, [x, 0.05, z], [sx, 0.02, sz]);
-  for (const gx of [-17.6, -8.4]) {
-    for (const gz of [5.8, 8.2]) b.shape(new THREE.CylinderGeometry(0.07, 0.07, 1.4, 8), 0xffffff, [gx, 0.7, gz], true);
-    b.cube(0xffffff, [gx, 1.4, 7], [0.12, 0.12, 2.5]);
-  }
-  b.shape(new THREE.SphereGeometry(0.3, 16, 12), 0xffffff, [-13, 0.3, 7]);
-  b.station("strength", n.strength, ICON.strength, -13, 7, 4.2);
-
-  // 감성: 예술 코너
-  b.prop("furniture", "table_small", 12, 7, { scale: 1.2 });
-  b.prop("furniture", "pictureframe_standing_A", 10.4, 6.2, { scale: 2.4, rot: 180 });
-  b.prop("furniture", "pictureframe_standing_B", 13.6, 6.2, { scale: 2.4, rot: 180 });
-  b.cube(0x28242c, [12, 0.7, 9.6], [2.6, 1.0, 1.0], true);
-  for (let i = 0; i < 10; i++) b.cube(0xffffff, [10.95 + i * 0.235, 1.21, 9.95], [0.2, 0.04, 0.3]);
-  b.station("sense", n.sense, ICON.sense, 12, 8, 3.0);
-
-  // 휴식: 우리 집
-  b.prop("city", "building_A", 15.5, 1.0, { scale: CITY * 0.9 });
-  b.cube(0xb47850, [15.5, 0.02, 5.2], [2.4, 0.04, 1.2]);
-  b.sign("우리 집", [15.5, 3.9, 4.75], 3.2, 0.9);
-  b.station("rest", n.rest, ICON.rest, 15.5, 5.6, 2.4);
-
-  // 상점
-  kiosk(b, -13, -0.8, "햇님 매점");
-  b.flowers(-6, 2, 2.4, 1.2, rng);
-  b.flowers(6, 2.5, 2.4, 1.2, rng);
-  b.prop("city", "bush", -2, 9, { scale: CITY * 1.4 });
-  b.prop("city", "bush", 5, 13, { scale: CITY * 1.4 });
-
-  // 사회성: 벤치의 친구
-  b.prop("city", "bench", -6, 12.5, { scale: CITY });
-  const f = FRIENDS[stage];
-  const friend = new Person(f.look, stage, "idle");
-  friend.root.position.set(-3.8, 0, 12.2);
-  friend.root.rotation.y = 0.5;
-  b.root.add(friend.root);
-  b.box(-3.8, 12.2, 0.8, 0.8);
-  b.station("friend", f.name, ICON.social, -3.8, 12.2, 2.6, friend.height + 0.9);
-
-  await b.done();
-  const world = finish(b, {
-    stage, place: PLACES[stage], bounds: [-24, -3.4, 24, 18], spawn: new THREE.Vector3(0, 0, 5),
-    camOffset: new THREE.Vector3(0, 10, 11.5), friend, friendPos: friend.root.position.clone(),
-    wanderers: [], cats: [], pickupArea: [-20, -2, 20, 16], outdoor: true,
-  });
-  addWanderers(world, b, stage, rng, 3);
-  const cat = new Cat(8, 12, [2, 10, 20, 16], rng);
-  b.root.add(cat.root);
-  world.cats.push(cat);
-  return world;
-}
-
-async function buildCampus(c: Character): Promise<World> {
-  const b = new Builder("university");
-  const rng = seeded(hashString("campus"));
-  townBase(b, rng, ["building_G", "building_E", "building_G", "building_E"], true);
-  const name = (c.university ?? "대학교").split("] ").pop()!;
-  b.prop("city", "building_G", 0, -16, { scale: CITY * 1.5 });
-  b.sign(name, [0, 8.0, -11.8], 7.5);
-  b.prop("city", "watertower", -21, -12, { scale: CITY * 1.6 });
-  // 성적 관리 컴퓨터
-  b.prop("furniture", "table_medium", 0, 1, { scale: 1.0 });
-  b.prop("furniture", "chair_A", 0, 2.6, { rot: 180 });
-  b.cube(0x28282e, [0, 1.55, 0.6], [1.3, 0.85, 0.08]);
-  b.cube(0x5aaaff, [0, 1.57, 0.65], [1.15, 0.7, 0.02], false, { emissive: 0x5aaaff });
-  b.cube(0x3c3c42, [0, 1.05, 1.3], [0.9, 0.05, 0.35]);
-  b.sign("성적 관리", [0, 2.6, 0.5], 2.2, 0.6);
-  b.station("grades", "컴퓨터 (성적 관리)", ICON.grades, 0, 1.6, 2.6, 3.2);
-  kiosk(b, -13, -0.8, "학생 식당");
-  // 기숙사: 하루를 마치는 곳
-  b.prop("city", "building_A", 15.5, 1.0, { scale: CITY * 0.9 });
-  b.cube(0xb47850, [15.5, 0.02, 5.2], [2.4, 0.04, 1.2]);
-  b.sign("기숙사", [15.5, 3.9, 4.75], 3.2, 0.9);
-  b.station("rest", "기숙사", ICON.rest, 15.5, 5.6, 2.4);
-  for (const [x, z] of [[-10, 6], [6, 9], [-14, 12], [14, 12]]) b.prop("city", "bench", x, z, { scale: CITY });
-  b.flowers(-6, 2.5, 2.4, 1.2, rng);
-  b.flowers(6, 2.5, 2.4, 1.2, rng);
-  b.tree(-8, 13, 1.1);
-  b.tree(8, 14, 1.0);
-  const f = FRIENDS.university;
-  const friend = new Person(f.look, "university");
-  friend.root.position.set(12.4, 0, 6.3);
-  friend.root.rotation.y = -0.4;
-  b.root.add(friend.root);
-  b.box(12.4, 6.3, 0.8, 0.8);
-  await b.done();
-  const world = finish(b, {
-    stage: "university", place: PLACES.university, bounds: [-24, -3.4, 24, 18], spawn: new THREE.Vector3(0, 0, 5),
-    camOffset: new THREE.Vector3(0, 10, 11.5), friend, friendPos: friend.root.position.clone(),
-    wanderers: [], cats: [], pickupArea: [-20, -2, 20, 16], outdoor: true,
-  });
-  world.stations.push({ key: "friend", label: f.name, icon: ICON.social, pos: friend.root.position.clone(), reach: 2.6, markerY: friend.height + 0.9 });
-  addWanderers(world, b, "university", rng, 5);
-  const cat = new Cat(-6, 14, [-20, 10, 20, 16], rng, 0x333333);
-  b.root.add(cat.root);
-  world.cats.push(cat);
-  return world;
-}
-
-function addWanderers(world: World, b: Builder, stage: StageKey, rng: Rng, count: number): void {
-  const looks = LOOKS.filter((l) => l !== FRIENDS[stage].look);
+export function addWanderers(world: World, b: Builder, stage: StageKey, rng: Rng, count: number, area: Box = [-18, -1, 18, 15], exclude: string[] = []): void {
+  const looks = LOOKS.filter((l) => l !== FRIENDS[stage].look && !exclude.includes(l));
   for (let i = 0; i < count; i++) {
     let x = 0;
     let z = 0;
     for (let t = 0; t < 50; t++) {
-      x = -18 + rng() * 36;
-      z = -1 + rng() * 16;
+      x = area[0] + rng() * (area[2] - area[0]);
+      z = area[1] + rng() * (area[3] - area[1]);
       if (!world.blocked(x, z, 0.6)) break;
     }
     const p = new Person(looks[Math.floor(rng() * looks.length)], stage);
     p.root.position.set(x, 0, z);
     b.root.add(p.root);
-    world.wanderers.push(new Wanderer(p, [-18, -1, 18, 15], rng));
+    world.wanderers.push(new Wanderer(p, area, rng));
   }
 }
 
-export async function buildWorld(c: Character): Promise<World> {
+export async function buildWorld(c: Character, playerLook = ""): Promise<World> {
   const key = stageOf(c).key;
   if (key === "baby") return buildHome();
-  if (key === "university") return buildCampus(c);
-  return buildTown(key);
+  const { buildTown } = await import("./town");
+  return buildTown(c, playerLook);
 }

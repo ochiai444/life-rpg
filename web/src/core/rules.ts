@@ -26,7 +26,7 @@ export const GRADES = ["PERFECT", "GREAT", "GOOD", "BAD"] as const;
 export type Grade = (typeof GRADES)[number];
 export const PERFORMANCE: Record<Grade, number> = { PERFECT: 2.0, GREAT: 1.5, GOOD: 1.0, BAD: 0.5 };
 
-export type ActionKey = StatKey | "rest";
+export type ActionKey = StatKey | "rest" | "job";
 export interface Action {
   key: ActionKey;
   name: string;
@@ -162,12 +162,28 @@ export interface ActionResult {
   exhausted: boolean;
 }
 
+/** 카페 알바: 중학생부터. 스탯 대신 코인을 벌고(코인은 extras.jobPay) 사회성이 조금 오른다 */
+export const JOB_ACTION: Action = { key: "job", name: "카페 알바", stat: "social", fatigue: 15 };
+export const JOB_MIN_STAGE: StageKey = "middle";
+export function canWork(c: Character): boolean {
+  const order: StageKey[] = ["baby", "kinder", "elementary", "middle", "high", "university"];
+  const i = order.indexOf(stageOf(c).key);
+  return i >= order.indexOf(JOB_MIN_STAGE) && i < order.indexOf("university");
+}
+
+/** 엔딩을 정할 때 스탯 말고도 보는 것: 동네 사람들과 쌓은 하트 합, 알바 횟수 */
+export interface LifeContext {
+  hearts: number;
+  jobs: number;
+}
+
 /** 행동 하나를 수행한 새 상태. 원래 상태는 바꾸지 않는다. bonus: 날씨 등으로 주 스탯에 더해지는 값 */
-export function applyAction(state: Character, key: ActionKey, grade: Grade = "GOOD", bonus = 0): ActionResult {
+export function applyAction(state: Character, key: ActionKey, grade: Grade = "GOOD", bonus = 0, ctx?: LifeContext): ActionResult {
   if (!(grade in PERFORMANCE)) throw new Error(`알 수 없는 등급입니다: ${grade}`);
   const stage = stageOf(state);
   if (stage.key === "university") throw new Error("대학생은 성적 입력으로 성장합니다.");
-  const action = stage.actions.find((a) => a.key === key);
+  if (key === "job" && !canWork(state)) throw new Error("알바는 중학생부터 할 수 있어요.");
+  const action = key === "job" ? JOB_ACTION : stage.actions.find((a) => a.key === key);
   if (!action) throw new Error(`알 수 없는 행동입니다: ${key}`);
 
   const stats: Stats = { ...state.stats };
@@ -179,7 +195,8 @@ export function applyAction(state: Character, key: ActionKey, grade: Grade = "GO
     usedGrade = null;
   } else {
     let [main, side] = statGain(state.fatigue, grade);
-    if (main > 0) main += bonus;
+    if (key === "job") [main, side] = [main > 0 ? 1 : 0, 0]; // 알바는 사회성 +1 고정
+    else if (main > 0) main += bonus;
     stats[action.stat] += main;
     stats[SIDE_STAT[action.stat]] += side;
     gains[action.stat] = main;
@@ -203,7 +220,7 @@ export function applyAction(state: Character, key: ActionKey, grade: Grade = "GO
   let admitted = false;
   if (newStage.key === "university" && next.university === null) {
     const [university, major] = admission(next.stats);
-    next = { ...next, university, major, fatigue: 0, ending: endingFor(next.stats).key };
+    next = { ...next, university, major, fatigue: 0, ending: endingFor(next.stats, ctx).key };
     admitted = true;
   }
   gains.fatigue = next.fatigue - state.fatigue;
@@ -224,18 +241,24 @@ export const ENDINGS: Ending[] = [
   { key: "athlete", icon: "🏅", title: "국가대표 유망주", description: "운동장에서 흘린 땀은 거짓말하지 않는다. 다음 목표는 국가대표!" },
   { key: "artist", icon: "🎨", title: "떠오르는 아티스트", description: "그림과 음악으로 마음을 표현하는 법을 배웠다. 첫 전시회가 기다려진다." },
   { key: "leader", icon: "👑", title: "모두의 리더", description: "어디서든 친구들이 먼저 찾는 사람. 사람을 모으는 힘이 생겼다." },
-  { key: "slow_life", icon: "☕", title: "느긋한 행복러", description: "조금 지치고, 조금 쉬어 가며 자랐다. 그래도 하루하루가 즐거웠다." },
+  { key: "town_star", icon: "🌟", title: "동네 인기스타", description: "빵집 아저씨도, 도서관 사서도, 공원 할머니도 모두 내 이름을 안다. 어딜 가도 인사가 쏟아진다." },
+  { key: "ceo", icon: "☕", title: "카페 사장님의 꿈", description: "알바하며 배운 커피 향과 손님들의 미소. 언젠가 나만의 카페를 열 거야." },
+  { key: "slow_life", icon: "🛋️", title: "느긋한 행복러", description: "조금 지치고, 조금 쉬어 가며 자랐다. 그래도 하루하루가 즐거웠다." },
   { key: "ordinary", icon: "🌱", title: "평범해서 더 특별한", description: "특별한 한 방은 없었지만, 차곡차곡 쌓은 하루들이 나를 만들었다." },
 ];
 export const ENDINGS_BY_KEY = Object.fromEntries(ENDINGS.map((e) => [e.key, e]));
 const SPECIALIST: Record<StatKey, string> = { intel: "genius_dev", strength: "athlete", sense: "artist", social: "leader" };
 
-export function endingFor(stats: Stats): Ending {
+export const TOWN_STAR_HEARTS = 25;
+export const CEO_JOBS = 10;
+export function endingFor(stats: Stats, ctx?: LifeContext): Ending {
   const total = statTotal(stats);
   const top = topStat(stats);
   let key = "ordinary";
   if (total >= 340) key = "top_student";
   else if (Math.min(...STAT_KEYS.map((k) => stats[k])) >= 50) key = "allrounder";
+  else if (ctx && ctx.hearts >= TOWN_STAR_HEARTS) key = "town_star";
+  else if (ctx && ctx.jobs >= CEO_JOBS) key = "ceo";
   else if (stats[top] >= 90) key = SPECIALIST[top];
   else if (total < 140) key = "slow_life";
   return ENDINGS_BY_KEY[key];
@@ -265,6 +288,10 @@ export const ACHIEVEMENTS: Achievement[] = [
   { key: "pet_lover", title: "동물 친구", description: "고양이를 10번 쓰다듬기" },
   { key: "quest_master", title: "퀘스트 마스터", description: "일일 퀘스트 10개 완료" },
   { key: "shopper", title: "단골 손님", description: "상점에서 물건 5번 사기" },
+  { key: "part_timer", title: "알바 신입", description: "카페 알바 5번 하기" },
+  { key: "explorer", title: "동네 탐험가", description: "동네의 모든 구역 가 보기" },
+  { key: "popular", title: "인싸", description: "동네 사람 3명과 하트 5개 이상" },
+  { key: "story", title: "이야기 수집가", description: "동네 사람의 숨은 이야기 3개 듣기" },
 ];
 export const ACHIEVEMENTS_BY_KEY = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.key, a]));
 

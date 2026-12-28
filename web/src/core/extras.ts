@@ -48,11 +48,12 @@ export const ITEMS_BY_KEY: Record<string, ShopItem> = Object.fromEntries(SHOP_IT
 export const FATIGUE_RELIEF: Record<string, number> = { snack: 15, energy: 35 };
 
 // ---------------- 일일 퀘스트 ----------------
-export type QuestKind = "action" | "great" | "pickup" | "talk" | "pet" | "buy" | "rest" | "wave";
+export type QuestKind = "action" | "great" | "pickup" | "talk" | "pet" | "buy" | "rest" | "wave" | "job" | "visit" | "memory";
 export interface Quest {
   id: string;
   kind: QuestKind;
   stat?: StatKey;
+  district?: DistrictKey;
   goal: number;
   progress: number;
   reward: number;
@@ -64,7 +65,10 @@ export type QuestEvent =
   | { type: "talk" }
   | { type: "pet" }
   | { type: "buy" }
-  | { type: "wave" };
+  | { type: "wave" }
+  | { type: "job" }
+  | { type: "memory" }
+  | { type: "visit"; district: DistrictKey };
 
 const STAT_LABEL: Record<StatKey, string> = { intel: "지능", strength: "체력", sense: "감성", social: "사회성" };
 export const QUEST_REWARD = 20;
@@ -74,6 +78,9 @@ export const ALL_QUESTS_BONUS = 30;
 export function questsForDay(day: number, stage: StageKey, seed: string): Quest[] {
   const rng = seeded(hashString(`${seed}:quest:${day}`));
   const stat = (["intel", "strength", "sense", "social"] as StatKey[])[Math.floor(rng() * 4)];
+  const visitable = DISTRICTS.filter((d) => d.key !== "plaza");
+  const district = visitable[Math.floor(rng() * visitable.length)];
+  const working = stage === "middle" || stage === "high";
   const pool: Omit<Quest, "id" | "progress" | "reward">[] = [
     { kind: "action", stat, goal: 1, text: `${STAT_LABEL[stat]} 행동 하기` },
     { kind: "great", goal: 1, text: "미니게임에서 GREAT 이상 받기" },
@@ -82,10 +89,22 @@ export function questsForDay(day: number, stage: StageKey, seed: string): Quest[
     { kind: "pet", goal: 2, text: "고양이 2번 쓰다듬기" },
     { kind: "buy", goal: 1, text: "상점에서 물건 사기" },
     { kind: "wave", goal: 2, text: "Q로 손 흔들어 인사하기 2번" },
+    { kind: "visit", district: district.key, goal: 1, text: `${district.icon} ${district.name}에 가 보기` },
+    { kind: "talk", goal: 2, text: "동네 사람 2명과 이야기하기" },
+    { kind: "memory", goal: 1, text: "도서관에서 기억력 게임 하기" },
+    { kind: "job", goal: 1, text: "카페에서 알바하기" },
   ];
-  const allowed = pool.filter((q) => !(q.kind === "buy" && stage === "baby") && !(q.kind === "pet" && stage === "university")
-    && !(stage === "university" && (q.kind === "action" || q.kind === "great")));
-  return shuffle(allowed, rng).slice(0, 3).map((q, i) => ({ ...q, id: `${day}-${i}`, progress: 0, reward: QUEST_REWARD }));
+  const town = stage !== "baby";
+  const allowed = pool.filter(
+    (q) =>
+      !(q.kind === "buy" && !town) &&
+      !(q.kind === "visit" && !town) &&
+      !(q.kind === "talk" && q.goal > 1 && !town) &&
+      !(q.kind === "memory" && (!town || stage === "university")) &&
+      !(q.kind === "job" && !working) &&
+      !(stage === "university" && (q.kind === "action" || q.kind === "great")),
+  );
+  return shuffle(allowed, rng).filter((q, i, list) => list.findIndex((x) => x.kind === q.kind) === i).slice(0, 3).map((q, i) => ({ ...q, id: `${day}-${i}`, progress: 0, reward: QUEST_REWARD }));
 }
 
 export function questMatches(q: Quest, e: QuestEvent): boolean {
@@ -105,6 +124,12 @@ export function questMatches(q: Quest, e: QuestEvent): boolean {
       return q.kind === "buy";
     case "wave":
       return q.kind === "wave";
+    case "job":
+      return q.kind === "job";
+    case "memory":
+      return q.kind === "memory";
+    case "visit":
+      return q.kind === "visit" && q.district === e.district;
   }
 }
 
@@ -216,3 +241,120 @@ export function addHearts(before: number, amount: number): { hearts: number; rew
 
 export const PET_RELIEF = 5; // 고양이를 쓰다듬으면 피로 -5 (하루 3번까지)
 export const PET_DAILY_LIMIT = 3;
+
+// ---------------- 열린 동네: 구역 ----------------
+export type DistrictKey = "plaza" | "school" | "park" | "shops" | "culture" | "home";
+export interface District {
+  key: DistrictKey;
+  name: string;
+  icon: string;
+  rect: [number, number, number, number]; // x0, z0, x1, z1 (카메라는 +z 쪽에서 -z 쪽을 본다)
+  color: string; // 미니맵 색
+}
+export const WORLD_BOUNDS: [number, number, number, number] = [-56, -46, 56, 46];
+export const DISTRICTS: District[] = [
+  { key: "plaza", name: "중앙 광장", icon: "⛲", rect: [-13, -11, 13, 22], color: "#e9dcbf" },
+  { key: "school", name: "학교 앞", icon: "🏫", rect: [-24, -46, 24, -11], color: "#ffd8a8" },
+  { key: "park", name: "햇살 공원", icon: "🌳", rect: [-56, -30, -13, 20], color: "#8fd18b" },
+  { key: "shops", name: "상점가", icon: "🛍️", rect: [13, -30, 56, 10], color: "#ffc9de" },
+  { key: "culture", name: "문화 거리", icon: "🎭", rect: [13, 10, 56, 46], color: "#d0bfff" },
+  { key: "home", name: "우리 동네", icon: "🏡", rect: [-56, 20, -13, 46], color: "#b2e0f7" },
+];
+export function districtAt(x: number, z: number): District | null {
+  // 광장은 가운데라 다른 구역보다 나중에 본다
+  const order = [...DISTRICTS.filter((d) => d.key !== "plaza"), DISTRICTS[0]];
+  return order.find(({ rect: [x0, z0, x1, z1] }) => x >= x0 && x <= x1 && z >= z0 && z <= z1) ?? null;
+}
+
+// ---------------- 카페 알바 ----------------
+export const JOB_PAY: Record<Grade, number> = { PERFECT: 60, GREAT: 45, GOOD: 30, BAD: 15 };
+
+// ---------------- 동네 사람들 (유치원생부터 동네에 산다) ----------------
+export interface ResidentStory {
+  title: string;
+  text: string;
+  coins: number;
+}
+export interface Resident {
+  id: string;
+  name: string;
+  look: string;
+  face: string;
+  district: DistrictKey;
+  pos: [number, number];
+  lines: string[][];
+  stories: Record<number, ResidentStory>; // 이 하트에 처음 닿으면 들려주는 이야기
+}
+export const STORY_HEARTS = [5, 10];
+export const RESIDENTS: Resident[] = [
+  {
+    id: "baker", name: "빵집 김 사장님", look: "male-c", face: "👨‍🍳", district: "shops", pos: [30, -6],
+    lines: [
+      ["어서 와라! 갓 구운 소보로 냄새 좋지?", "빵은 기다림의 음식이란다."],
+      ["오늘도 왔구나. 크루아상 하나 맛볼래?", "새벽 네 시에 반죽을 시작하지."],
+      ["네가 오면 가게가 환해지는구나.", "요즘 새 메뉴를 고민 중인데, 같이 생각해 줄래?"],
+      ["우리 단골 중의 단골! 평생 할인이다, 하하!", "네 이름을 붙인 빵을 만들어 볼까?"],
+    ],
+    stories: {
+      5: { title: "사장님의 어린 시절", text: "사실 나는 어릴 때 빵을 싫어했단다.\n그런데 할머니가 구워 주신 단팥빵 하나가 모든 걸 바꿨지.\n누군가에게 그런 빵을 만들어 주고 싶어서 빵집을 열었어.", coins: 40 },
+      10: { title: "비밀 레시피", text: "이건 아무한테도 안 알려 준 할머니의 단팥빵 레시피야.\n네가 언젠가 소중한 사람에게 구워 주렴.", coins: 100 },
+    },
+  },
+  {
+    id: "librarian", name: "도서관 사서 은지 씨", look: "female-d", face: "👩‍🏫", district: "culture", pos: [38, 30],
+    lines: [
+      ["쉿, 도서관에서는 조용히~ 반가워요.", "찾는 책이 있으면 말해 줘요."],
+      ["이번 주 추천 도서는 모험 소설이에요.", "책갈피 하나 줄까요?"],
+      ["당신이 빌려 간 책, 다들 따라 읽더라고요.", "글 쓰는 것도 좋아해요?"],
+      ["우리 도서관 명예 회원으로 임명합니다!", "언젠가 당신이 쓴 책이 이 서가에 꽂히길."],
+    ],
+    stories: {
+      5: { title: "서가 뒤의 편지", text: "오래된 책 사이에서 50년 전 편지를 발견한 적이 있어요.\n주인을 찾아 돌려줬더니 할머니가 우셨죠.\n책은 시간을 건너는 배 같아요.", coins: 40 },
+      10: { title: "사서의 꿈", text: "어릴 때 저는 말을 더듬어서 친구가 없었어요.\n그때 도서관이 제 유일한 친구였죠.\n이제는 제가 누군가의 도서관이 되고 싶어요.", coins: 100 },
+    },
+  },
+  {
+    id: "grandma", name: "공원 할머니", look: "female-a", face: "👵", district: "park", pos: [-30, 10],
+    lines: [
+      ["아이고, 예쁜 것. 비둘기 밥 줄래?", "오늘 날씨가 참 좋구나."],
+      ["너 볼 때마다 손주 생각이 나는구나.", "사탕 하나 먹으렴."],
+      ["할미가 옛날이야기 해 줄까?", "꾸준한 게 제일이란다."],
+      ["너는 이 할미의 보물이야.", "늘 건강하고 행복하거라."],
+    ],
+    stories: {
+      5: { title: "공원 벤치의 약속", text: "이 벤치는 할아버지랑 처음 만난 곳이란다.\n매일 여기서 기다리면 꼭 오셨지.\n이제는 내가 너를 기다리게 됐구나.", coins: 40 },
+      10: { title: "할머니의 손뜨개", text: "겨울이 오기 전에 떴단다. 목도리야.\n추운 날엔 할미 생각하면서 두르렴.", coins: 100 },
+    },
+  },
+  {
+    id: "coach", name: "축구부 박 코치", look: "male-b", face: "🧔", district: "park", pos: [-42, -18],
+    lines: [
+      ["어이! 몸 좀 풀었나?", "운동은 거짓말을 안 한다!"],
+      ["자세가 많이 좋아졌어!", "물 자주 마셔라!"],
+      ["너라면 주장도 할 수 있겠는데?", "포기하지 않는 게 진짜 실력이야."],
+      ["내가 가르친 선수 중 최고다!", "언제든 운동장으로 와라!"],
+    ],
+    stories: {
+      5: { title: "코치의 부상", text: "나도 국가대표가 꿈이었지.\n결승 전날 무릎을 다쳐서 그만뒀어.\n그래서 이제는 꿈꾸는 아이들 옆을 지키고 싶다.", coins: 40 },
+      10: { title: "주장 완장", text: "이건 내가 선수 시절 차던 주장 완장이다.\n너한테 주고 싶다. 앞장서는 사람이 되어라.", coins: 100 },
+    },
+  },
+  {
+    id: "cafe", name: "카페 사장님 미나", look: "female-e", face: "👩‍🍳", district: "shops", pos: [44, -14],
+    lines: [
+      ["어서 오세요~ 오늘은 뭐 마실래요?", "라테 아트 보여 줄까요?"],
+      ["손님 이름 기억하는 게 제 특기예요!", "주문 받는 거 생각보다 재밌어요."],
+      ["알바생들이 다 당신 같으면 좋겠어요.", "새 원두가 들어왔어요, 맛볼래요?"],
+      ["우리 카페의 얼굴이에요!", "언젠가 2호점을 맡길지도?"],
+    ],
+    stories: {
+      5: { title: "작은 카페의 시작", text: "회사를 그만두고 이 카페를 열 때 다들 말렸어요.\n첫 달엔 손님이 하루 세 명이었죠.\n그래도 매일 문을 열었더니 지금이 됐어요.", coins: 40 },
+      10: { title: "단골 노트", text: "이건 3년 동안 쓴 단골 손님 노트예요.\n좋아하는 메뉴, 생일, 고민까지.\n장사는 사람을 기억하는 일이더라고요.", coins: 100 },
+    },
+  },
+];
+export const RESIDENTS_BY_ID: Record<string, Resident> = Object.fromEntries(RESIDENTS.map((r) => [r.id, r]));
+/** 하트가 before → after로 오를 때 새로 열린 이야기들 */
+export function storiesUnlocked(r: Resident, before: number, after: number): ResidentStory[] {
+  return STORY_HEARTS.filter((h) => before < h && after >= h).map((h) => r.stories[h]);
+}

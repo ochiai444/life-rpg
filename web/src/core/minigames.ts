@@ -7,7 +7,7 @@ export type Rng = () => number;
 export const gradeFromRatio = (r: number): Grade => (r >= 0.95 ? "PERFECT" : r >= 0.7 ? "GREAT" : r >= 0.4 ? "GOOD" : "BAD");
 
 export abstract class Minigame {
-  abstract readonly kind: "timing" | "mash" | "rhythm" | "talk";
+  abstract readonly kind: "timing" | "mash" | "rhythm" | "talk" | "memory" | "order";
   abstract readonly title: string;
   abstract readonly help: string;
   done = false;
@@ -233,4 +233,118 @@ export function hashString(s: string): number {
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
   return h >>> 0;
+}
+
+/** 기억력 카드 (도서관, 지능): 8장 중 같은 그림 두 장을 찾는다. 틀릴수록, 시간이 다 되면 점수가 깎인다 */
+export class MemoryGame extends Minigame {
+  readonly kind = "memory";
+  readonly title = "기억력 카드";
+  readonly help = "1~8 (또는 클릭)으로 카드를 뒤집어 같은 그림 짝을 찾으세요!";
+  static TIME = 25;
+  static PEEK = 0.7;
+  cards: string[];
+  matched: boolean[];
+  open: number[] = [];
+  mistakes = 0;
+  hide = 0; // 틀린 두 장을 보여 주는 남은 시간
+  constructor(rng: Rng = Math.random) {
+    super();
+    const faces = shuffle(["📕", "🔭", "🧪", "🌍", "🎻", "🦉"], rng).slice(0, 4);
+    this.cards = shuffle([...faces, ...faces], rng);
+    this.matched = this.cards.map(() => false);
+  }
+  get pairs() {
+    return this.matched.filter(Boolean).length / 2;
+  }
+  get remaining() {
+    return Math.max(0, MemoryGame.TIME - this.time);
+  }
+  get ratio() {
+    if (this.pairs < 4) return (this.pairs / 4) * 0.6;
+    return Math.max(0.4, 1 - this.mistakes * 0.1);
+  }
+  update(dt: number) {
+    super.update(dt);
+    if (this.done) return;
+    if (this.hide > 0) {
+      this.hide -= dt;
+      if (this.hide <= 0) this.open = [];
+    }
+    if (this.time >= MemoryGame.TIME) this.done = true;
+  }
+  isFaceUp(i: number) {
+    return this.matched[i] || this.open.includes(i);
+  }
+  press(key: string) {
+    const i = Number(key) - 1;
+    if (this.done || !(i >= 0 && i < this.cards.length) || this.hide > 0 || this.isFaceUp(i)) return;
+    this.open.push(i);
+    if (this.open.length < 2) return;
+    const [a, b] = this.open;
+    if (this.cards[a] === this.cards[b]) {
+      this.matched[a] = this.matched[b] = true;
+      this.open = [];
+      if (this.pairs === 4) this.done = true;
+    } else {
+      this.mistakes += 1;
+      this.hide = MemoryGame.PEEK;
+    }
+  }
+}
+
+/** 카페 주문 받기 (알바): 손님 주문을 잠깐 보고 기억해서 1~4로 같은 순서대로 담는다. 손님 3명 */
+export const MENU = ["☕", "🧋", "🍰", "🥐"];
+export class OrderGame extends Minigame {
+  readonly kind = "order";
+  readonly title = "주문 받기";
+  readonly help = "주문을 기억했다가 1~4로 같은 순서대로 담으세요!";
+  static CUSTOMERS = 3;
+  static SHOW = 2.2;
+  orders: number[][];
+  customer = 0;
+  showing = OrderGame.SHOW;
+  input: number[] = [];
+  correct = 0;
+  results: boolean[] = [];
+  pause = 0;
+  constructor(rng: Rng = Math.random) {
+    super();
+    this.orders = Array.from({ length: OrderGame.CUSTOMERS }, (_, c) => Array.from({ length: 2 + c }, () => Math.floor(rng() * MENU.length)));
+  }
+  get total() {
+    return this.orders.reduce((t, o) => t + o.length, 0);
+  }
+  get ratio() {
+    return this.correct / this.total;
+  }
+  get order() {
+    return this.orders[Math.min(this.customer, this.orders.length - 1)];
+  }
+  update(dt: number) {
+    super.update(dt);
+    if (this.done) return;
+    if (this.pause > 0) {
+      this.pause -= dt;
+      if (this.pause <= 0) {
+        this.customer += 1;
+        this.input = [];
+        if (this.customer >= this.orders.length) this.done = true;
+        else this.showing = OrderGame.SHOW;
+      }
+      return;
+    }
+    if (this.showing > 0) this.showing -= dt;
+  }
+  press(key: string) {
+    const item = Number(key) - 1;
+    if (this.done || this.showing > 0 || this.pause > 0 || !(item >= 0 && item < MENU.length)) return;
+    this.input.push(item);
+    const order = this.order;
+    if (this.input.length === order.length) {
+      const hits = order.filter((x, i) => this.input[i] === x).length;
+      this.correct += hits;
+      this.results.push(hits === order.length);
+      this.pause = 0.9;
+    }
+  }
 }

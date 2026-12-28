@@ -129,3 +129,105 @@ describe("저장", () => {
     for (const bad of ["0", "31", "2.5", "abc", "99999999999999999999"]) expect(() => parseCredits(bad)).toThrow();
   });
 });
+
+import * as R from "../src/core/rules";
+import { MemoryGame, OrderGame } from "../src/core/minigames";
+
+describe("열린 동네 콘텐츠", () => {
+  it("구역 찾기: 광장은 가운데, 나머지는 각자의 사각형", () => {
+    expect(X.districtAt(0, 0)!.key).toBe("plaza");
+    expect(X.districtAt(-36, -8)!.key).toBe("park");
+    expect(X.districtAt(45, -18)!.key).toBe("shops");
+    expect(X.districtAt(40, 20)!.key).toBe("culture");
+    expect(X.districtAt(-34, 30)!.key).toBe("home");
+    expect(X.districtAt(0, -20)!.key).toBe("school");
+  });
+  it("동네 사람들은 자기 구역 안에 산다", () => {
+    for (const r of X.RESIDENTS) expect(X.districtAt(...r.pos)!.key).toBe(r.district);
+  });
+  it("이야기는 하트 5·10개를 넘을 때 한 번씩 열린다", () => {
+    const r = X.RESIDENTS[0];
+    expect(X.storiesUnlocked(r, 4, 5)).toHaveLength(1);
+    expect(X.storiesUnlocked(r, 5, 6)).toHaveLength(0);
+    expect(X.storiesUnlocked(r, 3, 10)).toHaveLength(2);
+  });
+  it("방문 퀘스트는 그 구역에서만 진행된다", () => {
+    const q: X.Quest = { id: "1", kind: "visit", district: "park", goal: 1, progress: 0, reward: 20, text: "" };
+    expect(X.questMatches(q, { type: "visit", district: "shops" })).toBe(false);
+    expect(X.questMatches(q, { type: "visit", district: "park" })).toBe(true);
+  });
+  it("퀘스트는 같은 종류가 겹치지 않고, 알바 퀘스트는 중·고등학생만", () => {
+    for (let d = 1; d < 60; d++) {
+      const qs = X.questsForDay(d, "elementary", "z");
+      expect(new Set(qs.map((q) => q.kind)).size).toBe(qs.length);
+      expect(qs.some((q) => q.kind === "job")).toBe(false);
+    }
+    expect(Array.from({ length: 60 }, (_, d) => X.questsForDay(d + 1, "high", "z")).some((qs) => qs.some((q) => q.kind === "job"))).toBe(true);
+  });
+});
+
+describe("카페 알바", () => {
+  const middle = (): R.Character => ({ ...R.newCharacter(), xp: 750 });
+  it("중학생부터, 대학생 전까지", () => {
+    expect(R.canWork({ ...R.newCharacter(), xp: 500 })).toBe(false);
+    expect(R.canWork(middle())).toBe(true);
+    expect(() => R.applyAction({ ...R.newCharacter(), xp: 500 }, "job")).toThrow();
+  });
+  it("사회성 +1, 20 XP, 피로 +15", () => {
+    const r = R.applyAction(middle(), "job", "PERFECT");
+    expect(r.gains.social).toBe(1);
+    expect(r.state.xp).toBe(770);
+    expect(r.state.fatigue).toBe(15);
+    expect(X.JOB_PAY.PERFECT).toBeGreaterThan(X.JOB_PAY.BAD);
+  });
+});
+
+describe("새 엔딩", () => {
+  const stats = { intel: 40, strength: 40, sense: 40, social: 40 };
+  it("동네 사람들과 하트를 많이 쌓으면 동네 인기스타", () => {
+    expect(R.endingFor(stats, { hearts: 25, jobs: 0 }).key).toBe("town_star");
+  });
+  it("알바를 많이 하면 카페 사장님의 꿈", () => {
+    expect(R.endingFor(stats, { hearts: 0, jobs: 10 }).key).toBe("ceo");
+  });
+  it("전교 1등은 그래도 우선", () => {
+    expect(R.endingFor({ intel: 100, strength: 90, sense: 80, social: 80 }, { hearts: 50, jobs: 50 }).key).toBe("top_student");
+  });
+});
+
+describe("새 미니게임", () => {
+  it("기억력 카드: 실수 없이 다 맞히면 PERFECT", () => {
+    const g = new MemoryGame(seeded(5));
+    for (let i = 0; i < 8; i++) {
+      if (g.matched[i]) continue;
+      const j = g.cards.findIndex((c, k) => k !== i && c === g.cards[i]);
+      g.press(String(i + 1));
+      g.press(String(j + 1));
+    }
+    expect(g.done).toBe(true);
+    expect(g.grade).toBe("PERFECT");
+  });
+  it("기억력 카드: 틀리면 잠깐 보여 주고 다시 덮는다", () => {
+    const g = new MemoryGame(seeded(6));
+    const j = g.cards.findIndex((c) => c !== g.cards[0]);
+    g.press("1");
+    g.press(String(j + 1));
+    expect(g.mistakes).toBe(1);
+    g.press("3"); // 보여 주는 동안은 무시
+    expect(g.open).toHaveLength(2);
+    g.update(1);
+    expect(g.open).toHaveLength(0);
+  });
+  it("주문 받기: 주문을 다 맞히면 PERFECT, 보여 주는 동안 입력은 무시", () => {
+    const g = new OrderGame(seeded(7));
+    g.press("1");
+    expect(g.input).toHaveLength(0);
+    for (let c = 0; c < OrderGame.CUSTOMERS; c++) {
+      g.update(OrderGame.SHOW + 0.01);
+      for (const item of g.order) g.press(String(item + 1));
+      g.update(1);
+    }
+    expect(g.done).toBe(true);
+    expect(g.grade).toBe("PERFECT");
+  });
+});

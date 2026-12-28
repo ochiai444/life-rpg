@@ -4,14 +4,15 @@ import type { Engine } from "../world/engine";
 import type { Station } from "../world/scenes";
 import type { SaveData } from "../core/save";
 import * as R from "../core/rules";
-import { WEATHER, type Weather } from "../core/extras";
+import { DISTRICTS, WEATHER, WORLD_BOUNDS, districtAt, type Weather } from "../core/extras";
 import { $, bar, coinIcon, esc } from "./dom";
 
 const DIAL: Record<R.Slot, number> = { 아침: 200, 오후: 320, 저녁: 80 };
 
 export class Hud {
   root = document.getElementById("hud")!;
-  constructor(private actions: { open: (what: string) => void }) {}
+  minimap = false;
+  constructor(private actions: { open: (what: string) => void; goTo: (x: number, z: number) => void }) {}
 
   show(on: boolean): void {
     this.root.hidden = !on;
@@ -60,11 +61,77 @@ export class Hud {
         ${save.luck ? `<div class="quest"><div class="chk">🍀</div><span>행운 부적 발동 대기 중</span><span></span></div>` : ""}
       </div>
       <div class="goal">🎯 <b>${esc(R.goalText(c))}</b></div>
+      ${this.minimap ? `<div class="minimap panel"><canvas width="420" height="344"></canvas><div class="mm-title"></div></div>` : ""}
       <div class="controls">
         <span><span class="key">WASD</span> 이동</span><span><span class="key">Shift</span> 달리기</span>
         <span><span class="key">Space</span> 상호작용·점프</span><span><span class="key">Q</span> 인사</span><span><span class="key">드래그</span> 카메라</span>
       </div>`;
     this.root.querySelectorAll<HTMLButtonElement>("[data-open]").forEach((b) => (b.onclick = () => this.actions.open(b.dataset.open!)));
+    const mm = this.root.querySelector<HTMLCanvasElement>(".minimap canvas");
+    if (mm)
+      mm.onclick = (e) => {
+        const r = mm.getBoundingClientRect();
+        const [x0, z0, x1, z1] = WORLD_BOUNDS;
+        this.actions.goTo(x0 + ((e.clientX - r.left) / r.width) * (x1 - x0), z0 + ((e.clientY - r.top) / r.height) * (z1 - z0));
+      };
+    if (mm && this.lastMap) this.drawMinimap(...this.lastMap);
+  }
+
+  /** 미니맵: 구역 색, 장소 아이콘, 사람 점, 내 위치 화살표 */
+  private lastMap: Parameters<Hud["drawMinimap"]> | null = null;
+  drawMinimap(player: { x: number; z: number; rot: number }, icons: { x: number; z: number; icon: string }[], dots: { x: number; z: number }[]): void {
+    this.lastMap = [player, icons, dots];
+    const canvas = this.root.querySelector<HTMLCanvasElement>(".minimap canvas");
+    if (!canvas) return;
+    const g = canvas.getContext("2d")!;
+    const [x0, z0, x1, z1] = WORLD_BOUNDS;
+    const sx = canvas.width / (x1 - x0);
+    const sz = canvas.height / (z1 - z0);
+    const px = (x: number) => (x - x0) * sx;
+    const pz = (z: number) => (z - z0) * sz;
+    g.fillStyle = "#a8e07e";
+    g.fillRect(0, 0, canvas.width, canvas.height);
+    for (const d of DISTRICTS) {
+      const [a, b, c, e] = d.rect;
+      g.fillStyle = d.color;
+      g.globalAlpha = 0.85;
+      g.fillRect(px(a) + 2, pz(b) + 2, (c - a) * sx - 4, (e - b) * sz - 4);
+      g.globalAlpha = 1;
+    }
+    g.fillStyle = "#5fc3ff";
+    g.beginPath();
+    g.ellipse(px(-44), pz(14), 7 * sx, 5 * sz, 0, 0, Math.PI * 2);
+    g.arc(px(0), pz(4), 3 * sx, 0, Math.PI * 2);
+    g.fill();
+    g.font = "22px 'Segoe UI Emoji','Apple Color Emoji',sans-serif";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    for (const i of icons) g.fillText(i.icon, px(i.x), pz(i.z));
+    g.fillStyle = "#ffffff";
+    for (const d of dots) {
+      g.beginPath();
+      g.arc(px(d.x), pz(d.z), 4, 0, Math.PI * 2);
+      g.fill();
+    }
+    // 내 위치
+    g.save();
+    g.translate(px(player.x), pz(player.z));
+    g.rotate(-player.rot + Math.PI);
+    g.fillStyle = "#ff3d7f";
+    g.strokeStyle = "#3b2618";
+    g.lineWidth = 3;
+    g.beginPath();
+    g.moveTo(0, -14);
+    g.lineTo(10, 10);
+    g.lineTo(0, 5);
+    g.lineTo(-10, 10);
+    g.closePath();
+    g.fill();
+    g.stroke();
+    g.restore();
+    const here = districtAt(player.x, player.z);
+    const title = this.root.querySelector(".minimap .mm-title");
+    if (title) title.textContent = here ? `${here.icon} ${here.name}` : "🗺️ 동네";
   }
 
   bump(what: string): void {

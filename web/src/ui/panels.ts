@@ -191,35 +191,43 @@ export function storyQueue(game: Game, cards: Story[], then: () => void): void {
   storyCard(game, first, () => storyQueue(game, rest, then));
 }
 
-// ---------------- 친구 대화 ----------------
-export function friendDialog(game: Game): void {
+// ---------------- 친구 · 동네 사람과 대화 ----------------
+export function friendDialog(game: Game, npcId: string): void {
   const stage = game.world!.stage;
-  const f = X.FRIENDS[stage];
-  const action = R.STAGES.find((s) => s.key === stage)!.actions.find((a) => a.key === "social");
+  const info = game.npcInfo(npcId);
+  // 단계 친구에게서만 사회성 행동(미니게임)을 할 수 있다
+  const action = npcId === "stage" ? R.STAGES.find((s) => s.key === stage)!.actions.find((a) => a.key === "social") : undefined;
   const prev = game.mode;
   game.mode = "modal";
-  const face: Record<string, string> = { mom: "👩", minjun: "👦", seoyeon: "👧", jiho: "🧑", yuna: "👩‍🎓", doyun: "🧑‍🎓" };
-  const el = html(`<div class="dialog-wrap"><div class="dialog panel"><div class="who">${esc(f.name)}</div>
-    <div class="face">${face[f.id] ?? "🙂"}</div><div><div class="line"></div><div class="hb"></div><div class="choices"></div></div></div></div>`);
+  const el = html(`<div class="dialog-wrap"><div class="dialog panel"><div class="who">${esc(info.name)}</div>
+    <div class="face">${info.face}</div><div><div class="line"></div><div class="hb"></div><div class="choices"></div></div></div></div>`);
   overlay().appendChild(el);
   const line = $(".line", el);
+  let pending: X.ResidentStory[] = [];
   const close = () => {
     el.remove();
     game.modalKey = null;
     game.mode = prev === "modal" ? "play" : "play";
+    // 하트로 열린 이야기는 대화를 마친 뒤 카드로 보여 준다
+    if (pending.length) {
+      const cards = pending.map((st) => ({ emblem: info.face, title: `${info.name}: ${st.title}`, text: `${st.text}\n\n🪙 +${st.coins} 코인 · 📖 이야기 수집`, tone: "mint" as const, jingle: "jingle_achievement" as Sfx, confetti: true }));
+      pending = [];
+      storyQueue(game, cards, () => game.refresh());
+    }
   };
   const render = (text: string) => {
-    const h = game.save.hearts[f.id] ?? 0;
+    const h = game.save.hearts[info.key] ?? 0;
     typeLine(line, text);
     $(".hb", el).innerHTML = hearts(h);
-    const talked = game.save.talkedDay[f.id] === R.day(game.c);
+    const talked = game.save.talkedDay[info.key] === R.day(game.c);
     const gifts = game.save.inventory.gift ?? 0;
+    const next = info.resident ? X.STORY_HEARTS.find((x) => x > h) : undefined;
     const choices: [string, string, string, boolean][] = [
-      ["talk", "💬 이야기하기", talked ? "오늘은 이미 하트를 받았어요" : "하트 +1", true],
+      ["talk", "💬 이야기하기", talked ? "오늘은 이미 하트를 받았어요" : `하트 +1${next ? ` · ${next}개면 숨은 이야기` : ""}`, true],
       ["gift", "🎁 선물 주기", `가진 선물 ${gifts}개 · 하트 +${X.GIFT_HEARTS}`, gifts > 0],
     ];
     if (action) choices.push(["play", `🎮 ${action.name}`, `사회성 행동 · ${R.slot(game.c)} 1턴`, true]);
-    choices.push(["bye", "👋 다음에 봐!", "", true]);
+    choices.push(["bye", "👋 다음에 봐요!", "", true]);
     $(".choices", el).innerHTML = choices
       .map(([k, label, sub, ok], i) => `<button class="choice" data-nav data-num="${i + 1}" data-k="${k}" ${ok ? "" : "disabled"}><span class="key">${i + 1}</span>${label}<span class="sub">${esc(sub)}</span></button>`)
       .join("");
@@ -228,24 +236,50 @@ export function friendDialog(game: Game): void {
   const pick = (k: string) => {
     audio.play("choose");
     if (k === "talk") {
-      const r = game.friendTalk();
+      const r = game.friendTalk(npcId);
       let text = r.line;
       if (r.gained) text += `  (❤ +${r.gained})`;
       if (r.reward) {
         text += `\n고마워! 이거 받아! 🪙 +${r.reward}`;
         audio.play("jingle_achievement");
       }
+      if (r.stories.length) text += `\n…있잖아, 너한테만 해 줄 이야기가 있어. 📖`;
+      pending.push(...r.stories);
       render(text);
     } else if (k === "gift") {
-      const r = game.giveGift();
-      render(`와, 나한테 주는 거야? 정말 고마워! 💝${r.reward ? `\n보답으로 이거 받아! 🪙 +${r.reward}` : ""}`);
+      const r = game.giveGift(npcId);
+      pending.push(...r.stories);
+      render(`와, 나한테 주는 거야? 정말 고마워! 💝${r.reward ? `\n보답으로 이거 받아! 🪙 +${r.reward}` : ""}${r.stories.length ? "\n…너한테만 해 줄 이야기가 있어. 📖" : ""}`);
     } else if (k === "play") {
-      close();
+      el.remove();
+      game.modalKey = null;
+      game.mode = "play";
       game.doAction("social");
     } else close();
   };
-  render(X.friendLine(f, game.save.hearts[f.id] ?? 0));
+  render(info.line(game.save.hearts[info.key] ?? 0));
   game.modalKey = (key) => navKeys(el, key, close);
+}
+
+// ---------------- 퀘스트 게시판 ----------------
+export function questBoard(game: Game): void {
+  const s = game.save;
+  const quests = s.quests.list;
+  const residents = X.RESIDENTS.map((r) => {
+    const h = s.hearts[r.id] ?? 0;
+    return `<div class="card"><div class="big">${r.face}</div><div class="nm">${esc(r.name)}</div>${hearts(h)}<div class="ds">${X.DISTRICTS.find((d) => d.key === r.district)!.icon} ${esc(X.DISTRICTS.find((d) => d.key === r.district)!.name)}</div></div>`;
+  }).join("");
+  modal(game, {
+    title: "📜 동네 게시판",
+    tone: "mint",
+    body: `<h3 style="margin-bottom:8px">오늘의 퀘스트 (${R.day(game.c)}일차)</h3>
+      ${quests.map((q) => `<div class="quest ${q.progress >= q.goal ? "done" : ""}" style="font-size:18px"><div class="chk">${q.progress >= q.goal ? "✔" : ""}</div><span>${esc(q.text)}</span><span class="prog">${Math.min(q.progress, q.goal)}/${q.goal} · 🪙${q.reward}</span></div>`).join("")}
+      <p style="color:var(--ink-soft);margin:6px 0 14px">셋 다 깨면 보너스 🪙${X.ALL_QUESTS_BONUS}!</p>
+      <h3 style="margin-bottom:8px">🗺️ 동네 구역 <small style="color:var(--ink-soft)">${s.visited.length}/${X.DISTRICTS.length} 방문</small></h3>
+      <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr));margin-bottom:14px">${X.DISTRICTS.map((d) => `<div class="card ${s.visited.includes(d.key) ? "" : "locked"}"><div class="big">${d.icon}</div><div class="nm">${esc(d.name)}</div></div>`).join("")}</div>
+      <h3 style="margin-bottom:8px">🏘️ 동네 사람들 <small style="color:var(--ink-soft)">하트 5·10개에 숨은 이야기</small></h3>
+      <div class="grid">${residents}</div>`,
+  });
 }
 
 function typeLine(el: HTMLElement, text: string): void {
@@ -391,6 +425,8 @@ const HELP = `<div class="help-list">
 <p style="line-height:1.6;color:var(--ink-soft)">하루는 아침·오후·저녁 3칸. 행동 하나가 한 칸을 써요. 미니게임 성적(PERFECT~BAD)이 좋을수록 스탯이 많이 올라요.<br>
 피로가 70을 넘으면 효율이 떨어지고, 100이면 아무것도 얻지 못해요. 쉬거나 고양이를 쓰다듬고, 간식을 먹어요.<br>
 코인 줍기·퀘스트·미니게임으로 코인을 모아 상점에서 아이템과 모자를 사요. 친구와 매일 이야기하면 하트가 쌓여요.<br>
+유치원생부터는 넓은 동네를 돌아다녀요: ⛲광장 · 🏫학교 앞 · 🌳공원 · 🛍️상점가 · 🎭문화 거리 · 🏡우리 동네. 오른쪽 아래 미니맵을 누르면 그곳으로 걸어가요.<br>
+빵집 사장님, 도서관 사서, 공원 할머니, 축구 코치, 카페 사장님과 친해지면 하트 5·10개에 숨은 이야기를 들려줘요. 중학생부터는 카페 알바로 코인을 벌 수 있어요.<br>
 고등학생을 마치면 스탯으로 대학과 엔딩이 정해지고, 대학에서는 컴퓨터로 실제 성적을 입력하며 학년이 올라가요.</p>`;
 export function helpPanel(game: Game): void {
   modal(game, { title: "❔ 조작법", body: HELP });

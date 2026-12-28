@@ -39,6 +39,9 @@ export interface SaveData {
   quests: { day: number; stage?: string; list: Quest[]; bonusClaimed: boolean };
   questsDone: number;
   purchases: number;
+  jobs: number;
+  visited: string[];
+  stories: string[]; // 들은 동네 사람 이야기 ("baker:5")
   picked: { day: number; ids: string[] };
   eventDay: number; // 아침 이벤트를 이미 본 날
   courses: Course[];
@@ -70,6 +73,9 @@ export function freshRun(name = "모험가", look = "female-b", keep?: SaveData)
     quests: { day: 0, list: [], bonusClaimed: false },
     questsDone: keep?.questsDone ?? 0,
     purchases: keep?.purchases ?? 0,
+    jobs: 0,
+    visited: [],
+    stories: keep?.stories ?? [],
     picked: { day: 0, ids: [] },
     eventDay: 1,
     courses: [],
@@ -110,6 +116,9 @@ export function normalize(raw: unknown): SaveData {
   if (!Array.isArray(data.courses)) data.courses = [];
   if (!Array.isArray(data.diary)) data.diary = [];
   if (!Array.isArray(data.owned)) data.owned = [];
+  if (!Array.isArray(data.visited)) data.visited = [];
+  if (!Array.isArray(data.stories)) data.stories = [];
+  if (typeof data.jobs !== "number") data.jobs = 0;
   if (typeof data.coins !== "number" || !Number.isFinite(data.coins)) data.coins = 0;
   return data;
 }

@@ -119,5 +119,47 @@ if (scenario === "rain") {
   await wait(1500);
   await shot("20-breeze-morning");
 }
+if (scenario === "world") {
+  await g(() => {
+    const s = window.game.save;
+    s.character = { name: "하늘", xp: 760, stats: { intel: 30, strength: 25, sense: 20, social: 28 }, fatigue: 20, turn: 22, university: null, major: null, ending: null };
+    s.look = "female-b"; s.seed = "w"; s.coins = 150; s.inventory = { gift: 2 }; s.hearts = { baker: 4 };
+    window.game.persist();
+  });
+  await g(() => window.game.enterPlay());
+  await wait(6000);
+  await shot("21-plaza");
+  const tp = (x, z) => g(([x, z]) => { const gm = window.game; gm.player.root.position.set(x, 0, z); gm.engine.focus.set(x, 0, z); }, [x, z]);
+  for (const [name, x, z] of [["school", 0, -14], ["park", -34, -1], ["shops", 36, -10], ["culture", 36, 24], ["home", -34, 33]]) {
+    await tp(x, z);
+    await wait(2200);
+    await shot(`22-${name}`);
+  }
+  await tp(30, -18);
+  await wait(800);
+  await g(() => window.game.interact({ type: "station", station: window.game.world.stations.find((s) => s.npc === "baker") }));
+  await wait(1200);
+  await page.keyboard.press("1");
+  await wait(1500);
+  await shot("23-baker-talk");
+  await page.keyboard.press("Escape");
+  await wait(600);
+  await shot("24-baker-story");
+  await page.click(".story button").catch(() => {});
+  await wait(500);
+  await g(() => window.game.interact({ type: "station", station: window.game.world.stations.find((s) => s.key === "board") }));
+  await wait(700);
+  await shot("25-board");
+  await page.keyboard.press("Escape");
+  await g(() => window.game.doAction("intel", "memory"));
+  await wait(3000);
+  await page.keyboard.press("1"); await page.keyboard.press("2");
+  await wait(200);
+  await shot("26-memory");
+  await g(() => { document.querySelector("#overlay").innerHTML = ""; window.game.mode = "play"; window.game.labels.hideAll(false); });
+  await g(() => window.game.doAction("job"));
+  await wait(2600);
+  await shot("27-order");
+}
 console.log("errors:", errors.length ? errors.join("\n") : "none");
 await browser.close();

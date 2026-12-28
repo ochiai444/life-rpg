@@ -8,7 +8,7 @@ import { audio, type Bgm } from "./audio";
 import * as R from "./core/rules";
 import * as X from "./core/extras";
 import { freshRun, load, store, type SaveData } from "./core/save";
-import { hashString, makeMinigame, seeded } from "./core/minigames";
+import { hashString, makeMinigame, MemoryGame, OrderGame, seeded, type Minigame } from "./core/minigames";
 import { Hud, Labels } from "./ui/hud";
 import { MinigameView, resultBanner } from "./ui/minigame-view";
 import * as P from "./ui/panels";
@@ -45,12 +45,14 @@ export class Game {
   private titleSpin = 0;
   private storage = window.localStorage;
   weather: X.Weather = "sunny";
+  private district: X.DistrictKey | null = null;
+  private mapTimer = 0;
 
   constructor(canvas: HTMLCanvasElement) {
     this.engine = new Engine(canvas);
     this.save = load(this.storage);
     audio.setVolume(this.save.settings.volume, this.save.settings.muted);
-    this.hud = new Hud({ open: (w) => this.open(w) });
+    this.hud = new Hud({ open: (w) => this.open(w), goTo: (x, z) => this.goTo(x, z) });
     this.labels = new Labels(this.engine, (s) => this.walkTo(s));
     this.bindInput(canvas);
   }
@@ -156,11 +158,13 @@ export class Game {
     }
     this.pickups = [];
     this.walkTarget = null;
-    const world = await buildWorld(c);
+    const world = await buildWorld(c, this.save.character ? this.save.look : "female-b");
     this.world = world;
     this.engine.scene.add(world.root);
     this.engine.lamps = world.lamps;
     this.engine.setIndoor(!world.outdoor);
+    this.hud.minimap = world.outdoor;
+    this.district = null;
     const stage = R.stageOf(c).key;
     const look = this.save.character ? this.save.look : "female-b";
     this.player = new Person(look, stage);
@@ -185,8 +189,8 @@ export class Game {
 
   private markerExtra(s: Station): string {
     if (s.key !== "friend" || !this.world || !this.save.character) return "";
-    const f = X.FRIENDS[this.world.stage];
-    return `<span class="heart">❤${this.save.hearts[f.id] ?? 0}</span>`;
+    const info = this.npcInfo(s.npc ?? "stage");
+    return `<span class="heart">❤${this.save.hearts[info.key] ?? 0}</span>`;
   }
 
   fade(during: () => Promise<void> | void, text = ""): Promise<void> {
@@ -266,8 +270,9 @@ export class Game {
     const day = R.day(this.c);
     const rng = seeded(hashString(`${this.save.seed}:pick:${day}:${this.world.stage}`));
     const [x0, z0, x1, z1] = this.world.pickupArea;
-    const starIndex = rng() < X.STAR_CHANCE ? Math.floor(rng() * X.PICKUPS_PER_DAY) : -1;
-    for (let i = 0; i < X.PICKUPS_PER_DAY; i++) {
+    const count = this.world.pickupCount;
+    const starIndex = rng() < X.STAR_CHANCE ? Math.floor(rng() * count) : -1;
+    for (let i = 0; i < count; i++) {
       let x = 0;
       let z = 0;
       for (let t = 0; t < 60; t++) {
@@ -408,6 +413,14 @@ export class Game {
     }
   }
 
+  /** 미니맵을 눌렀을 때: 그곳으로 걸어간다 */
+  goTo(x: number, z: number): void {
+    if (this.mode !== "play" || !this.world) return;
+    this.walkTarget = new THREE.Vector3(x, 0, z);
+    this.walkInteract = null;
+    audio.play("ui_move", 0.5);
+  }
+
   walkTo(s: Station): void {
     if (this.mode !== "play" || !this.player) return;
     const p = this.player.root.position;
@@ -441,10 +454,12 @@ export class Game {
         answered++;
       }
     }
-    const f = this.world.friend;
-    if (f.root.position.distanceTo(me) < 6) {
+    for (const [id, f] of Object.entries(this.world.npcs)) {
+      if (f.root.position.distanceTo(me) >= 6) continue;
       f.emote("emote-yes");
-      setTimeout(() => this.labels.say("👋 안녕!", () => f.root.position.clone().setY(f.height + 0.8), 1.6), 300);
+      f.lookAt(me.x, me.z);
+      const hi = id === "grandma" ? "아이고, 그래 안녕~" : id === "coach" ? "좋아, 힘차게!" : id === "baker" ? "어서 와라!" : "👋 안녕!";
+      setTimeout(() => this.labels.say(hi, () => f.root.position.clone().setY(f.height + 0.8), 1.6), 300);
       answered++;
     }
     if (answered) {
@@ -491,7 +506,9 @@ export class Game {
   private promptText(t: Target): string {
     if (t.type === "cat") return "고양이 쓰다듬기";
     const s = t.station;
-    if (s.key === "friend") return `${s.label}와 이야기`;
+    if (s.key === "friend") return `${s.label}에게 말 걸기`;
+    if (s.key === "board") return "퀘스트 게시판 보기";
+    if (s.key === "job") return `카페 알바 (${R.slot(this.c)})`;
     if (s.key === "shop") return `${s.label} 구경하기`;
     if (s.key === "grades") return "성적 관리";
     if (s.key === "rest" && R.stageOf(this.c).key === "university") return "기숙사에서 하루 마무리";
@@ -589,6 +606,27 @@ export class Game {
       if (d <= 1.6 && d < bestD) [best, bestD] = [{ type: "cat", cat }, d];
     }
     this.near = best;
+
+    // 구역에 들어서면 이름 띄우기 · 방문 기록
+    if (w.outdoor) {
+      const d = X.districtAt(pos.x, pos.z);
+      if (d && d.key !== this.district) {
+        this.district = d.key;
+        const first = !this.save.visited.includes(d.key);
+        if (first) this.save.visited.push(d.key);
+        areaBanner(d.icon, d.name, first ? "처음 와 봤어요!" : PLACE_HINT[d.key]);
+        if (first) audio.play("card", 0.6);
+        this.questEvent({ type: "visit", district: d.key });
+        this.afterChange();
+      }
+      this.mapTimer -= dt;
+      if (this.mapTimer <= 0) {
+        this.mapTimer = 0.12;
+        const icons = w.stations.map((s) => ({ x: s.pos.x, z: s.pos.z, icon: s.icon }));
+        const dots = w.wanderers.map((x) => ({ x: x.person.root.position.x, z: x.person.root.position.z }));
+        this.hud.drawMinimap({ x: pos.x, z: pos.z, rot: p.root.rotation.y }, icons, dots);
+      }
+    }
   }
 
   // ---------------- 상호작용 ----------------
@@ -601,7 +639,11 @@ export class Game {
     audio.play("ui_ok", 0.7);
     switch (s.key) {
       case "friend":
-        return P.friendDialog(this);
+        return P.friendDialog(this, s.npc ?? "stage");
+      case "board":
+        return P.questBoard(this);
+      case "job":
+        return this.doAction("job");
       case "shop":
         return P.shopPanel(this);
       case "grades":
@@ -611,7 +653,7 @@ export class Game {
         if (R.stageOf(this.c).key === "university") return this.dormSleep();
         return this.doAction("rest");
       default:
-        return this.doAction(s.key);
+        return this.doAction(s.key, s.game);
     }
   }
 
@@ -637,9 +679,9 @@ export class Game {
     this.afterChange();
   }
 
-  doAction(key: R.ActionKey): void {
+  doAction(key: R.ActionKey, variant?: "memory"): void {
     const stage = R.stageOf(this.c);
-    const action = stage.actions.find((a) => a.key === key);
+    const action = key === "job" ? (R.canWork(this.c) ? R.JOB_ACTION : undefined) : stage.actions.find((a) => a.key === key);
     if (!action) return;
     if (action.stat === null) {
       this.player!.emote("interact-right");
@@ -651,7 +693,14 @@ export class Game {
     this.labels.hideAll(true);
     audio.playMusic("bgm_minigame");
     this.player!.emote("interact-right");
-    this.minigame = new MinigameView(makeMinigame(action.stat), action.name, (grade) => {
+    let game: Minigame;
+    let title = action.name;
+    if (key === "job") game = new OrderGame();
+    else if (variant === "memory") {
+      game = new MemoryGame();
+      title = "도서관 공부";
+    } else game = makeMinigame(action.stat);
+    this.minigame = new MinigameView(game, title, (grade) => {
       this.minigame = null;
       this.labels.hideAll(false);
       let g = grade;
@@ -665,16 +714,23 @@ export class Game {
       this.mode = "busy";
       setTimeout(() => {
         audio.playMusic(stage.key === "baby" ? "bgm_lullaby" : "bgm_day");
-        this.perform(key, g);
+        this.perform(key, g, variant);
       }, 900);
     });
   }
 
-  private perform(key: R.ActionKey, grade: R.Grade): void {
+  /** 동네 사람들과 쌓은 하트 합, 알바 횟수 (엔딩에 쓰인다) */
+  lifeContext(): R.LifeContext {
+    const hearts = X.RESIDENTS.reduce((t, r) => t + (this.save.hearts[r.id] ?? 0), 0);
+    return { hearts, jobs: this.save.jobs };
+  }
+
+  private perform(key: R.ActionKey, grade: R.Grade, variant?: "memory"): void {
     const before = this.c;
-    const stat = R.stageOf(before).actions.find((a) => a.key === key)?.stat ?? null;
+    const stat = key === "job" ? null : (R.stageOf(before).actions.find((a) => a.key === key)?.stat ?? null);
     const bonus = stat && X.WEATHER[this.weather].stat === stat ? 1 : 0;
-    const result = R.applyAction(before, key, grade, bonus);
+    if (key === "job") this.save.jobs += 1;
+    const result = R.applyAction(before, key, grade, bonus, this.lifeContext());
     this.save.character = result.state;
     const p = this.player!;
     const head = () => p.root.position.clone().setY(p.height + 0.6);
@@ -712,6 +768,14 @@ export class Game {
       this.engine.fx.sparkle(head(), 0x74c0fc, 30);
       toast("⬆️", "레벨 업!", `Lv.${R.level(result.state)} 달성`, "mint");
     }
+    if (key === "job" && result.grade) {
+      const pay = X.JOB_PAY[result.grade];
+      this.save.coins += pay;
+      this.labels.float(`☕ 알바비 +${pay} 코인`, head(), "gold big", delay + 260);
+      this.hud.bump("coins");
+      this.questEvent({ type: "job" });
+    }
+    if (variant === "memory") this.questEvent({ type: "memory" });
     this.questEvent({ type: "action", stat, grade: result.grade });
     this.checkAchievements(result);
     this.afterChange();
@@ -810,6 +874,10 @@ export class Game {
     if (this.save.pets >= 10) keys.add("pet_lover");
     if (this.save.questsDone >= 10) keys.add("quest_master");
     if (this.save.purchases >= 5) keys.add("shopper");
+    if (this.save.jobs >= 5) keys.add("part_timer");
+    if (X.DISTRICTS.every((d) => this.save.visited.includes(d.key))) keys.add("explorer");
+    if (X.RESIDENTS.filter((r) => (this.save.hearts[r.id] ?? 0) >= 5).length >= 3) keys.add("popular");
+    if (this.save.stories.length >= 3) keys.add("story");
     let delay = 0;
     for (const k of keys) {
       if (this.save.achievements[k]) continue;
@@ -831,39 +899,59 @@ export class Game {
   }
 
   // ---------------- 친구 ----------------
-  friendTalk(): { line: string; gained: number; reward: number } {
-    const f = X.FRIENDS[this.world!.stage];
-    const day = R.day(this.c);
-    const before = this.save.hearts[f.id] ?? 0;
-    let gained = 0;
-    let reward = 0;
-    if (this.save.talkedDay[f.id] !== day) {
-      this.save.talkedDay[f.id] = day;
-      const r = X.addHearts(before, 1);
-      gained = r.hearts - before;
-      reward = r.reward;
-      this.save.hearts[f.id] = r.hearts;
+  /** 말 거는 상대: 그 단계의 친구("stage") 또는 동네 사람 */
+  npcInfo(id: string): { key: string; name: string; face: string; person: Person; line: (h: number) => string; resident?: X.Resident } {
+    const w = this.world!;
+    if (id === "stage" || !X.RESIDENTS_BY_ID[id]) {
+      const f = X.FRIENDS[w.stage];
+      const face: Record<string, string> = { mom: "👩", minjun: "👦", seoyeon: "👧", jiho: "🧑", yuna: "👩‍🎓", doyun: "🧑‍🎓" };
+      return { key: f.id, name: f.name, face: face[f.id] ?? "🙂", person: w.npcs.stage ?? w.friend, line: (h) => X.friendLine(f, h) };
     }
-    if (reward) this.save.coins += reward;
-    this.questEvent({ type: "talk" });
-    this.world!.friend.emote("emote-yes");
-    if (gained) this.engine.fx.emoji("❤️", this.world!.friend.root.position.clone().setY(this.world!.friend.height + 0.4), 3);
-    this.afterChange();
-    return { line: X.friendLine(f, this.save.hearts[f.id] ?? 0), gained, reward };
+    const r = X.RESIDENTS_BY_ID[id];
+    return { key: r.id, name: r.name, face: r.face, person: w.npcs[id], resident: r, line: (h) => r.lines[X.heartTier(h)][Math.floor(Math.random() * 2)] };
   }
 
-  giveGift(): { reward: number } {
-    const f = X.FRIENDS[this.world!.stage];
-    this.save.inventory.gift = (this.save.inventory.gift ?? 0) - 1;
-    const r = X.addHearts(this.save.hearts[f.id] ?? 0, X.GIFT_HEARTS);
-    this.save.hearts[f.id] = r.hearts;
+  private addNpcHearts(id: string, amount: number): { gained: number; reward: number; stories: X.ResidentStory[] } {
+    const info = this.npcInfo(id);
+    const before = this.save.hearts[info.key] ?? 0;
+    const r = X.addHearts(before, amount);
+    this.save.hearts[info.key] = r.hearts;
     this.save.coins += r.reward;
-    this.diary(`🎁 ${f.name}에게 선물을 줬다. 하트 ${r.hearts}개!`);
-    this.world!.friend.emote("emote-yes");
-    this.engine.fx.emoji("💝", this.world!.friend.root.position.clone().setY(this.world!.friend.height + 0.4), 8);
+    const stories = info.resident ? X.storiesUnlocked(info.resident, before, r.hearts) : [];
+    for (const st of stories) {
+      this.save.coins += st.coins;
+      this.save.stories.push(`${info.key}:${st.title}`);
+      this.diary(`📖 ${info.name}의 이야기: ${st.title}`);
+    }
+    return { gained: r.hearts - before, reward: r.reward, stories };
+  }
+
+  friendTalk(id: string): { line: string; gained: number; reward: number; stories: X.ResidentStory[] } {
+    const info = this.npcInfo(id);
+    const day = R.day(this.c);
+    let res = { gained: 0, reward: 0, stories: [] as X.ResidentStory[] };
+    if (this.save.talkedDay[info.key] !== day) {
+      this.save.talkedDay[info.key] = day;
+      res = this.addNpcHearts(id, 1);
+    }
+    this.questEvent({ type: "talk" });
+    info.person.emote("emote-yes");
+    info.person.lookAt(this.player!.root.position.x, this.player!.root.position.z);
+    if (res.gained) this.engine.fx.emoji("❤️", info.person.root.position.clone().setY(info.person.height + 0.4), 3);
+    this.afterChange();
+    return { line: info.line(this.save.hearts[info.key] ?? 0), ...res };
+  }
+
+  giveGift(id: string): { reward: number; stories: X.ResidentStory[] } {
+    const info = this.npcInfo(id);
+    this.save.inventory.gift = (this.save.inventory.gift ?? 0) - 1;
+    const res = this.addNpcHearts(id, X.GIFT_HEARTS);
+    this.diary(`🎁 ${info.name}에게 선물을 줬다. 하트 ${this.save.hearts[info.key]}개!`);
+    info.person.emote("emote-yes");
+    this.engine.fx.emoji("💝", info.person.root.position.clone().setY(info.person.height + 0.4), 8);
     audio.play("jingle_achievement", 0.7);
     this.afterChange();
-    return { reward: r.reward };
+    return { reward: res.reward, stories: res.stories };
   }
 
   // ---------------- 상점 / 가방 ----------------
@@ -994,4 +1082,22 @@ function disposeTree(root: THREE.Object3D): void {
       if (!m.geometry.userData.shared && m.geometry.type !== "BufferGeometry") m.geometry.dispose();
     }
   });
+}
+
+const PLACE_HINT: Record<X.DistrictKey, string> = {
+  plaza: "게시판에서 오늘의 퀘스트를 확인해요",
+  school: "공부하러 왔어요",
+  park: "운동장 · 놀이터 · 연못",
+  shops: "매점 · 빵집 · 카페",
+  culture: "도서관 · 예술 코너",
+  home: "우리 집이 있는 동네",
+};
+
+function areaBanner(icon: string, name: string, sub: string): void {
+  document.querySelector(".area-banner")?.remove();
+  const el = document.createElement("div");
+  el.className = "area-banner";
+  el.innerHTML = `<b>${icon} ${name}</b><span>${sub}</span>`;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 2700);
 }
