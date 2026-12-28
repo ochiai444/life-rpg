@@ -8,6 +8,31 @@
 - 저장: SQLite (`data/life_rpg.db`, 환경변수 `LIFE_RPG_DB`로 경로 변경 가능)
 - 환경: uv (Python 3.13)
 
+## 🌐 웹에서 바로 하기 (설치 없음)
+
+**▶ https://ochiai444.github.io/life-rpg/** — Chrome · Edge · Safari · Firefox에서 바로 플레이
+
+![웹판 타이틀](docs/web/01-title.png)
+
+웹판은 [Three.js](https://threejs.org/)로 새로 만든 버전입니다 (`web/` 폴더, Vite + TypeScript). 성장 규칙·미니게임·엔딩은 데스크톱판과 같고, 상호작용이 더 많습니다.
+
+- **코인 & 상점**: 미니게임 성적·퀘스트·바닥의 반짝이는 코인으로 돈을 모아 간식, 에너지 드링크, 행운 부적, 선물, 모자(파란 모자·꼬마 왕관·토끼 머리띠)를 삽니다
+- **일일 퀘스트 3개**, 모두 깨면 보너스
+- **친구 호감도**: 매일 이야기하면 하트 +1, 선물하면 +3, 하트 3·6·10개에 보답
+- **동네 고양이** 쓰다듬기(피로 회복), **Q로 손 흔들기**(지나가는 사람들이 대답), **점프**
+- **날씨**(맑음·비·꽃바람·동네 축제)가 매일 바뀌고 해당 스탯에 +1 보너스, 아침마다 **랜덤 이벤트**
+- 아침·오후·저녁 **조명 변화**(저녁엔 가로등이 켜짐), 마우스 **클릭으로 이동**, 드래그로 카메라 회전
+- 저장은 브라우저에 자동, 메뉴에서 저장 파일 내려받기/불러오기
+
+| 우리 집 | 동네 축제 저녁 | 상점 |
+|---|---|---|
+| ![](docs/web/04-home.png) | ![](docs/web/11-evening-festival.png) | ![](docs/web/08-shop.png) |
+| **친구와 대화** | **미니게임** | **성장 카드** |
+| ![](docs/web/09-friend.png) | ![](docs/web/15-mash.png) | ![](docs/web/17-stage-card.png) |
+
+개발: `cd web && npm install && npm run dev` · 테스트 `npm test` · 빌드 `npm run build`.
+배포: `bash web/tools/deploy.sh` (테스트·빌드 후 `gh-pages` 브랜치에 올림 → GitHub Pages)
+
 ## 설치해서 바로 하기 (Windows)
 
 1. [Releases](https://github.com/ochiai444/life-rpg/releases/latest)에서 `LIFE-RPG-Setup-<버전>.exe`를 받아 실행합니다.

@@ -1,0 +1,201 @@
+// HUD (프로필·스탯·시계·코인·퀘스트)와 월드 라벨(장소 표시·말풍선·떠오르는 숫자)
+import * as THREE from "three";
+import type { Engine } from "../world/engine";
+import type { Station } from "../world/scenes";
+import type { SaveData } from "../core/save";
+import * as R from "../core/rules";
+import { WEATHER, type Weather } from "../core/extras";
+import { $, bar, coinIcon, esc } from "./dom";
+
+const DIAL: Record<R.Slot, number> = { 아침: 200, 오후: 320, 저녁: 80 };
+
+export class Hud {
+  root = document.getElementById("hud")!;
+  constructor(private actions: { open: (what: string) => void }) {}
+
+  show(on: boolean): void {
+    this.root.hidden = !on;
+  }
+
+  render(save: SaveData, weather: Weather, place: string): void {
+    const c = save.character!;
+    const stage = R.stageOf(c);
+    const [xpIn, xpMax] = R.xpProgress(c.xp);
+    const quests = save.quests.list;
+    const doneCount = quests.filter((q) => q.progress >= q.goal).length;
+    const w = WEATHER[weather];
+    const maxStat = Math.max(100, ...R.STAT_KEYS.map((k) => c.stats[k]));
+    const fatigueWarn = c.fatigue >= R.TIRED_FATIGUE;
+    const isUni = stage.key === "university";
+    this.root.innerHTML = `
+      <div class="profile panel">
+        <div class="portrait">${stage.icon}<span class="lv">Lv.${R.level(c)}</span></div>
+        <div class="pname">${esc(c.name)}</div>
+        <div class="ptitle">${esc(R.stageTitle(c))} · ${R.age(c)}살</div>
+        <div class="xpbar"><b>XP</b>${bar(xpIn / xpMax)}<span>${xpIn}/${xpMax}</span></div>
+      </div>
+      <div class="stats panel">
+        ${R.STAT_KEYS.map((k) => `<div class="stat ${k}" data-stat="${k}"><span>${R.STAT_ICONS[k]}</span><span>${R.STAT_NAMES[k]}</span>${bar(c.stats[k] / maxStat)}<span class="num">${c.stats[k]}</span></div>`).join("")}
+        <div class="stat fatigue ${fatigueWarn ? "warn" : ""}" data-stat="fatigue"><span>🔋</span><span>피로</span>${bar(c.fatigue / R.FATIGUE_MAX)}<span class="num">${c.fatigue}</span></div>
+      </div>
+      <div class="clock panel">
+        <div class="dial"><i style="transform:rotate(${DIAL[R.slot(c)]}deg)"></i></div>
+        <div><div class="day">${R.day(c)}일차</div><div class="slot">${isUni ? "대학 생활" : R.slot(c)} · ${esc(place)}</div></div>
+        <div class="weather" title="${esc(w.name)}: ${esc(w.text)}">${w.icon}</div>
+      </div>
+      <div class="topright">
+        <div class="coins panel">${coinIcon}<span id="coin-num">${save.coins}</span></div>
+        <div class="icon-btns">
+          <button class="icon-btn" data-open="bag" title="가방 (B)">🎒<small>B</small></button>
+          <button class="icon-btn" data-open="collection" title="도감 (C)">📖<small>C</small></button>
+          <button class="icon-btn" data-open="diary" title="일기 (L)">📔<small>L</small></button>
+          <button class="icon-btn" data-open="help" title="조작법 (H)">❔<small>H</small></button>
+          <button class="icon-btn" data-open="mute" title="소리 (M)">${save.settings.muted ? "🔇" : "🔊"}<small>M</small></button>
+          <button class="icon-btn" data-open="menu" title="메뉴 (Esc)">⚙️<small>Esc</small></button>
+        </div>
+      </div>
+      <div class="quests panel">
+        <h3>📜 오늘의 퀘스트 <small>${doneCount}/${quests.length}</small></h3>
+        ${quests.map((q) => `<div class="quest ${q.progress >= q.goal ? "done" : ""}"><div class="chk">${q.progress >= q.goal ? "✔" : ""}</div><span>${esc(q.text)}</span><span class="prog">${Math.min(q.progress, q.goal)}/${q.goal}</span></div>`).join("")}
+        ${save.luck ? `<div class="quest"><div class="chk">🍀</div><span>행운 부적 발동 대기 중</span><span></span></div>` : ""}
+      </div>
+      <div class="goal">🎯 <b>${esc(R.goalText(c))}</b></div>
+      <div class="controls">
+        <span><span class="key">WASD</span> 이동</span><span><span class="key">Shift</span> 달리기</span>
+        <span><span class="key">Space</span> 상호작용·점프</span><span><span class="key">Q</span> 인사</span><span><span class="key">드래그</span> 카메라</span>
+      </div>`;
+    this.root.querySelectorAll<HTMLButtonElement>("[data-open]").forEach((b) => (b.onclick = () => this.actions.open(b.dataset.open!)));
+  }
+
+  bump(what: string): void {
+    const el = what === "coins" ? $(".coins", this.root) : $(`[data-stat="${what}"]`, this.root);
+    if (!el) return;
+    el.classList.remove("bump");
+    void el.offsetWidth;
+    el.classList.add("bump");
+  }
+}
+
+interface Marker {
+  station: Station;
+  el: HTMLElement;
+}
+
+export class Labels {
+  root = document.getElementById("labels")!;
+  private markers: Marker[] = [];
+  private prompt: HTMLElement | null = null;
+  private floats: { el: HTMLElement; pos: THREE.Vector3; born: number }[] = [];
+  private says: { el: HTMLElement; target: () => THREE.Vector3; until: number }[] = [];
+
+  constructor(private engine: Engine, private onClick: (s: Station) => void) {}
+
+  setStations(stations: Station[], extra: (s: Station) => string = () => ""): void {
+    this.clear();
+    for (const s of stations) {
+      const el = document.createElement("div");
+      el.className = "marker far";
+      el.innerHTML = `<div class="bubble">${s.icon} ${esc(s.label)} ${extra(s)}</div><div class="pin">${s.icon}</div>`;
+      el.style.pointerEvents = "auto";
+      el.style.cursor = "pointer";
+      el.onclick = (e) => {
+        e.stopPropagation();
+        this.onClick(s);
+      };
+      this.root.appendChild(el);
+      this.markers.push({ station: s, el });
+    }
+  }
+  refreshExtra(extra: (s: Station) => string): void {
+    for (const m of this.markers) {
+      const b = m.el.querySelector(".bubble");
+      if (b) b.innerHTML = `${m.station.icon} ${esc(m.station.label)} ${extra(m.station)}`;
+    }
+  }
+  clear(): void {
+    this.markers.forEach((m) => m.el.remove());
+    this.markers = [];
+    this.setPrompt(null);
+    this.says.forEach((s) => s.el.remove());
+    this.says = [];
+  }
+  hideAll(hidden: boolean): void {
+    this.root.style.visibility = hidden ? "hidden" : "visible";
+  }
+
+  setPrompt(text: string | null, at?: THREE.Vector3): void {
+    if (!text) {
+      this.prompt?.remove();
+      this.prompt = null;
+      return;
+    }
+    if (!this.prompt) {
+      this.prompt = document.createElement("div");
+      this.prompt.className = "prompt";
+      this.root.appendChild(this.prompt);
+    }
+    if (this.prompt.dataset.text !== text) {
+      this.prompt.dataset.text = text;
+      this.prompt.innerHTML = `<span class="key">Space</span>${esc(text)}`;
+    }
+    if (at) this.place(this.prompt, at);
+  }
+
+  float(text: string, pos: THREE.Vector3, tone = "", delay = 0): void {
+    setTimeout(() => {
+      const el = document.createElement("div");
+      el.className = `float ${tone}`;
+      el.textContent = text;
+      this.root.appendChild(el);
+      const f = { el, pos: pos.clone(), born: performance.now() };
+      this.floats.push(f);
+      this.place(el, f.pos);
+      setTimeout(() => {
+        el.remove();
+        this.floats = this.floats.filter((x) => x !== f);
+      }, 1500);
+    }, delay);
+  }
+
+  say(text: string, target: () => THREE.Vector3, seconds = 2.4): void {
+    const el = document.createElement("div");
+    el.className = "say";
+    el.textContent = text;
+    this.root.appendChild(el);
+    this.says.push({ el, target, until: performance.now() + seconds * 1000 });
+    this.place(el, target());
+  }
+
+  private place(el: HTMLElement, p: THREE.Vector3): boolean {
+    const s = this.engine.toScreen(p);
+    if (!s) {
+      el.style.display = "none";
+      return false;
+    }
+    el.style.display = "";
+    el.style.left = `${s.x}px`;
+    el.style.top = `${s.y}px`;
+    return true;
+  }
+
+  update(player: THREE.Vector3 | null, nearKey: Station | null): void {
+    for (const m of this.markers) {
+      const p = m.station.pos.clone();
+      p.y = m.station.markerY;
+      this.place(m.el, p);
+      const d = player ? Math.hypot(player.x - m.station.pos.x, player.z - m.station.pos.z) : 99;
+      m.el.classList.toggle("far", d > 9 && nearKey !== m.station);
+      m.el.classList.toggle("near", nearKey === m.station);
+    }
+    for (const f of this.floats) this.place(f.el, f.pos);
+    const now = performance.now();
+    this.says = this.says.filter((s) => {
+      if (now > s.until) {
+        s.el.remove();
+        return false;
+      }
+      this.place(s.el, s.target());
+      return true;
+    });
+  }
+}
