@@ -9,3 +9,18 @@ cov_annotate/
 # 설치 파일 빌드 결과 (packaging/build.ps1)
 build/
 dist/
+.ruff_cache/
+# 저장 파일·로그 (게임과 데모 도구가 만든다)
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+error.log
+run.log
+# 데모 녹화 중간 산출물
+audio_log.json
+soundtrack.wav
+video_only.mp4
+# 개인 도구 설정 (Claude Code 스킬 등)
+.claude/
+skills-lock.json

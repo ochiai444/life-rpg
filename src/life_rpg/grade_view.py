@@ -14,9 +14,17 @@ if TYPE_CHECKING:
 
 
 def _fmt(value: float | None) -> str:
+    """목록에 보여 줄 숫자 (소수 둘째 자리까지, 0.004처럼 작은 값은 유효숫자 2자리)."""
     if value is None:
         return "-"
+    if value and abs(value) < 0.005:
+        return f"{value:.2g}"
     return f"{value:.2f}".rstrip("0").rstrip(".")
+
+
+def _edit(value: float) -> str:
+    """입력 칸에 넣을 숫자. 반올림하지 않아서, 이름만 고쳐 저장해도 값이 바뀌지 않는다."""
+    return f"{value:.15g}"
 
 
 def _parse_float(text: str, label: str, *, optional: bool = False) -> float | None:
@@ -108,8 +116,8 @@ class GradeView(tk.Frame):
 
     def _course_form_values(self) -> tuple[str, str, int]:
         credits_text = self.course_credits.get().strip()
-        if not credits_text.isdigit():
-            raise ValueError("학점은 1 이상의 정수로 입력하세요.")
+        if not credits_text.isdigit() or len(credits_text) > 3:
+            raise ValueError("학점은 1~30 사이의 정수로 입력하세요.")
         return self.course_name.get(), self.course_semester.get(), int(credits_text)
 
     def _add_course(self) -> None:
@@ -119,7 +127,10 @@ class GradeView(tk.Frame):
             messagebox.showwarning("입력 확인", str(e))
             return
         self.selected_course_id = course_id
+        self.selected_assessment_id = None      # 이전 과목에서 고른 평가 항목이 남지 않게
+        self._clear_assessment_form()
         self.refresh_courses()
+        self.refresh_assessments()
         self.app.status.set("과목을 등록했습니다. 오른쪽에서 평가 항목을 추가하세요.")
 
     def _update_course(self) -> None:
@@ -214,6 +225,13 @@ class GradeView(tk.Frame):
             self.total_label.config(text="")
             return
         course = self.db.get_course(self.selected_course_id)
+        if course is None:              # 다른 창에서 지웠다
+            self.selected_course_id = None
+            self.selected_assessment_id = None
+            self._clear_assessment_form()
+            self.assessment_title.config(text="선택한 과목이 삭제되었어요. 다른 과목을 선택하세요.")
+            self.total_label.config(text="")
+            return
         self.assessment_title.config(
             text=f"{course.name} ({course.semester or '학기 미정'}, {course.credits}학점)")
         items = self.db.list_assessments(course.id)
@@ -222,9 +240,12 @@ class GradeView(tk.Frame):
             self.assessment_tree.insert("", "end", iid=str(a.id), values=(
                 a.name, _fmt(a.score), _fmt(a.max_score), _fmt(a.weight), _fmt(converted),
                 "✔ +20" if a.xp_awarded else "-"))
-        if (self.selected_assessment_id is not None
-                and self.assessment_tree.exists(str(self.selected_assessment_id))):
-            self.assessment_tree.selection_set(str(self.selected_assessment_id))
+        if self.selected_assessment_id is not None:
+            if self.assessment_tree.exists(str(self.selected_assessment_id)):
+                self.assessment_tree.selection_set(str(self.selected_assessment_id))
+            else:                       # 이 과목의 항목이 아니거나 지워졌다
+                self.selected_assessment_id = None
+                self._clear_assessment_form()
 
         total = course_total((a.score, a.max_score, a.weight) for a in items)
         weight_sum = sum(a.weight for a in items)
@@ -241,9 +262,19 @@ class GradeView(tk.Frame):
         a = self.db.get_assessment(self.selected_assessment_id)
         if a:
             t.set_entry(self.a_name, a.name)
-            t.set_entry(self.a_weight, _fmt(a.weight))
-            t.set_entry(self.a_score, "" if a.score is None else _fmt(a.score))
-            t.set_entry(self.a_max, _fmt(a.max_score))
+            t.set_entry(self.a_weight, _edit(a.weight))
+            t.set_entry(self.a_score, "" if a.score is None else _edit(a.score))
+            t.set_entry(self.a_max, _edit(a.max_score))
+
+    def _selected_assessment(self):
+        """지금 과목에 속한, 선택된 평가 항목. 없거나 다른 과목 것이면 선택을 풀고 None."""
+        if self.selected_assessment_id is None:
+            return None
+        a = self.db.get_assessment(self.selected_assessment_id)
+        if a is None or a.course_id != self.selected_course_id:
+            self._deselect_assessment()
+            return None
+        return a
 
     def _assessment_form_values(self) -> tuple[str, float, float, float | None]:
         weight = _parse_float(self.a_weight.get(), "반영 비율")
@@ -267,7 +298,7 @@ class GradeView(tk.Frame):
         self._after_assessment_change(gained, level_before)
 
     def _update_assessment(self) -> None:
-        if self.selected_assessment_id is None:
+        if self._selected_assessment() is None:
             messagebox.showinfo("안내", "수정할 평가 항목을 목록에서 선택하세요.")
             return
         level_before = level_for_xp(self.db.get_xp())
@@ -278,13 +309,14 @@ class GradeView(tk.Frame):
             messagebox.showwarning("입력 확인", str(e))
             return
         message = "평가 항목을 수정했습니다."
-        if not gained and self.db.get_assessment(self.selected_assessment_id).xp_awarded:
+        current = self.db.get_assessment(self.selected_assessment_id)
+        if not gained and current is not None and current.xp_awarded:
             message += " (이미 XP를 받은 항목이라 추가 XP는 없습니다)"
         self.app.status.set(message)
         self._after_assessment_change(gained, level_before)
 
     def _delete_assessment(self) -> None:
-        if self.selected_assessment_id is None:
+        if self._selected_assessment() is None:
             messagebox.showinfo("안내", "삭제할 평가 항목을 목록에서 선택하세요.")
             return
         if not messagebox.askyesno("평가 항목 삭제", "선택한 평가 항목을 삭제할까요?\n(이미 얻은 XP는 유지됩니다)"):

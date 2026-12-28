@@ -224,3 +224,49 @@ def test_old_database_gets_new_columns(tmp_path):
     assert db.get_look() == "female-b" and db.generation == 0 and db.get_xp() == 40
     db._add_column("look", "TEXT")          # 다른 프로세스가 먼저 더한 열이어도 오류 없음
     db.close()
+
+
+
+def test_old_university_save_gets_admission(tmp_path):
+    import sqlite3
+    path = tmp_path / "old_uni.db"
+    conn = sqlite3.connect(str(path))       # 진학 정보가 없던 예전 저장 (XP 1300 = Lv.14)
+    conn.executescript(
+        "CREATE TABLE character (id INTEGER PRIMARY KEY CHECK (id = 1), name TEXT NOT NULL DEFAULT '모험가', "
+        "xp INTEGER NOT NULL DEFAULT 0);"
+        "INSERT INTO character (id, name, xp) VALUES (1, '옛날', 1300);")
+    conn.commit()
+    conn.close()
+    db = Database(path)
+    s = db.get_character()
+    assert s.stage.key == "university" and s.university and s.major and s.ending
+    assert any("예전 저장" in text for _, text in db.list_diary(5))
+    db.close()
+    again = Database(path)                  # 두 번째 열 때는 그대로
+    assert again.get_character().university == s.university
+    again.close()
+
+
+def test_rename_respects_new_game_guard(db_path):
+    from life_rpg.db import StaleDataError
+    a = Database(db_path)
+    b = Database(db_path)
+    a.new_game("새 캐릭터")
+    with pytest.raises(StaleDataError):
+        b.rename_character("옛 창")
+    a.rename_character("바뀐 이름")
+    assert a.get_character_name() == "바뀐 이름"
+    a.close()
+    b.close()
+
+
+def test_failed_commit_does_not_leave_transaction_open(db):
+    db.conn.execute("CREATE TABLE parent (id INTEGER PRIMARY KEY)")
+    db.conn.execute("CREATE TABLE child (pid INTEGER REFERENCES parent(id) DEFERRABLE INITIALLY DEFERRED)")
+    db.conn.commit()
+    import sqlite3
+    with pytest.raises(sqlite3.IntegrityError):
+        with db._write(check=False):         # 지연 외래 키 위반 → commit 때 실패
+            db.conn.execute("INSERT INTO child (pid) VALUES (999)")
+    assert not db.conn.in_transaction
+    db.add_course("다음 쓰기", "1-1", 3)     # 이어서 쓰기가 된다

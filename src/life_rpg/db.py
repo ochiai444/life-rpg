@@ -10,7 +10,7 @@ from pathlib import Path
 
 from .paths import default_db_path
 from .endings import ACHIEVEMENTS_BY_KEY, Achievement, Ending, achievements_for, ending_for
-from .growth import STAT_KEYS, ActionResult, CharacterState, apply_action
+from .growth import STAT_KEYS, ActionResult, CharacterState, admission, apply_action
 from .logic import XP_PER_FIRST_SCORE, validate_assessment
 
 # 프로젝트 루트의 data/life_rpg.db. 환경변수 LIFE_RPG_DB로 바꿀 수 있다.
@@ -128,6 +128,7 @@ class Database:
         with self.conn:
             self.conn.executescript(SCHEMA)
         self._migrate()
+        self._repair_admission()
         self.generation = self._current_generation()
 
     def _migrate(self) -> None:
@@ -137,6 +138,21 @@ class Database:
             for column, definition in CHARACTER_EXTRA_COLUMNS.items():
                 if column not in existing:
                     self._add_column(column, definition)
+
+    def _repair_admission(self) -> None:
+        """진학 기능이 생기기 전 저장 파일은 대학생 레벨(XP 1300 이상)인데 대학·학과가 비어 있어
+        아무 행동도 못 하고 성적 창도 열리지 않는다. 지금 스탯으로 진학과 엔딩을 정해 이어서 할 수 있게 한다."""
+        with self._write(check=False):
+            state = self.get_character()
+            if state.stage.key != "university" or state.university:
+                return
+            university, major = admission(state.stats)
+            ending = ending_for(state.stats)
+            self.conn.execute("UPDATE character SET university = ?, major = ?, ending = ? WHERE id = 1",
+                              (university, major, ending.key))
+            self.conn.execute("INSERT OR IGNORE INTO endings (key, name, university, major) VALUES (?, ?, ?, ?)",
+                              (ending.key, state.name, university, major))
+            self._write_diary(state.turn, f"🏫 {university} {major}에 입학했다! (예전 저장 파일을 이어서 시작)")
 
     def _add_column(self, column: str, definition: str) -> None:
         try:
@@ -160,11 +176,11 @@ class Database:
             if check and self._current_generation() != self.generation:
                 raise StaleDataError(STALE_MESSAGE)
             yield
+            self.conn.commit()      # commit이 실패해도 아래에서 되돌려, 트랜잭션이 열린 채 남지 않게
         except BaseException:
-            self.conn.rollback()
+            if self.conn.in_transaction:
+                self.conn.rollback()
             raise
-        else:
-            self.conn.commit()
 
     def close(self) -> None:
         self.conn.close()
@@ -301,7 +317,7 @@ class Database:
 
     def rename_character(self, name: str) -> None:
         name = _require_text(name, "이름")
-        with self.conn:
+        with self._write():
             self.conn.execute("UPDATE character SET name = ? WHERE id = 1", (name,))
 
     def perform_action(self, action_key: str, grade: str = "GOOD") -> PlayOutcome:
@@ -409,8 +425,11 @@ def _require_text(value: str, label: str) -> str:
     return value
 
 
+MAX_CREDITS = 30
+
+
 def _positive_int(value: int) -> int:
     value = int(value)
-    if value <= 0:
-        raise ValueError("학점은 1 이상이어야 합니다.")
+    if not 1 <= value <= MAX_CREDITS:
+        raise ValueError(f"학점은 1~{MAX_CREDITS} 사이의 정수여야 합니다.")
     return value

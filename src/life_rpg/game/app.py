@@ -483,7 +483,7 @@ class Game(Entity):
         fatigue = r.gains.get("fatigue", 0)
         if fatigue:
             float_text(f"피로 {fatigue:+d}", head + Vec3(1.2, 0, 0), color.rgb32(236, 112, 96), 0.9)
-        float_text("+20 XP", head + Vec3(-1.2, 0, 0), GOLD, 0.9)
+        float_text(f"+{r.xp_gained} XP", head + Vec3(-1.2, 0, 0), GOLD, 0.9)
         self.sound.play("xp")
         if r.grade in ("PERFECT", "GREAT"):
             self.player.cheer()

@@ -1,10 +1,10 @@
 [project]
 name = "life-rpg"
-version = "0.1.0"
-description = "LIFE RPG - 성적을 입력하면 경험치와 레벨이 오르는 성적 관리 프로그램"
+version = "1.1.0"
+description = "LIFE RPG - 아기부터 대학생까지 키우는 3D 성장 시뮬레이션 + 성적 관리"
 readme = "README.md"
 authors = [
-    { name = "ochiai444", email = "ochanghui7@gmail.com" }
+    { name = "ochiai444", email = "114173298+ochiai444@users.noreply.github.com" }
 ]
 requires-python = ">=3.13"
 dependencies = [

@@ -31,7 +31,7 @@ exe = EXE(
     [],
     exclude_binaries=True,
     name="LIFE RPG",
-    icon=str(ROOT / "packaging" / "life_rpg.ico"),
+    icon=str(ROOT / "assets" / "icon.ico"),
     console=False,          # 검은 콘솔 창 없이 게임 창만
     upx=False,
 )

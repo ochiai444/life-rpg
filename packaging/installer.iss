@@ -3,7 +3,10 @@
 ; 사용자 폴더(%LOCALAPPDATA%\Programs)에 설치하므로 관리자 권한이 필요 없다.
 
 #define AppName "LIFE RPG"
-#define AppVersion "1.0.0"
+; 버전은 build.ps1이 pyproject.toml에서 읽어 /DAppVersion=... 으로 넘긴다
+#ifndef AppVersion
+  #define AppVersion "0.0.0-dev"
+#endif
 #define AppExe "LIFE RPG.exe"
 
 [Setup]
@@ -22,7 +25,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=..\dist
 OutputBaseFilename=LIFE-RPG-Setup-{#AppVersion}
-SetupIconFile=life_rpg.ico
+SetupIconFile=..\assets\icon.ico
 UninstallDisplayIcon={app}\{#AppExe}
 Compression=lzma2/max
 SolidCompression=yes
@@ -34,6 +37,10 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
+
+[InstallDelete]
+; 업데이트할 때 예전 버전의 프로그램 파일을 먼저 지운다 (새 버전에서 빠진 파일이 남지 않게). 저장 파일은 다른 폴더라 안전.
+Type: filesandordirs; Name: "{app}\_internal"
 
 [Files]
 Source: "..\dist\LIFE RPG\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs

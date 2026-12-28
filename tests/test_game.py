@@ -367,11 +367,20 @@ def entity_count():
     return len(ursina.scene.entities)
 
 
+def settle(seconds=3.2):
+    """앞 테스트가 예약해 둔 지연 삭제(떠오르는 글자 1.4초, 알림 2.8초)가 모두 끝날 때까지 기다린다.
+    그래야 세는 도중에 다른 것이 사라져 수가 흔들리지 않는다."""
+    import time as clock
+    end = clock.monotonic() + seconds
+    while clock.monotonic() < end:
+        frames(1)
+
+
 def test_ui_and_scenes_do_not_leak_entities(game):
     g = game
     g.db.new_game("누수", "male-a")
     g._start_play(intro=False)
-    frames(2)
+    settle()
     base = entity_count()
     for _ in range(3):              # 일기 카드 열고 닫기
         g.input("tab")
@@ -393,6 +402,7 @@ def test_ui_and_scenes_do_not_leak_entities(game):
 
 def test_title_round_trip_does_not_leak(game):
     g = game
+    settle()
     first = entity_count()
     for _ in range(2):
         g._clear_world()

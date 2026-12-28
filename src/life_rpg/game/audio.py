@@ -100,4 +100,8 @@ class Sound:
                 if sound is not self.music:
                     sound.stop()
             self.duck_time = 0.0
+            self.fading = []
+            self.music_level = 0.0          # 배경음악도 바로 조용히 (다시 켜면 서서히 커진다)
+            if self.music is not None:
+                self.music.setVolume(0)
         return self.muted

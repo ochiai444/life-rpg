@@ -223,3 +223,21 @@ def test_stage_title_before_university():
 def test_unknown_action_rejected():
     with pytest.raises(ValueError):
         apply_action(CharacterState(), "dance")
+
+
+
+def test_rest_message_shows_real_recovery():
+    from life_rpg.growth import CharacterState, apply_action
+    fresh = CharacterState(xp=0, fatigue=0)
+    r = apply_action(fresh, "rest")
+    assert "피로 -" not in r.message and r.gains["fatigue"] == 0
+    tired = CharacterState(xp=0, fatigue=30)
+    r = apply_action(tired, "rest")
+    assert "피로 -30" in r.message and r.gains["fatigue"] == -30
+
+
+def test_admission_fatigue_gain_matches_reset():
+    from life_rpg.growth import CharacterState, apply_action
+    s = CharacterState(xp=1280, fatigue=30, turn=64)
+    r = apply_action(s, "social", "GOOD")
+    assert r.admitted and r.state.fatigue == 0 and r.gains["fatigue"] == -30

@@ -6,22 +6,24 @@
 import os
 import sys
 import traceback
+import shutil
+import tempfile
 from pathlib import Path
 
 OUT = Path(sys.argv[1]).resolve()
 OUT.mkdir(parents=True, exist_ok=True)
-DB = OUT / "_stage_shots.db"
-for suffix in ("", "-wal", "-shm", "-journal"):
-    Path(str(DB) + suffix).unlink(missing_ok=True)
+# 촬영용 저장 파일은 따로 만든 임시 폴더에 둔다 (출력 폴더의 파일은 건드리지 않는다)
+TMP_DIR = Path(tempfile.mkdtemp(prefix="life_rpg_stages_"))
+DB = TMP_DIR / "stage_shots.db"
 os.environ["LIFE_RPG_DB"] = str(DB)
 
 import ursina
-from panda3d.core import ClockObject, Filename
+from panda3d.core import ClockObject
 from ursina import Entity, Vec3, application, held_keys
 
 from life_rpg.db import Database
 from life_rpg.game import app as gapp
-from life_rpg.growth import STAGES, XP_PER_LEVEL, apply_action
+from life_rpg.growth import STAGES, apply_action
 
 FPS = 30
 # 화면 밖(offscreen)에 그린다: 창이 가려지거나 화면이 꺼져도 검게 나오지 않는다
@@ -208,8 +210,7 @@ class Driver(Entity):
 
 def finish(code=0):
     db.close()
-    for suffix in ("", "-wal", "-shm", "-journal"):
-        Path(str(DB) + suffix).unlink(missing_ok=True)
+    shutil.rmtree(TMP_DIR, ignore_errors=True)
     if code == 0:
         make_overview()
     os._exit(code)

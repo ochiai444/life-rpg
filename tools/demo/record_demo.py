@@ -7,14 +7,16 @@ import os
 import subprocess
 import sys
 import traceback
+import shutil
+import tempfile
 from pathlib import Path
 
 OUT = Path(sys.argv[1])
 OUT.mkdir(parents=True, exist_ok=True)
 (OUT / "images").mkdir(exist_ok=True)
-DB = OUT / "demo.db"
-for suffix in ("", "-wal", "-shm", "-journal"):
-    Path(str(DB) + suffix).unlink(missing_ok=True)
+# 녹화용 저장 파일은 따로 만든 임시 폴더에 둔다 (출력 폴더의 파일은 건드리지 않는다)
+TMP_DIR = Path(tempfile.mkdtemp(prefix="life_rpg_demo_"))
+DB = TMP_DIR / "demo.db"
 os.environ["LIFE_RPG_DB"] = str(DB)
 
 import imageio_ffmpeg
@@ -343,6 +345,8 @@ def finish(code=0):
     (OUT / "audio_log.json").write_text(json.dumps({"fps": FPS, "frames": frame[0], "events": events,
                                                     "music": music_frames}))
     print("FRAMES", frame[0], "EVENTS", len(events), flush=True)
+    db.close()
+    shutil.rmtree(TMP_DIR, ignore_errors=True)
     os._exit(code)
 
 

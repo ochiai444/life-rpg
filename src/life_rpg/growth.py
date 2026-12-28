@@ -233,7 +233,7 @@ def apply_action(state: CharacterState, action_key: str, grade: str = "GOOD") ->
     gains: dict[str, int] = {}
     exhausted = state.fatigue >= FATIGUE_MAX and action.stat is not None
     if action.stat is None:
-        message = f"{action.name} 😴 피로 -{REST_RECOVERY}"
+        message = ""            # 실제로 회복한 양을 아래에서 계산해 적는다
         grade = None
     else:
         main, side = stat_gain(state.fatigue, grade)
@@ -250,12 +250,13 @@ def apply_action(state: CharacterState, action_key: str, grade: str = "GOOD") ->
             message += " (지쳐서 효율이 떨어졌어요)"
 
     fatigue = min(FATIGUE_MAX, max(0, state.fatigue + action.fatigue))
+    if action.stat is None:
+        recovered = state.fatigue - fatigue
+        message = f"{action.name} 😴 피로 -{recovered}" if recovered else f"{action.name} 😴 (이미 기운이 넘쳐요)"
     turn = state.turn + 1
     new_day = turn % len(SLOTS) == 0
     if new_day:     # 저녁 행동을 마치면 밤잠
         fatigue = max(0, fatigue - SLEEP_RECOVERY)
-    gains["fatigue"] = fatigue - state.fatigue
-
     new_state = replace(state, xp=state.xp + XP_PER_ACTION, stats=stats, fatigue=fatigue, turn=turn)
 
     new_stage = new_state.stage
@@ -265,6 +266,7 @@ def apply_action(state: CharacterState, action_key: str, grade: str = "GOOD") ->
         university, major = admission(new_state.stats)
         new_state = replace(new_state, university=university, major=major, fatigue=0)
         admitted = True
+    gains["fatigue"] = new_state.fatigue - state.fatigue     # 밤잠·입학 초기화까지 반영한 실제 변화
 
     return ActionResult(new_state, message, XP_PER_ACTION, stage_changed, admitted,
                         gains=gains, new_day=new_day, grade=grade, exhausted=exhausted)
