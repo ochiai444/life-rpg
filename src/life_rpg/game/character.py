@@ -7,13 +7,13 @@
 from __future__ import annotations
 
 import math
-from pathlib import Path
+from ..paths import ASSETS
 
 from direct.actor.Actor import Actor
 from panda3d.core import Filename
 from ursina import Entity, Vec3
 
-PEOPLE_DIR = Path(__file__).resolve().parents[3] / "assets" / "models" / "people"
+PEOPLE_DIR = ASSETS / "models" / "people"
 # 고르기 화면 순서 (평범한 옷차림부터)
 LOOKS = ["female-b", "male-a", "female-c", "male-e", "female-f", "male-f",
          "female-e", "male-d", "female-d", "male-c", "female-a", "male-b"]

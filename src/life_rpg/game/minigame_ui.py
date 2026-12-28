@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Callable
 
-from ursina import Entity, Quad, Vec3, camera, color, curve, destroy, invoke
+from ursina import Entity, Quad, camera, color, curve, invoke
 
 from ..minigames import MashGame, Minigame, RhythmGame, TalkGame, TimingGame
 from .hud import GOLD, INK, label, panel

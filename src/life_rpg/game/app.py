@@ -15,30 +15,30 @@ from __future__ import annotations
 import math
 import os
 import subprocess
-import sys
 import time as clock
 from collections import deque
-from pathlib import Path
 from typing import Callable
 
+from panda3d.core import Filename
 from ursina import (
-    AmbientLight, DirectionalLight, Entity, Quad, Sky, Text, Ursina, Vec2, Vec3, application, camera,
-    color, curve, destroy, held_keys, invoke, lerp, time, window,
+    AmbientLight, DirectionalLight, Entity, Sky, Text, Ursina, Vec2, Vec3, application, camera,
+    color, curve, held_keys, invoke, lerp, time, window,
 )
 from ursina.shaders import lit_with_shadows_shader
 
 from ..db import Database, PlayOutcome
 from ..endings import ACHIEVEMENTS, ENDINGS
-from ..growth import STAGES, STAT_NAMES, CharacterState
+from ..growth import STAT_NAMES, CharacterState
 from ..minigames import make_minigame
 from .audio import Sound
+from ..paths import ASSETS as ASSETS_DIR, self_command
 from .util import purge
 from .character import LOOKS, Person
 from .hud import GOLD, HUD, INK, STAT_COLORS, Card, Toasts, clean, float_text, label, panel
 from .minigame_ui import MinigameView
 from .scenes import Scene, build_scene, build_town, distance_xz
 
-ASSETS = Path(__file__).resolve().parents[3] / "assets"
+ASSETS = ASSETS_DIR
 PLAYER_SPEED = 5.0
 RUN_MULTIPLIER = 1.6
 STEP_INTERVAL = 0.32        # 발소리 간격 (걷기)
@@ -82,7 +82,7 @@ def ask_name(title: str) -> str | None:
 
 def launch_grade_window(db_path: str) -> subprocess.Popen:
     env = dict(os.environ, LIFE_RPG_DB=db_path)
-    return subprocess.Popen([sys.executable, "-m", "life_rpg", "--grades"], env=env)
+    return subprocess.Popen(self_command("--grades"), env=env)
 
 
 class Game(Entity):
@@ -772,6 +772,7 @@ def setup_app() -> Ursina:
     Entity.default_shader = lit_with_shadows_shader
     Text.default_font = "fonts/Jua-Regular.ttf"
     window.color = color.rgb32(180, 210, 240)
+    window.icon = Filename.fromOsSpecific(str(ASSETS / "icon.ico")).getFullpath()   # 창·작업 표시줄 아이콘
     for name in ("fps_counter", "exit_button", "entity_counter", "collider_counter", "cog_button"):
         widget = getattr(window, name, None)
         if widget is not None:
@@ -781,5 +782,12 @@ def setup_app() -> Ursina:
 
 def run(db: Database) -> None:
     app = setup_app()
-    Game(db)
+    game = Game(db)
+    smoke = os.environ.get("LIFE_RPG_SMOKE_SHOT")
+    if smoke:       # 설치본 자동 점검: 잠시 뒤 화면을 저장하고 끝낸다
+        def shoot():
+            application.base.win.saveScreenshot(Filename.fromOsSpecific(smoke))
+            game.db.close()
+            os._exit(0)
+        invoke(shoot, delay=float(os.environ.get("LIFE_RPG_SMOKE_DELAY", "4")))
     app.run()

@@ -8,6 +8,18 @@
 - 저장: SQLite (`data/life_rpg.db`, 환경변수 `LIFE_RPG_DB`로 경로 변경 가능)
 - 환경: uv (Python 3.13)
 
+## 설치해서 바로 하기 (Windows)
+
+1. [Releases](https://github.com/ochiai444/life-rpg/releases/latest)에서 `LIFE-RPG-Setup-<버전>.exe`를 받아 실행합니다.
+   Python 등 다른 프로그램은 필요 없고, 관리자 권한 없이 내 사용자 폴더에 설치됩니다.
+2. 시작 메뉴나 바탕 화면의 **LIFE RPG**를 실행합니다. (시작 메뉴의 "LIFE RPG 성적 관리"는 성적 창만 엽니다.)
+
+- 서명하지 않은 개인 프로그램이라 처음 실행할 때 "Windows의 PC 보호" 창이 뜰 수 있습니다 → **추가 정보 → 실행**.
+- 저장 파일: `%LOCALAPPDATA%\LIFE RPG\life_rpg.db` (프로그램을 지워도 남아서, 다시 설치하면 이어서 할 수 있습니다)
+- 오류로 꺼지면 같은 폴더의 `error.log`에 내용이 남습니다.
+- 설치 파일 직접 만들기: `powershell -ExecutionPolicy Bypass -File packaging\build.ps1`
+  (PyInstaller로 `dist\LIFE RPG\`를 묶고, Inno Setup 6으로 `dist\LIFE-RPG-Setup-<버전>.exe`를 만듭니다)
+
 ## 데모
 
 ![타이틀](docs/demo/images/01_title.png)

@@ -8,12 +8,13 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
+from .paths import default_db_path
 from .endings import ACHIEVEMENTS_BY_KEY, Achievement, Ending, achievements_for, ending_for
 from .growth import STAT_KEYS, ActionResult, CharacterState, apply_action
 from .logic import XP_PER_FIRST_SCORE, validate_assessment
 
 # 프로젝트 루트의 data/life_rpg.db. 환경변수 LIFE_RPG_DB로 바꿀 수 있다.
-DEFAULT_DB_PATH = Path(__file__).resolve().parents[2] / "data" / "life_rpg.db"
+DEFAULT_DB_PATH = default_db_path()
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS courses (

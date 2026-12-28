@@ -6,3 +6,6 @@ __pycache__/
 data/
 .coverage
 cov_annotate/
+# 설치 파일 빌드 결과 (packaging/build.ps1)
+build/
+dist/

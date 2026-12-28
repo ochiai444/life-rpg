@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from ursina import Entity, Quad, Text, Vec3, camera, color, curve, destroy, invoke, scene
+from ursina import Entity, Quad, Text, Vec3, camera, color, curve, invoke, scene
 
 from ..growth import FATIGUE_MAX, STAT_KEYS, STAT_NAMES, TIRED_FATIGUE, CharacterState, goal_text, stage_title
 from ..logic import xp_progress

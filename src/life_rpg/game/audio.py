@@ -6,11 +6,12 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 
 from panda3d.core import AudioSound, Filename
 
-AUDIO_DIR = Path(__file__).resolve().parents[3] / "assets" / "audio"
+from ..paths import ASSETS
+
+AUDIO_DIR = ASSETS / "audio"
 MUSIC_VOLUME = 0.45
 SFX_VOLUME = 0.8
 FADE_SPEED = 1.5            # 초당 볼륨 변화
