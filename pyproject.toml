@@ -1,0 +1,25 @@
+[project]
+name = "life-rpg"
+version = "0.1.0"
+description = "LIFE RPG - 성적을 입력하면 경험치와 레벨이 오르는 성적 관리 프로그램"
+readme = "README.md"
+authors = [
+    { name = "ochiai444", email = "ochanghui7@gmail.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "ursina>=8.3.0",
+]
+
+[project.scripts]
+life-rpg = "life_rpg:main"
+
+[build-system]
+requires = ["uv_build>=0.13.15,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+]

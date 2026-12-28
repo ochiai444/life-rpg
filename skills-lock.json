@@ -1,0 +1,13 @@
+{
+  "skills": {
+    "pytest-coverage": {
+      "commit": "72b50b3a8e3730d0d4f715cb8202740894414f74",
+      "computedHash": "a36779af44e3eadd400df0aea3437e32282414e34f10890a88d129baf2b07542",
+      "installMode": "copy",
+      "skillPath": "skills/pytest-coverage/SKILL.md",
+      "source": "github/awesome-copilot",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
