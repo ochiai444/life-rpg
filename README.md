@@ -21,6 +21,19 @@
 🎬 플레이 영상 (1분 36초, 소리 포함): [docs/demo/life_rpg_demo.mp4](docs/demo/life_rpg_demo.mp4)
 — 다시 녹화: `tools/demo/record_demo.py` → `tools/demo/mix_demo.py` (사용법은 각 파일 맨 위)
 
+### 초등학생 · 중학생 · 고등학생은 이렇게 달라져요
+
+![초등 중등 고등 비교](docs/stages/stages_overview.png)
+
+| 단계 | 레벨 | 새로운 하루 (지능 · 체력 · 감성 · 사회성) | 고향 · 학교 |
+|---|---|---|---|
+| 초등학생 | Lv.5~ | 받아쓰기 공부 · 태권도 학원 · 피아노 학원 · 친구 생일파티 | 푸른 초등학교, 7살~ |
+| 중학생 | Lv.8~ | 시험 공부 · 축구 하기 · 밴드 동아리 · 학생회 활동 | 한마음 중학교, 13살~ |
+| 고등학생 | Lv.11~ | 야간 자율학습 · 체육대회 연습 · 예체능 실기 · 봉사활동 | 새벽 고등학교, 16살~ (예상 진학 대학 표시) |
+
+단계마다 성장 카드, 행동 안내, 미니게임 화면 원본은 [docs/stages](docs/stages)에 있습니다
+(다시 만들기: `uv run --with pillow python tools/demo/stage_shots.py docs/stages`).
+
 ## 실행
 
 ```bash
