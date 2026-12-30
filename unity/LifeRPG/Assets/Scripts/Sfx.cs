@@ -31,6 +31,8 @@ public class Sfx : MonoBehaviour
         clips["win"] = Tone(new[] { 523f, 659f, 784f, 1047f, 1319f }, 0.11f, 0.45f, Wave.Square);
         clips["lose"] = Tone(new[] { 392f, 349f, 311f, 262f }, 0.18f, 0.4f, Wave.Triangle);
         clips["swish"] = Noise(0.25f, 0.25f);
+        clips["hit"] = Tone(new[] { 880f, 1320f }, 0.05f, 0.35f, Wave.Square);
+        clips["bump"] = Tone(new[] { 180f }, 0.08f, 0.35f, Wave.Triangle);
     }
 
     void OnDestroy() { if (I == this) I = null; }
@@ -43,11 +45,11 @@ public class Sfx : MonoBehaviour
         {
             g.StateChanged += s => { if (s == RunState.Won) Play("win"); else if (s == RunState.Lost) Play("lose"); else if (s == RunState.Running) Play("click"); };
         }
-        if (TimingGame.I != null) TimingGame.I.Resolved += gr =>
+        if (ActivityGame.I != null)
         {
-            Play(gr switch { Grade.Perfect => "perfect", Grade.Great => "great", Grade.Good => "good", _ => "miss" });
-            if (gr >= Grade.Great) Play("swish");
-        };
+            ActivityGame.I.Resolved += gr => Play(gr switch { Grade.Perfect => "perfect", Grade.Great => "great", Grade.Good => "good", _ => "miss" });
+            ActivityGame.I.Judged += j => Play(j switch { Judge.Perfect => "hit", Judge.Good => "click", _ => "bump" });
+        }
     }
 
     public void Play(string name)

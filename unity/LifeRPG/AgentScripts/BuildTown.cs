@@ -34,6 +34,9 @@ public static class BuildTown
         Skyline();
         Lamps();
         Bounds();
+        // 높은 건물(집 지붕·벽 등)은 카메라를 가리면 잠깐 감춘다
+        foreach (var r in world.GetComponentsInChildren<MeshRenderer>())
+            if (r.bounds.size.y >= 2.5f || r.bounds.min.y >= 2.5f && r.bounds.size.x * r.bounds.size.z > 4f) r.gameObject.AddComponent<CamFade>();
 
         var player = Player(new Vector3(0, 0.1f, -4));
         var cam = Camera(player);
@@ -187,10 +190,12 @@ public static class BuildTown
         foreach (int sx in new[] { -1, 1 })
         {
             float x = sx * 7.6f;
-            Cyl("Hoop Pole", new Vector3(x + sx * 0.5f, 1.7f, 0), new Vector3(0.24f, 1.7f, 0.24f), dark, true, t);
-            Box("Board", new Vector3(x, 3.2f, 0), new Vector3(0.12f, 1.2f, 1.9f), white, false, t);
-            Box("Board Box", new Vector3(x - sx * 0.07f, 3.05f, 0), new Vector3(0.04f, 0.5f, 0.7f), key, false, t);
-            Cyl("Rim", new Vector3(x - sx * 0.45f, 2.85f, 0), new Vector3(0.6f, 0.03f, 0.6f), rim, false, t);
+            // 정식 규격: 림 높이 3.05 m, 백보드 1.8 × 1.05 m (아래 끝 2.9 m)
+            Cyl("Hoop Pole", new Vector3(x + sx * 0.5f, 1.95f, 0), new Vector3(0.22f, 1.95f, 0.22f), dark, true, t);
+            Box("Hoop Arm", new Vector3(x + sx * 0.25f, 3.7f, 0), new Vector3(0.5f, 0.12f, 0.12f), dark, false, t);
+            Box("Board", new Vector3(x, 3.425f, 0), new Vector3(0.08f, 1.05f, 1.8f), white, false, t);
+            Box("Board Box", new Vector3(x - sx * 0.05f, 3.25f, 0), new Vector3(0.03f, 0.45f, 0.59f), key, false, t);
+            Cyl("Rim", new Vector3(x - sx * 0.38f, 3.05f, 0), new Vector3(0.46f, 0.02f, 0.46f), rim, false, t);
         }
         // 철망 기둥 (북쪽만, 시야를 가리지 않게)
         for (float x = -8; x <= 8; x += 2.7f) Box("Fence Post", new Vector3(x, 1.4f, 5.9f), new Vector3(0.12f, 2.8f, 0.12f), dark, true, t);
@@ -198,10 +203,10 @@ public static class BuildTown
         var ball = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         ball.name = "Ball";
         ball.transform.SetParent(t, false);
-        ball.transform.localPosition = new Vector3(-1.5f, 0.3f, 1.2f);
-        ball.transform.localScale = Vector3.one * 0.6f;
+        ball.transform.localPosition = new Vector3(-1.5f, 0.12f, 1.2f);
+        ball.transform.localScale = Vector3.one * 0.24f;
         ball.GetComponent<Renderer>().sharedMaterial = key;
-        Station(t, Vector3.zero, Stat.Strength, "농구 코트", "슛 타이밍");
+        Station(t, Vector3.zero, Stat.Strength, "농구 코트", "슛 연습");
         Sign(t, "BALL PARK", new Vector3(0, 4.6f, 6.1f), 6f, Palette.Sodium);
     }
 
@@ -216,7 +221,7 @@ public static class BuildTown
                 Box("Window", new Vector3(-5 + c * 2.5f, 2.2f + r * 2.6f, -0.52f), new Vector3(1.5f, 1.6f, 0.05f), win, false, t);
         Box("Door", new Vector3(0, 1.1f, -0.52f), new Vector3(1.8f, 2.2f, 0.06f), M("DoorDark", Palette.Hex(0x12161C)), false, t);
         Sign(t, "도서관", new Vector3(0, 6.3f, -0.6f), 5f, Palette.Intel);
-        Station(t, new Vector3(0, 0, -4.5f), Stat.Intel, "동네 도서관", "집중 타이밍");
+        Station(t, new Vector3(0, 0, -4.5f), Stat.Intel, "동네 도서관", "야간 자율학습");
         PointLight(t, new Vector3(0, 2.5f, -2.5f), Palette.Hex(0xFFD7A0), 6, 8);
     }
 
@@ -233,7 +238,7 @@ public static class BuildTown
             g.transform.localRotation = Quaternion.Euler(0, 0, (float)(r.NextDouble() * 70 - 35));
         }
         Sign(t, "ART ALLEY", new Vector3(0, 3.9f, 1.7f), 5f, Palette.Sense);
-        Station(t, new Vector3(0, 0, -1.5f), Stat.Sense, "그래피티 벽", "스프레이 타이밍");
+        Station(t, new Vector3(0, 0, -1.5f), Stat.Sense, "그래피티 벽", "스트리트 댄스");
     }
 
     static void Stage(Vector3 at)
@@ -251,17 +256,22 @@ public static class BuildTown
         Box("Mic", new Vector3(0, 1.2f, 1.2f), new Vector3(0.06f, 1.2f, 0.06f), dark, false, t);
         Sign(t, "STREET STAGE", new Vector3(0, 4.3f, 3.6f), 6f, Palette.Social);
         PointLight(t, new Vector3(0, 4.5f, 1), Palette.Social, 8, 9);
-        Station(t, new Vector3(0, 0, -1.5f), Stat.Social, "버스킹 무대", "리듬 타이밍");
+        Station(t, new Vector3(0, 0, -1.5f), Stat.Social, "버스킹 광장", "봉사활동");
     }
 
     static void Home(Vector3 at)
     {
         var t = Group("Home (휴식)", at);
-        Box("House", new Vector3(-6, 1.5f, -1), new Vector3(7, 3, 5), M("HouseWall", Palette.Hex(0x4B4E5E), 0.1f), true, t);
-        var roof = Box("Roof", new Vector3(-6, 3.3f, -1), new Vector3(7.4f, 0.6f, 5.4f), M("RoofOrange", Palette.Hex(0x9A3F1A), 0.2f), false, t);
-        Box("Window", new Vector3(-7.5f, 1.6f, 1.52f), new Vector3(1.4f, 1.1f, 0.05f), M("WindowWarm", Color.white), false, t);
-        Box("Door", new Vector3(-4.5f, 1f, 1.52f), new Vector3(1.1f, 2f, 0.05f), M("DoorDark", Color.white), false, t);
-        Sign(t, "HOME", new Vector3(-6, 4.3f, 1.4f), 3f, Palette.Hazard);
+        // 2층 집: 층높이 3 m, 문 2.1 m (키 1.68 m 주인공 기준)
+        Box("House", new Vector3(-6, 3f, -1), new Vector3(7, 6, 5), M("HouseWall", Palette.Hex(0x4B4E5E), 0.1f), true, t);
+        Box("Floor Line", new Vector3(-6, 3f, 1.53f), new Vector3(7.02f, 0.12f, 0.05f), M("Rail", Color.white), false, t);
+        var roof = Box("Roof", new Vector3(-6, 6.3f, -1), new Vector3(7.4f, 0.6f, 5.4f), M("RoofOrange", Palette.Hex(0x9A3F1A), 0.2f), false, t);
+        Box("Window", new Vector3(-7.5f, 1.5f, 1.52f), new Vector3(1.4f, 1.2f, 0.05f), M("WindowWarm", Color.white), false, t);
+        Box("Window", new Vector3(-7.5f, 4.5f, 1.52f), new Vector3(1.4f, 1.2f, 0.05f), M("WindowWarm", Color.white), false, t);
+        Box("Window", new Vector3(-4.5f, 4.5f, 1.52f), new Vector3(1.4f, 1.2f, 0.05f), M("WindowWarm", Color.white), false, t);
+        Box("Door", new Vector3(-4.5f, 1.05f, 1.52f), new Vector3(1.0f, 2.1f, 0.05f), M("DoorDark", Color.white), false, t);
+        Box("Step", new Vector3(-4.5f, 0.08f, 1.9f), new Vector3(1.6f, 0.16f, 0.7f), M("Sidewalk", Color.white), false, t);
+        Sign(t, "HOME", new Vector3(-6, 2.75f, 1.6f), 2.6f, Palette.Hazard);
         Station(t, new Vector3(-4.5f, 0, 3.2f), Stat.Rest, "우리 집", "휴식");
         PointLight(t, new Vector3(-4.5f, 2.6f, 2.4f), Palette.Hex(0xFFC27A), 5, 6);
     }
@@ -294,10 +304,10 @@ public static class BuildTown
             {
                 if (Mathf.Abs(x) < 3) continue;
                 var t = Group("Streetlight", new Vector3(x, 0, z));
-                Cyl("Pole", new Vector3(0, 2.2f, 0), new Vector3(0.18f, 2.2f, 0.18f), dark, true, t);
-                Box("Arm", new Vector3(0, 4.35f, -Mathf.Sign(z) * 0.6f), new Vector3(0.12f, 0.12f, 1.3f), dark, false, t);
-                Box("Head", new Vector3(0, 4.25f, -Mathf.Sign(z) * 1.1f), new Vector3(0.45f, 0.14f, 0.7f), head, false, t);
-                PointLight(t, new Vector3(0, 3.9f, -Mathf.Sign(z) * 1.1f), Palette.Hex(0xFF9A45), 14, 13);
+                Cyl("Pole", new Vector3(0, 2.8f, 0), new Vector3(0.16f, 2.8f, 0.16f), dark, true, t);
+                Box("Arm", new Vector3(0, 5.55f, -Mathf.Sign(z) * 0.6f), new Vector3(0.1f, 0.1f, 1.3f), dark, false, t);
+                Box("Head", new Vector3(0, 5.45f, -Mathf.Sign(z) * 1.1f), new Vector3(0.45f, 0.14f, 0.7f), head, false, t);
+                PointLight(t, new Vector3(0, 5.1f, -Mathf.Sign(z) * 1.1f), Palette.Hex(0xFF9A45), 18, 15);
             }
     }
 
@@ -371,11 +381,11 @@ public static class BuildTown
         string n = "Station" + stat;
         Cyl("Pad", new Vector3(0, 0.07f, 0), new Vector3(2.6f, 0.02f, 2.6f), M(n + "Pad", col, 0.6f, 1.4f), false, t);
         Cyl("PadInner", new Vector3(0, 0.08f, 0), new Vector3(2.2f, 0.02f, 2.2f), M("PadInner", Palette.Hex(0x14171D), 0.5f), false, t);
-        var gem = Box("Marker", new Vector3(0, 2.7f, 0), new Vector3(0.5f, 0.5f, 0.5f), M(n + "Gem", col, 0.7f, 3f), false, t);
+        var gem = Box("Marker", new Vector3(0, 2.3f, 0), new Vector3(0.5f, 0.5f, 0.5f), M(n + "Gem", col, 0.7f, 3f), false, t);
         gem.transform.localRotation = Quaternion.Euler(45, 0, 45);
         var pivot = new GameObject("MarkerPivot").transform;
         pivot.SetParent(t, false);
-        pivot.localPosition = new Vector3(0, 2.7f, 0);
+        pivot.localPosition = new Vector3(0, 2.3f, 0);
         gem.transform.SetParent(pivot, true);
         var s = t.gameObject.AddComponent<Station>();
         s.stat = stat;
@@ -390,7 +400,7 @@ public static class BuildTown
         var root = new GameObject("Player");
         root.transform.position = at;
         var cc = root.AddComponent<CharacterController>();
-        cc.height = 1.8f; cc.radius = 0.4f; cc.center = new Vector3(0, 0.9f, 0);
+        cc.height = 1.6f; cc.radius = 0.3f; cc.center = new Vector3(0, 0.8f, 0);
         var body = new GameObject("Body").transform;
         body.SetParent(root.transform, false);
         var jersey = M("Jersey", Palette.Sodium, 0.3f);
@@ -398,31 +408,36 @@ public static class BuildTown
         var skin = M("Skin", Palette.Hex(0xE0A27A), 0.2f);
         var hair = M("Hair", Palette.Hex(0x1A1414), 0.2f);
         var shoe = M("Shoe", Palette.Chalk, 0.4f);
-        Box("Torso", new Vector3(0, 1.15f, 0), new Vector3(0.75f, 0.7f, 0.45f), jersey, false, body);
-        Box("Stripe", new Vector3(0, 1.15f, 0.231f), new Vector3(0.18f, 0.7f, 0.02f), navy, false, body);
-        Box("Number", new Vector3(0, 1.2f, -0.231f), new Vector3(0.3f, 0.3f, 0.02f), navy, false, body);
-        Box("Head", new Vector3(0, 1.8f, 0), new Vector3(0.62f, 0.58f, 0.58f), skin, false, body);
-        Box("Hair", new Vector3(0, 2.1f, -0.04f), new Vector3(0.66f, 0.18f, 0.62f), hair, false, body);
-        Box("Headband", new Vector3(0, 1.98f, 0), new Vector3(0.64f, 0.08f, 0.6f), M("Headband", Palette.Court, 0.3f), false, body);
-        Box("Eye L", new Vector3(-0.14f, 1.8f, 0.292f), new Vector3(0.08f, 0.1f, 0.01f), hair, false, body);
-        Box("Eye R", new Vector3(0.14f, 1.8f, 0.292f), new Vector3(0.08f, 0.1f, 0.01f), hair, false, body);
+        // 키 1.68 m: 다리 0.72 · 몸통 0.51 · 머리 0.4 (웹판 고등학생과 같은 비율)
+        const float Hip = 0.72f, Torso = 0.51f, Neck = Hip + Torso, ArmLen = 0.53f;
+        Box("Torso", new Vector3(0, Hip + Torso / 2, 0), new Vector3(0.47f, Torso, 0.25f), jersey, false, body);
+        Box("Stripe", new Vector3(0, Hip + Torso / 2, 0.126f), new Vector3(0.12f, Torso, 0.02f), navy, false, body);
+        Box("Number", new Vector3(0, Hip + Torso * 0.55f, -0.126f), new Vector3(0.2f, 0.2f, 0.02f), navy, false, body);
+        Box("Head", new Vector3(0, Neck + 0.2f, 0), new Vector3(0.42f, 0.4f, 0.4f), skin, false, body);
+        Box("Hair", new Vector3(0, Neck + 0.41f, -0.03f), new Vector3(0.46f, 0.12f, 0.44f), hair, false, body);
+        Box("Headband", new Vector3(0, Neck + 0.33f, 0), new Vector3(0.44f, 0.06f, 0.42f), M("Headband", Palette.Court, 0.3f), false, body);
+        Box("Eye L", new Vector3(-0.09f, Neck + 0.2f, 0.201f), new Vector3(0.06f, 0.08f, 0.01f), hair, false, body);
+        Box("Eye R", new Vector3(0.09f, Neck + 0.2f, 0.201f), new Vector3(0.06f, 0.08f, 0.01f), hair, false, body);
         Transform Limb(string name, Vector3 pivot, Vector3 size, Material m, Material end)
         {
             var p = new GameObject(name).transform;
             p.SetParent(body, false);
             p.localPosition = pivot;
             Box(name + " Mesh", new Vector3(0, -size.y / 2, 0), size, m, false, p);
-            if (end) Box(name + " End", new Vector3(0, -size.y + 0.06f, 0.04f), new Vector3(size.x + 0.04f, 0.14f, size.z + 0.1f), end, false, p);
+            if (end) Box(name + " End", new Vector3(0, -size.y + 0.05f, 0.03f), new Vector3(size.x + 0.03f, 0.1f, size.z + 0.08f), end, false, p);
             return p;
         }
         var pc = root.AddComponent<PlayerController>();
         pc.body = body;
-        pc.legL = Limb("Leg L", new Vector3(-0.18f, 0.8f, 0), new Vector3(0.26f, 0.8f, 0.3f), navy, shoe);
-        pc.legR = Limb("Leg R", new Vector3(0.18f, 0.8f, 0), new Vector3(0.26f, 0.8f, 0.3f), navy, shoe);
-        pc.armL = Limb("Arm L", new Vector3(-0.5f, 1.45f, 0), new Vector3(0.2f, 0.65f, 0.22f), skin, null);
-        pc.armR = Limb("Arm R", new Vector3(0.5f, 1.45f, 0), new Vector3(0.2f, 0.65f, 0.22f), skin, null);
+        pc.hip = Hip;
+        pc.neck = Neck;
+        pc.armLength = ArmLen;
+        pc.legL = Limb("Leg L", new Vector3(-0.11f, Hip, 0), new Vector3(0.18f, Hip, 0.22f), navy, shoe);
+        pc.legR = Limb("Leg R", new Vector3(0.11f, Hip, 0), new Vector3(0.18f, Hip, 0.22f), navy, shoe);
+        pc.armL = Limb("Arm L", new Vector3(-0.3f, Neck - 0.065f, 0), new Vector3(0.13f, ArmLen, 0.14f), skin, null);
+        pc.armR = Limb("Arm R", new Vector3(0.3f, Neck - 0.065f, 0), new Vector3(0.13f, ArmLen, 0.14f), skin, null);
         // 발밑 그림자 원 (어두운 곳에서도 위치가 보이게)
-        var shadow = Cyl("Ground Ring", new Vector3(0, 0.03f, 0), new Vector3(1.1f, 0.005f, 1.1f), M("PlayerRing", Palette.Sodium, 0.5f, 1.2f), false, root.transform);
+        var shadow = Cyl("Ground Ring", new Vector3(0, 0.03f, 0), new Vector3(0.85f, 0.005f, 0.85f), M("PlayerRing", Palette.Sodium, 0.5f, 1.2f), false, root.transform);
         shadow.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
         return pc;
     }
@@ -442,9 +457,9 @@ public static class BuildTown
         data.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
         var rig = go.AddComponent<CameraRig>();
         rig.target = player.transform;
-        rig.offset = new Vector3(0, 10.5f, -8.8f);
+        rig.offset = new Vector3(0, 9f, -7.6f);
         go.transform.position = player.transform.position + rig.offset;
-        go.transform.LookAt(player.transform.position + Vector3.up * 1.2f);
+        go.transform.LookAt(player.transform.position + Vector3.up * 1.0f);
         return cam;
     }
 
@@ -498,7 +513,7 @@ public static class BuildTown
     {
         var go = new GameObject("Game");
         go.AddComponent<GameLoop>();
-        go.AddComponent<TimingGame>();
+        go.AddComponent<ActivityGame>();
         go.AddComponent<Sfx>();
         var hud = go.AddComponent<Hud>();
         hud.player = player;

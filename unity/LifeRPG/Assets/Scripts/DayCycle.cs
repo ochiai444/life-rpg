@@ -1,4 +1,4 @@
-// 아침(차가운 새벽) → 오후(노을빛) → 저녁(보랏빛 밤 + 나트륨 가로등). 슬롯이 바뀌면 천천히 섞는다.
+// 아침(밝은 낮) → 오후(따뜻한 낮) → 저녁(보랏빛 밤 + 나트륨 가로등). 슬롯이 바뀌면 천천히 섞는다.
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -13,10 +13,11 @@ public class DayCycle : MonoBehaviour
         public float sunI, lamps, pitch, yaw;
     }
 
+    // 아침·오후는 밝은 낮(파란 하늘, 강한 해, 가로등 꺼짐), 저녁은 나이트 리그의 보랏빛 밤 그대로
     static readonly Look[] Looks =
     {
-        new Look { sun = Palette.Hex(0xFFD2A8), sunI = 1.6f, sky = Palette.Hex(0x7F90D0), equator = Palette.Hex(0x9A8C9C), ground = Palette.Hex(0x4A4048), fog = Palette.Hex(0x6A6F96), lamps = 0.35f, pitch = 32, yaw = -40 },
-        new Look { sun = Palette.Hex(0xFFC488), sunI = 1.7f, sky = Palette.Hex(0x6A78C8), equator = Palette.Hex(0xB08880), ground = Palette.Hex(0x4A3A3C), fog = Palette.Hex(0x9A7088), lamps = 0.6f, pitch = 28, yaw = 60 },
+        new Look { sun = Palette.Hex(0xFFF4E0), sunI = 2.0f, sky = Palette.Hex(0xA8CCF5), equator = Palette.Hex(0xC4CCD4), ground = Palette.Hex(0x6E6A60), fog = Palette.Hex(0xA9D2F5), lamps = 0f, pitch = 40, yaw = -40 },
+        new Look { sun = Palette.Hex(0xFFE9C8), sunI = 2.1f, sky = Palette.Hex(0x98C2F0), equator = Palette.Hex(0xD0C6B4), ground = Palette.Hex(0x6E645A), fog = Palette.Hex(0xB2D4F0), lamps = 0f, pitch = 48, yaw = 60 },
         new Look { sun = Palette.Hex(0x9C8CFF), sunI = 0.6f, sky = Palette.Hex(0x4A42A0), equator = Palette.Hex(0x5A4A80), ground = Palette.Hex(0x221C2C), fog = Palette.Hex(0x2A2048), lamps = 1f, pitch = 50, yaw = 30 },
     };
 

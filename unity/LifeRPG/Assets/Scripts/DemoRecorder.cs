@@ -44,18 +44,19 @@ public class DemoRecorder : MonoBehaviour
         FindFirstObjectByType<Hud>().StartOrRestart();
         yield return Wait(1.5f);
 
-        // 장애물을 피하는 경유지 → 스팟, 노리는 판정
+        // 장애물을 피하는 경유지 → 스팟. 미니게임은 ActivityGame 이 스스로 플레이한다
         Vector3 V(float x, float z) => new Vector3(x, 0, z);
-        var plan = new (Vector3[] path, Grade aim)[]
+        var plan = new[]
         {
-            (new[] { V(-16, 11) }, Grade.Perfect),                        // 농구 코트
-            (new[] { V(-8, 1), V(8, 1), V(16, 8.5f) }, Grade.Great),      // 도서관
-            (new[] { V(22, 2), V(22, -12), V(16, -10.5f) }, Grade.Perfect), // 버스킹 무대 (저녁)
-            (new[] { V(-4.5f, -16.8f) }, Grade.Miss),                     // 집에서 휴식 → 다음 날
-            (new[] { V(-16, -10.5f) }, Grade.Perfect),                    // 그래피티 벽
-            (new[] { V(-24, -11), V(-24, 4), V(-16, 11) }, Grade.Perfect),// 다시 코트
+            new[] { V(-16, 11) },                          // 농구 코트: 슛
+            new[] { V(-8, 1), V(8, 1), V(16, 8.5f) },      // 도서관: 야간 자율학습
+            new[] { V(22, 2), V(22, -12), V(16, -10.5f) }, // 광장: 봉사활동 (저녁)
+            new[] { V(-4.5f, -16.8f) },                    // 집에서 휴식 → 다음 날
+            new[] { V(-16, -10.5f) },                      // 그래피티 벽: 댄스
         };
-        foreach (var (path, aim) in plan)
+        var ag = ActivityGame.I;
+        ag.Auto = true;
+        foreach (var path in plan)
         {
             if (g.State != RunState.Running) break;
             foreach (var to in path) yield return WalkTo(player, to);
@@ -63,13 +64,9 @@ public class DemoRecorder : MonoBehaviour
             bool rest = player.Nearby != null && player.Nearby.stat == Stat.Rest;
             player.Use();
             if (rest) { yield return Wait(2.2f); continue; }
-            yield return Wait(0.9f);
-            var tg = TimingGame.I;
-            float target = aim switch { Grade.Perfect => 0f, Grade.Great => tg.ZoneWidth * 0.4f, _ => 0f };
             float t0 = Time.time;
-            while (Mathf.Abs(Mathf.Abs(tg.Needle - tg.ZoneCenter) - target) > 0.02f && Time.time - t0 < 8) yield return null;
-            tg.Hit();
-            yield return Wait(2.6f);
+            while (ag.Open && Time.time - t0 < 30) yield return null;
+            yield return Wait(1.6f);
         }
         yield return Wait(5f);
         Finish();

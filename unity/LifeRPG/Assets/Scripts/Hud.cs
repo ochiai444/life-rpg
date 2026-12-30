@@ -1,4 +1,4 @@
-// uGUI HUD (코드로 만든다): 선수 카드 · 날짜 배너 · 목표 · 상호작용 안내 · 타이밍 게이지 · 결과 배너 · 타이틀/엔딩 화면.
+// uGUI HUD (코드로 만든다): 선수 카드 · 날짜 배너 · 목표 · 상호작용 안내 · 미니게임 패널 · 결과 배너 · 타이틀/엔딩 화면.
 // 모서리를 깎은 패널(셰브런 컷)과 주황 테두리가 나이트 리그 디자인의 핵심.
 using System.Collections.Generic;
 using UnityEngine;
@@ -18,9 +18,9 @@ public class Hud : MonoBehaviour
     readonly List<Image>[] segs = { new(), new(), new(), new(), new() };
     readonly Text[] statNums = new Text[5];
     GameObject card, dayBox, prompt, gamePanel, titleScreen, endScreen;
-    RectTransform needle, zone, perfect;
-    Text gameTitle, gameTab, endTitle, endOvr, endStats, endHint;
-    float bannerT, toastT;
+    RectTransform needle, zone, perfect, track;
+    Text gameTitle, gameTab, helpText, statusText, countText, judgeText, endTitle, endOvr, endStats, endHint;
+    float bannerT, toastT, judgeT;
     InputAction startA, startB;
 
     void Awake()
@@ -65,10 +65,26 @@ public class Hud : MonoBehaviour
         g.StateChanged += OnState;
         g.Trained += (s, gr, gain) => Toast($"+{gain} {GameLoop.StatNames[(int)s]}", Palette.Of(s));
         g.SlotAdvanced += s => { if (g.State == RunState.Running) Toast($"DAY {g.Day} · {GameLoop.SlotNames[s]}", Palette.Hazard); };
-        var tg = TimingGame.I;
-        tg.Opened += () => { gamePanel.SetActive(true); gameTitle.text = tg.Current.title; gameTab.text = tg.Current.game; };
-        tg.Resolved += gr => Banner(gr);
-        tg.Closed += () => gamePanel.SetActive(false);
+        var ag = ActivityGame.I;
+        ag.Opened += () =>
+        {
+            // 미니게임 중에는 장면이 잘 보이게 선수 카드·날짜·목표를 숨긴다
+            card.SetActive(false); dayBox.SetActive(false); goalText.gameObject.SetActive(false);
+            gamePanel.SetActive(true);
+            gameTitle.text = ag.Current.game;
+            gameTab.text = $"+{GameLoop.StatNames[(int)ag.Current.stat]}";
+            helpText.text = ag.Help;
+            judgeT = 0;
+            judgeText.gameObject.SetActive(false);
+        };
+        ag.Judged += ShowJudge;
+        ag.Resolved += gr => Banner(gr);
+        ag.Closed += () =>
+        {
+            gamePanel.SetActive(false);
+            countText.gameObject.SetActive(false);
+            OnState(GameLoop.I.State);
+        };
         OnState(g.State);
         Refresh();
     }
@@ -120,18 +136,10 @@ public class Hud : MonoBehaviour
 
     void Update()
     {
-        var tg = TimingGame.I;
-        if (tg != null && tg.Open)
-        {
-            float w = 980;
-            needle.anchoredPosition = new Vector2(tg.Needle * w - w / 2, 0);
-            zone.anchoredPosition = new Vector2(tg.ZoneCenter * w - w / 2, 0);
-            zone.sizeDelta = new Vector2(tg.ZoneWidth * w, 56);
-            perfect.anchoredPosition = zone.anchoredPosition;
-            perfect.sizeDelta = new Vector2(tg.PerfectWidth * w, 56);
-        }
+        var ag = ActivityGame.I;
+        if (ag != null && ag.Open) UpdateActivity(ag);
         var near = player != null ? player.Nearby : null;
-        bool showPrompt = GameLoop.I.State == RunState.Running && near != null && (tg == null || !tg.Open);
+        bool showPrompt = GameLoop.I.State == RunState.Running && near != null && (ag == null || !ag.Open);
         prompt.SetActive(showPrompt);
         if (showPrompt) promptText.text = near.stat == Stat.Rest ? $"<color=#FF6B1A>E</color>  {near.title} — 피로 회복, 다음 날로" : $"<color=#FF6B1A>E</color>  {near.title} — {near.game}";
 
@@ -145,6 +153,15 @@ public class Hud : MonoBehaviour
             var c = bannerText.color; c.a = Mathf.Clamp01(bannerT * 3); bannerText.color = c;
             bannerText.gameObject.SetActive(bannerT > 0);
         }
+        if (judgeT > 0)
+        {
+            judgeT -= Time.deltaTime;
+            float a = 0.7f - judgeT;
+            float s = a < 0.1f ? Mathf.Lerp(1.5f, 1f, a / 0.1f) : 1f;
+            judgeText.rectTransform.localScale = new Vector3(s, s, 1);
+            var c = judgeText.color; c.a = Mathf.Clamp01(judgeT * 4); judgeText.color = c;
+            judgeText.gameObject.SetActive(judgeT > 0);
+        }
         if (toastT > 0)
         {
             toastT -= Time.deltaTime;
@@ -153,6 +170,59 @@ public class Hud : MonoBehaviour
             var c = toastText.color; c.a = Mathf.Clamp01(toastT * 2); toastText.color = c;
             toastText.gameObject.SetActive(toastT > 0);
         }
+    }
+
+    /// <summary>미니게임 패널: 게임마다 게이지·글자가 다르다</summary>
+    void UpdateActivity(ActivityGame ag)
+    {
+        // 3·2·1 은 준비 시간 동안, GO! 는 입력이 이미 열린 뒤 잠깐 (GO! 를 보고 눌러도 먹힌다)
+        bool counting = ag.Countdown > 0;
+        bool go = !counting && ag.Game != null && ag.Game.Time < 0.45f;
+        countText.gameObject.SetActive(counting || go);
+        if (counting) countText.text = Mathf.CeilToInt(ag.Countdown / (ActivityGame.COUNTDOWN / 3f)).ToString();
+        else if (go) countText.text = "GO!";
+        switch (ag.Game)
+        {
+            case PowerGame p:
+                Gauge(p.Holding ? p.Power : p.Shot?.power ?? 0, p.Center, p.Width, p.Center, p.Width / 2, Palette.Social);
+                statusText.text = $"슛 {p.Round} / {p.Rounds}   ·   점수 {p.Points}";
+                break;
+            case AwakeGame a:
+                // 빨간 칸(0.6~1)에서 누르면 정신 차리기, 노란 칸(0.6~0.85)이면 PERFECT
+                Gauge(a.Doze > 0 ? 1 : a.Sleepy, (AwakeGame.RED + 1) / 2, 1 - AwakeGame.RED, (AwakeGame.RED + 0.85f) / 2, 0.85f - AwakeGame.RED, Palette.Strength);
+                statusText.text = $"공부 {Mathf.RoundToInt(Mathf.Clamp01(a.Pages) * 100)}%   ·   남은 시간 {Mathf.CeilToInt(a.Remaining)}초" + (a.Doze > 0 ? "   <color=#FF3B3B>꾸벅…</color>" : "");
+                break;
+            case RhythmGame r:
+                track.gameObject.SetActive(false);
+                int done = 0;
+                foreach (var j in r.Judged) if (j != null) done++;
+                statusText.text = $"<color=#3D7BFF>←</color>  <color=#B45CFF>↓</color>  <color=#FF6B1A>→</color>     {done} / {RhythmGame.NOTES}   ·   점수 {r.Points}";
+                break;
+            case CollectGame c:
+                track.gameObject.SetActive(false);
+                statusText.text = $"주운 쓰레기 {c.Count} / {CollectGame.COUNT}   ·   남은 시간 {Mathf.CeilToInt(c.Remaining)}초";
+                break;
+        }
+    }
+
+    void Gauge(float value, float zoneC, float zoneW, float perfC, float perfW, Color zoneColor)
+    {
+        const float w = 980;
+        track.gameObject.SetActive(true);
+        needle.anchoredPosition = new Vector2(Mathf.Clamp01(value) * w - w / 2, 0);
+        zone.anchoredPosition = new Vector2(zoneC * w - w / 2, 0);
+        zone.sizeDelta = new Vector2(zoneW * w, 56);
+        zone.GetComponent<Image>().color = zoneColor;
+        perfect.anchoredPosition = new Vector2(perfC * w - w / 2, 0);
+        perfect.sizeDelta = new Vector2(perfW * w, 56);
+    }
+
+    void ShowJudge(Judge j)
+    {
+        judgeText.text = j switch { Judge.Perfect => "PERFECT", Judge.Good => "GOOD", _ => "MISS" };
+        judgeText.color = j switch { Judge.Perfect => Palette.Hazard, Judge.Good => Palette.Social, _ => Palette.Strength };
+        judgeT = 0.7f;
+        judgeText.gameObject.SetActive(true);
     }
 
     void Banner(Grade g)
@@ -225,13 +295,15 @@ public class Hud : MonoBehaviour
         promptText.supportRichText = true;
 
         // 미니게임 패널
-        var gp = Panel(root, "TimingGame", new Vector2(0.5f, 0.5f), new Vector2(-560, 40), new Vector2(1120, 300), true);
+        // 미니게임 패널 (화면 위쪽: 가운데의 행동 장면을 가리지 않게)
+        var gp = Panel(root, "Activity", new Vector2(0.5f, 1), new Vector2(-560, -24), new Vector2(1120, 250), true);
         gamePanel = gp.gameObject;
         var tab = Img(gp, "tab", cut, Palette.Sodium, new Vector2(0, 1), new Vector2(0, 0), new Vector2(1120, 70));
         gameTitle = Label(tab, "title", display, 38, Palette.Asphalt, TextAnchor.MiddleLeft, new Vector2(0, 0.5f), new Vector2(30, 0), new Vector2(700, 60));
         gameTab = Label(tab, "game", display, 28, Palette.Asphalt, TextAnchor.MiddleRight, new Vector2(1, 0.5f), new Vector2(-40, 0), new Vector2(300, 60));
-        Label(gp, "hint", body, 24, Palette.ChalkSoft, TextAnchor.MiddleCenter, new Vector2(0.5f, 1), new Vector2(0, -96), new Vector2(1000, 34)).text = "바늘이 초록 구간에 올 때 Space · E · 클릭!  가운데 노란 칸이면 PERFECT";
-        var track = Img(gp, "track", solid, Palette.Hex(0x12161C), new Vector2(0.5f, 0), new Vector2(-490, 70), new Vector2(980, 56));
+        helpText = Label(gp, "hint", body, 24, Palette.ChalkSoft, TextAnchor.MiddleCenter, new Vector2(0.5f, 1), new Vector2(0, -96), new Vector2(1000, 34));
+        statusText = Label(gp, "status", display, 30, Palette.Chalk, TextAnchor.MiddleCenter, new Vector2(0.5f, 1), new Vector2(0, -136), new Vector2(1000, 40));
+        track = Img(gp, "track", solid, Palette.Hex(0x12161C), new Vector2(0.5f, 0), new Vector2(-490, 64), new Vector2(980, 56));
         zone = Img(track, "zone", solid, Palette.Social, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(100, 56));
         zone.pivot = new Vector2(0.5f, 0.5f);
         perfect = Img(track, "perfect", solid, Palette.Hazard, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(30, 56));
@@ -241,6 +313,18 @@ public class Hud : MonoBehaviour
         Img(needle, "glow", solid, new Color(1, 0.42f, 0.1f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(22, 84)).pivot = new Vector2(0.5f, 0.5f);
         needle.GetChild(0).SetAsFirstSibling();
         gamePanel.SetActive(false);
+        countText = Label(root, "count", display, 170, Palette.Hazard, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0, -40), new Vector2(600, 220));
+        countText.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+        countText.fontStyle = FontStyle.Italic;
+        var co = countText.gameObject.AddComponent<Outline>();
+        co.effectColor = Palette.Asphalt; co.effectDistance = new Vector2(6, -6);
+        countText.gameObject.SetActive(false);
+        judgeText = Label(root, "judge", display, 64, Palette.Hazard, TextAnchor.MiddleCenter, new Vector2(0.5f, 0), new Vector2(0, 150), new Vector2(700, 90));
+        judgeText.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+        judgeText.fontStyle = FontStyle.Italic;
+        var jo = judgeText.gameObject.AddComponent<Outline>();
+        jo.effectColor = Palette.Asphalt; jo.effectDistance = new Vector2(4, -4);
+        judgeText.gameObject.SetActive(false);
 
         // 결과 배너와 토스트
         bannerText = Label(root, "banner", display, 150, Palette.Hazard, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1400, 220));

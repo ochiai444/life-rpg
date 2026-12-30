@@ -10,8 +10,16 @@ public class PlayerController : MonoBehaviour
     public float turnSpeed = 14f;
     public Transform body;
     public Transform legL, legR, armL, armR;
+    [Header("몸 치수 (고등학생, 웹판과 같다)")]
+    public float hip = 0.72f;     // 다리 길이 = 엉덩이 높이
+    public float neck = 1.23f;    // 목 높이
+    public float armLength = 0.53f;
 
     CharacterController cc;
+    Transform upper, head;   // 허리 위(기울이기)와 목(끄덕이기) 관절. 실행 중에 만든다
+    ActPose? pose;           // 미니게임이 정한 자세 (null 이면 걷기 애니메이션)
+    Vector3? reachL, reachR; // 손을 뻗을 곳 (월드). 자세보다 나중에 적용
+    float walkOverride = -1; // 미니게임이 직접 정하는 걷기 세기
     InputAction move, sprint, interact;
     Vector3 velocity;
     float phase, vy;
@@ -19,9 +27,44 @@ public class PlayerController : MonoBehaviour
     public Station Nearby { get; private set; }
     /// <summary>데모 녹화 등에서 입력 대신 쓰는 이동값 (null 이면 키보드)</summary>
     public Vector2? AutoMove { get; set; }
-    public bool Locked => TimingGame.I != null && TimingGame.I.Open;
+    public bool Locked => ActivityGame.I != null && ActivityGame.I.Open;
 
-    void Awake() => cc = GetComponent<CharacterController>();
+    void Awake()
+    {
+        cc = GetComponent<CharacterController>();
+        if (!body) return;
+        // 허리(0.8) 위를 한 덩어리로, 머리를 목(1.5) 관절로 묶는다: 앉기·기울이기·끄덕이기용
+        upper = new GameObject("Upper").transform;
+        upper.SetParent(body, false);
+        upper.localPosition = new Vector3(0, hip, 0);
+        head = new GameObject("Neck").transform;
+        head.SetParent(upper, false);
+        head.localPosition = new Vector3(0, neck - hip, 0);
+        var kids = new System.Collections.Generic.List<Transform>();
+        foreach (Transform c in body) kids.Add(c);
+        foreach (var c in kids)
+        {
+            if (c == upper || c == legL || c == legR) continue;
+            bool isHead = c.name is "Head" or "Hair" or "Headband" or "Eye L" or "Eye R";
+            c.SetParent(isHead ? head : upper, true);
+        }
+    }
+
+    /// <summary>미니게임 자세 (매 프레임 불러도 된다)</summary>
+    public void SetPose(ActPose p) { pose = p; walkOverride = -1; reachL = reachR = null; }
+    /// <summary>손(왼쪽=armL)을 world 의 한 점으로 뻗는다 (SetPose 다음에 부른다)</summary>
+    public void SetReach(bool left, Vector3 world) { if (left) reachL = world; else reachR = world; }
+    /// <summary>미니게임 중 걷기 (0~1)</summary>
+    public void Walk(float amount) { pose = null; walkOverride = amount; reachL = reachR = null; }
+    public void ClearPose() { pose = null; walkOverride = -1; reachL = reachR = null; }
+    /// <summary>손바닥 위치 (월드)</summary>
+    public Vector3 Hand(bool left) => (left ? armL : armR).TransformPoint(0, -armLength * 0.92f, 0);
+    /// <summary>손의 방향 (팔이 뻗은 쪽, 월드)</summary>
+    public Vector3 HandDir(bool left) => -(left ? armL : armR).up;
+    /// <summary>왼손(armL) 쪽 옆 방향 (월드)</summary>
+    public Vector3 SideL => transform.rotation * Vector3.left;
+    /// <summary>입 위치 (월드): 목 위 얼굴 앞</summary>
+    public Vector3 Mouth => head ? head.TransformPoint(0, 0.13f, 0.21f) : transform.position + Vector3.up * 1.35f;
 
     void OnEnable()
     {
@@ -44,7 +87,7 @@ public class PlayerController : MonoBehaviour
         var g = GameLoop.I;
         if (g == null || g.State != RunState.Running || Locked || Nearby == null) return;
         if (Nearby.stat == Stat.Rest) { Sfx.I?.Play("rest"); g.Rest(); return; }
-        TimingGame.I.Begin(Nearby);
+        ActivityGame.I.Begin(Nearby);
     }
 
     void Update()
@@ -67,7 +110,8 @@ public class PlayerController : MonoBehaviour
             var look = Quaternion.LookRotation(new Vector3(velocity.x, 0, velocity.z));
             transform.rotation = Quaternion.Slerp(transform.rotation, look, turnSpeed * Time.deltaTime);
         }
-        Animate(velocity.magnitude / runSpeed);
+        if (pose is ActPose p) ApplyPose(p);
+        else Animate(walkOverride >= 0 ? walkOverride : velocity.magnitude / runSpeed);
         FindNearby();
     }
 
@@ -79,12 +123,46 @@ public class PlayerController : MonoBehaviour
         if (legR) legR.localRotation = Quaternion.Euler(-swing, 0, 0);
         if (armL) armL.localRotation = Quaternion.Euler(-swing * 0.8f, 0, 0);
         if (armR) armR.localRotation = Quaternion.Euler(swing * 0.8f, 0, 0);
+        if (upper) upper.localRotation = Quaternion.identity;
+        if (head) head.localRotation = Quaternion.identity;
         if (body)
         {
             float bob = Mathf.Abs(Mathf.Sin(phase)) * 0.08f * Mathf.Clamp01(amount * 2.2f);
             float idle = Mathf.Sin(Time.time * 2f) * 0.015f;
             body.localPosition = new Vector3(0, bob + idle, 0);
         }
+    }
+
+    void ApplyPose(ActPose p)
+    {
+        const float D = Mathf.Rad2Deg;
+        // 블록 팔다리는 아래로 매달려 있다: X 가 음수면 앞으로 든다. armLz/armRz 는 바깥으로 벌리기
+        float sit = p.chair * -90f;
+        if (legL) legL.localRotation = Quaternion.Euler(sit + p.legL * D, 0, 0);
+        if (legR) legR.localRotation = Quaternion.Euler(sit + p.legR * D, 0, 0);
+        if (armL) armL.localRotation = Quaternion.Euler(p.armL * D, 0, -p.armLz * D);
+        if (armR) armR.localRotation = Quaternion.Euler(p.armR * D, 0, p.armRz * D);
+        if (upper) upper.localRotation = Quaternion.Euler(p.lean * D, 0, 0);
+        if (head) head.localRotation = Quaternion.Euler(p.headX * D, p.headY * D, 0);
+        // 의자에 앉으면 엉덩이가 무릎 높이(다리의 62%)로
+        if (body) body.localPosition = new Vector3(0, p.bodyY - p.chair * hip * 0.38f, 0);
+        if (reachL is Vector3 l) Aim(armL, l);
+        if (reachR is Vector3 r) Aim(armR, r);
+    }
+
+    /// <summary>
+    /// 블록 팔은 (0,-1,0) 으로 매달려 있다. Euler(x,0,z) 는 Z→X 순서라 방향 = (sin z, -cos z·cos x, -cos z·sin x).
+    /// 거꾸로 풀어서 팔이 target 을 가리키게 한다 (팔꿈치가 없으니 길이는 그대로).
+    /// </summary>
+    void Aim(Transform arm, Vector3 target)
+    {
+        if (!arm) return;
+        Vector3 d = arm.parent.InverseTransformDirection(target - arm.position);
+        if (d.sqrMagnitude < 1e-6f) return;
+        d.Normalize();
+        float z = Mathf.Asin(Mathf.Clamp(d.x, -1, 1));
+        float x = Mathf.Atan2(-d.z, -d.y);
+        arm.localRotation = Quaternion.Euler(x * Mathf.Rad2Deg, 0, z * Mathf.Rad2Deg);
     }
 
     void FindNearby()
