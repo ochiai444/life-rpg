@@ -1,5 +1,6 @@
 import "./style.css";
 import { Game } from "./game";
+import { audio } from "./audio";
 
 // 글꼴: 배포 위치(GitHub Pages 하위 경로)에 맞게 불러온다
 const font = new FontFace("Jua", `url(${import.meta.env.BASE_URL}assets/fonts/Jua-Regular.woff2)`);
@@ -17,7 +18,7 @@ async function start(): Promise<void> {
     text.textContent = "이 브라우저에서는 3D(WebGL)를 쓸 수 없어요. 최신 Chrome·Edge·Safari·Firefox로 열어 주세요.";
     throw e;
   }
-  (window as unknown as { game: Game }).game = game; // 개발·테스트용
+  Object.assign(window, { game, audio }); // 개발·테스트·데모 녹화용
   let last = performance.now();
   const loop = (now: number) => {
     const dt = Math.min(0.05, (now - last) / 1000);

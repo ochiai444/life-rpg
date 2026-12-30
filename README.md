@@ -14,6 +14,9 @@
 
 ![웹판 타이틀](docs/web/01-title.png)
 
+🎬 **플레이 영상** (소리 포함): [docs/web/life_rpg_web_demo.mp4](docs/web/life_rpg_web_demo.mp4)
+— 아기 → 유치원생 → 넓은 동네 → 퀘스트 게시판 → 빵집 사장님의 숨은 이야기 → 카페 알바 → 도서관 기억력 카드 → 대학 합격과 엔딩
+
 웹판은 [Three.js](https://threejs.org/)로 새로 만든 버전입니다 (`web/` 폴더, Vite + TypeScript). 성장 규칙·미니게임·엔딩은 데스크톱판과 같고, 상호작용이 더 많습니다.
 
 - **넓은 열린 동네** (유치원생부터): ⛲중앙 광장 · 🏫학교 앞 · 🌳햇살 공원 · 🛍️상점가 · 🎭문화 거리 · 🏡우리 동네가 하나로 이어져 있고, 구역에 들어서면 이름이 뜨고 **미니맵**을 누르면 그곳으로 걸어갑니다
@@ -42,6 +45,7 @@
 
 개발: `cd web && npm install && npm run dev` · 테스트 `npm test` · 빌드 `npm run build`.
 배포: `bash web/tools/deploy.sh` (테스트·빌드 후 `gh-pages` 브랜치에 올림 → GitHub Pages)
+데모 영상 다시 만들기: `npm run dev` 상태에서 `node web/tools/record.mjs http://localhost:5173/ <작업 폴더>` → `uv run --with imageio-ffmpeg --with numpy python web/tools/mix_video.py <작업 폴더> web/public/assets/audio docs/web/life_rpg_web_demo.mp4`
 
 ## 설치해서 바로 하기 (Windows)
 
@@ -54,32 +58,6 @@
 - 오류로 꺼지면 같은 폴더의 `error.log`에 내용이 남습니다.
 - 설치 파일 직접 만들기: `powershell -ExecutionPolicy Bypass -File packaging\build.ps1`
   (PyInstaller로 `dist\LIFE RPG\`를 묶고, Inno Setup 6으로 `dist\LIFE-RPG-Setup-<버전>.exe`를 만듭니다)
-
-## 데모
-
-![타이틀](docs/demo/images/01_title.png)
-
-| 모습 고르기 | 아기 · 우리 집 | 리듬 미니게임 |
-|---|---|---|
-| ![](docs/demo/images/02_select.png) | ![](docs/demo/images/04_baby_prompt.png) | ![](docs/demo/images/08_rhythm.png) |
-| **유치원생 · 동네** | **합격 통지서** | **대학 캠퍼스** |
-| ![](docs/demo/images/10_town.png) | ![](docs/demo/images/13_admission.png) | ![](docs/demo/images/14_campus.png) |
-
-🎬 플레이 영상 (1분 36초, 소리 포함): [docs/demo/life_rpg_demo.mp4](docs/demo/life_rpg_demo.mp4)
-— 다시 녹화: `tools/demo/record_demo.py` → `tools/demo/mix_demo.py` (사용법은 각 파일 맨 위)
-
-### 초등학생 · 중학생 · 고등학생은 이렇게 달라져요
-
-![초등 중등 고등 비교](docs/stages/stages_overview.png)
-
-| 단계 | 레벨 | 새로운 하루 (지능 · 체력 · 감성 · 사회성) | 고향 · 학교 |
-|---|---|---|---|
-| 초등학생 | Lv.5~ | 받아쓰기 공부 · 태권도 학원 · 피아노 학원 · 친구 생일파티 | 푸른 초등학교, 7살~ |
-| 중학생 | Lv.8~ | 시험 공부 · 축구 하기 · 밴드 동아리 · 학생회 활동 | 한마음 중학교, 13살~ |
-| 고등학생 | Lv.11~ | 야간 자율학습 · 체육대회 연습 · 예체능 실기 · 봉사활동 | 새벽 고등학교, 16살~ (예상 진학 대학 표시) |
-
-단계마다 성장 카드, 행동 안내, 미니게임 화면 원본은 [docs/stages](docs/stages)에 있습니다
-(다시 만들기: `uv run --with pillow python tools/demo/stage_shots.py docs/stages`).
 
 ## 실행
 
