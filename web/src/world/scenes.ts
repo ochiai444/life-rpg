@@ -193,8 +193,8 @@ export class Builder {
   box(x: number, z: number, w: number, d: number): void {
     this.boxes.push([x - w / 2, z - d / 2, x + w / 2, z + d / 2]);
   }
-  shape(geo: THREE.BufferGeometry, color: number, pos: [number, number, number], solid = false, opts: { emissive?: number; rough?: number } = {}): THREE.Mesh {
-    const mat = new THREE.MeshStandardMaterial({ color, roughness: opts.rough ?? 0.85, emissive: opts.emissive ?? 0, emissiveIntensity: opts.emissive ? 0.6 : 0 });
+  shape(geo: THREE.BufferGeometry, color: number, pos: [number, number, number], solid = false, opts: { emissive?: number; rough?: number; emissiveIntensity?: number } = {}): THREE.Mesh {
+    const mat = new THREE.MeshStandardMaterial({ color, roughness: opts.rough ?? 0.85, emissive: opts.emissive ?? 0, emissiveIntensity: opts.emissive ? (opts.emissiveIntensity ?? 0.6) : 0 });
     const mesh = new THREE.Mesh(geo, mat);
     mesh.position.set(...pos);
     mesh.castShadow = true;
@@ -212,27 +212,30 @@ export class Builder {
     return s;
   }
   sign(text: string, pos: [number, number, number], width: number, height = 1.2, rotY = 0): void {
-    const board = this.cube(0x5b3a29, pos, [width, height, 0.18]);
+    const board = this.cube(0x22262e, pos, [width, height, 0.18]);
     board.rotation.y = rotY;
     const canvas = document.createElement("canvas");
     const ratio = width / height;
     canvas.height = 128;
     canvas.width = Math.round(128 * ratio);
     const ctx = canvas.getContext("2d")!;
-    ctx.fillStyle = "#6b4430";
+    // 네온 간판: 어두운 판에 주황 테두리, 밝은 글자 (블룸이 살짝 번진다)
+    ctx.fillStyle = "#171b22";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.strokeStyle = "#f6c453";
-    ctx.lineWidth = 8;
-    ctx.strokeRect(6, 6, canvas.width - 12, canvas.height - 12);
-    ctx.fillStyle = "#ffe9b0";
-    ctx.font = `76px Jua, sans-serif`;
+    ctx.strokeStyle = "#ff6b1a";
+    ctx.lineWidth = 7;
+    ctx.strokeRect(8, 8, canvas.width - 16, canvas.height - 16);
+    ctx.fillStyle = "#fff1dc";
+    ctx.shadowColor = "#ff8a3d";
+    ctx.shadowBlur = 8;
+    ctx.font = `74px BHS, sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 4, canvas.width - 30);
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 4;
-    const face = new THREE.Mesh(new THREE.PlaneGeometry(width * 0.96, height * 0.9), new THREE.MeshBasicMaterial({ map: tex }));
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(width * 0.96, height * 0.9), new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(1.12, 1.12, 1.12) }));
     face.position.z = 0.1;
     board.add(face);
   }
@@ -360,9 +363,8 @@ export class Builder {
   }
   tree(x: number, z: number, s = 1): void {
     this.shape(new THREE.CylinderGeometry(0.22 * s, 0.3 * s, 1.6 * s, 8), 0x8a5a3b, [x, 0.8 * s, z], true);
-    const leaf = 0x5fbf4f;
-    this.shape(new THREE.IcosahedronGeometry(1.2 * s, 1), leaf, [x, 2.2 * s, z]);
-    this.shape(new THREE.IcosahedronGeometry(0.85 * s, 1), 0x72d15f, [x + 0.5 * s, 2.9 * s, z + 0.2 * s]);
+    this.shape(new THREE.IcosahedronGeometry(1.2 * s, 1), 0x3f8a3c, [x, 2.2 * s, z]);
+    this.shape(new THREE.IcosahedronGeometry(0.85 * s, 1), 0x52a046, [x + 0.5 * s, 2.9 * s, z + 0.2 * s]);
   }
   async done(): Promise<void> {
     await Promise.all(this.pending);

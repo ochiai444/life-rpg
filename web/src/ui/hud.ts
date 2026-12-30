@@ -29,15 +29,19 @@ export class Hud {
     const fatigueWarn = c.fatigue >= R.TIRED_FATIGUE;
     const isUni = stage.key === "university";
     this.root.innerHTML = `
-      <div class="profile panel">
-        <div class="portrait">${stage.icon}<span class="lv">Lv.${R.level(c)}</span></div>
-        <div class="pname">${esc(c.name)}</div>
-        <div class="ptitle">${esc(R.stageTitle(c))} · ${R.age(c)}살</div>
-        <div class="xpbar"><b>XP</b>${bar(xpIn / xpMax)}<span>${xpIn}/${xpMax}</span></div>
-      </div>
-      <div class="stats panel">
-        ${R.STAT_KEYS.map((k) => `<div class="stat ${k}" data-stat="${k}"><span>${R.STAT_ICONS[k]}</span><span>${R.STAT_NAMES[k]}</span>${bar(c.stats[k] / maxStat)}<span class="num">${c.stats[k]}</span></div>`).join("")}
-        <div class="stat fatigue ${fatigueWarn ? "warn" : ""}" data-stat="fatigue"><span>🔋</span><span>피로</span>${bar(c.fatigue / R.FATIGUE_MAX)}<span class="num">${c.fatigue}</span></div>
+      <div class="pcard panel">
+        <div class="pcard-top">
+          <div class="ovr"><b>${R.overall(c)}</b><small>OVR</small></div>
+          <div class="pinfo">
+            <div class="pname">${esc(c.name)}</div>
+            <div class="ptitle">${stage.icon} ${esc(R.stageTitle(c))}, ${R.age(c)}살</div>
+            <div class="xpbar"><span class="lv">Lv.${R.level(c)}</span>${bar(xpIn / xpMax)}<span>${xpIn}/${xpMax}</span></div>
+          </div>
+        </div>
+        <div class="stats">
+          ${R.STAT_KEYS.map((k) => `<div class="stat ${k}" data-stat="${k}"><span class="sn">${R.STAT_NAMES[k]}</span>${bar(c.stats[k] / maxStat)}<span class="num">${c.stats[k]}</span></div>`).join("")}
+          <div class="stat fatigue ${fatigueWarn ? "warn" : ""}" data-stat="fatigue"><span class="sn">피로</span>${bar(c.fatigue / R.FATIGUE_MAX)}<span class="num">${c.fatigue}</span></div>
+        </div>
       </div>
       <div class="clock panel">
         <div class="dial"><i style="transform:rotate(${DIAL[R.slot(c)]}deg)"></i></div>
@@ -89,16 +93,21 @@ export class Hud {
     const sz = canvas.height / (z1 - z0);
     const px = (x: number) => (x - x0) * sx;
     const pz = (z: number) => (z - z0) * sz;
-    g.fillStyle = "#a8e07e";
+    // 어두운 지도: 구역은 살짝 색만, 테두리는 얇은 선
+    g.fillStyle = "#171b22";
     g.fillRect(0, 0, canvas.width, canvas.height);
     for (const d of DISTRICTS) {
       const [a, b, c, e] = d.rect;
       g.fillStyle = d.color;
-      g.globalAlpha = 0.85;
-      g.fillRect(px(a) + 2, pz(b) + 2, (c - a) * sx - 4, (e - b) * sz - 4);
+      g.globalAlpha = 0.16;
+      g.fillRect(px(a) + 3, pz(b) + 3, (c - a) * sx - 6, (e - b) * sz - 6);
+      g.globalAlpha = 0.5;
+      g.strokeStyle = d.color;
+      g.lineWidth = 2;
+      g.strokeRect(px(a) + 3, pz(b) + 3, (c - a) * sx - 6, (e - b) * sz - 6);
       g.globalAlpha = 1;
     }
-    g.fillStyle = "#5fc3ff";
+    g.fillStyle = "#2f74ff";
     g.beginPath();
     g.ellipse(px(-44), pz(14), 7 * sx, 5 * sz, 0, 0, Math.PI * 2);
     g.arc(px(0), pz(4), 3 * sx, 0, Math.PI * 2);
@@ -107,7 +116,7 @@ export class Hud {
     g.textAlign = "center";
     g.textBaseline = "middle";
     for (const i of icons) g.fillText(i.icon, px(i.x), pz(i.z));
-    g.fillStyle = "#ffffff";
+    g.fillStyle = "#a9adb4";
     for (const d of dots) {
       g.beginPath();
       g.arc(px(d.x), pz(d.z), 4, 0, Math.PI * 2);
@@ -117,8 +126,8 @@ export class Hud {
     g.save();
     g.translate(px(player.x), pz(player.z));
     g.rotate(-player.rot + Math.PI);
-    g.fillStyle = "#ff3d7f";
-    g.strokeStyle = "#3b2618";
+    g.fillStyle = "#ff6b1a";
+    g.strokeStyle = "#0b0d11";
     g.lineWidth = 3;
     g.beginPath();
     g.moveTo(0, -14);

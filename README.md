@@ -1,4 +1,4 @@
-# LIFE RPG · 3D 성장 시뮬레이션 & 성적 관리
+# LIFE RPG · 3D 성장 시뮬레이션 & 성적 관리 — Night League
 
 아기로 태어나 고등학생까지 **3D 마을을 돌아다니며 하루 스케줄을 짜고 미니게임으로 키우는** 성장 시뮬레이션입니다.
 고등학교를 마치면 스탯에 따라 대학과 **엔딩**이 정해지고, 대학생이 되면 캠퍼스 컴퓨터에서 **실제 수강 과목과 성적**을 입력하며 계속 성장합니다.
@@ -8,7 +8,27 @@
 - 저장: SQLite (`data/life_rpg.db`, 환경변수 `LIFE_RPG_DB`로 경로 변경 가능)
 - 환경: uv (Python 3.13)
 
-## 🌐 웹에서 바로 하기 (설치 없음)
+## 🌃 새 디자인: 나이트 리그 (Night League)
+
+귀여운 파스텔 대신 **밤의 길거리 농구장** 느낌으로 전부 다시 디자인했습니다.
+어두운 아스팔트 위에 나트륨 가로등(주황)과 코트 블루, 네온 간판이 빛나고, 캐릭터 정보는 스포츠 게임의 **선수 카드(OVR)** 로 보여 줍니다.
+
+1. Claude가 콘셉트를 정리 → [docs/design/CONCEPT.md](docs/design/CONCEPT.md) (팔레트 · 글꼴 · 형태 규칙)
+2. Codex가 콘셉트 이미지를 생성 (아래 4장)
+3. Claude가 그 이미지를 바탕으로 **웹(Three.js)** 과 **Unity** 두 판을 만들었습니다
+
+| 키 아트 | HUD |
+|---|---|
+| ![](docs/design/concepts/01-key-art.png) | ![](docs/design/concepts/02-hud.png) |
+| **동네** | **미니게임** |
+| ![](docs/design/concepts/03-town.png) | ![](docs/design/concepts/04-minigame.png) |
+
+- 팔레트: 아스팔트 `#1E232B` · 콘크리트 `#39414D` · 나트륨 오렌지 `#FF6B1A` · 코트 블루 `#1F5EFF` · 분필 `#EDEBE4` · 경고 노랑 `#FFD23F`
+- 스탯 색: 지능 파랑 · 체력 빨강 · 감성 보라 · 사회성 초록 (세그먼트 바)
+- 글꼴: [Black Han Sans](https://fonts.google.com/specimen/Black+Han+Sans) (제목·숫자) + 맑은 고딕 (본문)
+- 모서리를 깎은 패널 + 주황 테두리, 기울어진 제목 탭, PERFECT 판정의 속도선, 가로등·네온에만 은은한 블룸
+
+## 🌐 웹에서 바로 하기 (Three.js, 설치 없음)
 
 **▶ https://ochiai444.github.io/life-rpg/** — Chrome · Edge · Safari · Firefox에서 바로 플레이
 
@@ -17,35 +37,62 @@
 🎬 **플레이 영상** (소리 포함): [docs/web/life_rpg_web_demo.mp4](docs/web/life_rpg_web_demo.mp4)
 — 아기 → 유치원생 → 넓은 동네 → 퀘스트 게시판 → 빵집 사장님의 숨은 이야기 → 카페 알바 → 도서관 기억력 카드 → 대학 합격과 엔딩
 
-웹판은 [Three.js](https://threejs.org/)로 새로 만든 버전입니다 (`web/` 폴더, Vite + TypeScript). 성장 규칙·미니게임·엔딩은 데스크톱판과 같고, 상호작용이 더 많습니다.
+웹판은 [Three.js](https://threejs.org/)로 만든 버전입니다 (`web/` 폴더, Vite + TypeScript). 성장 규칙·미니게임·엔딩은 데스크톱판과 같고, 상호작용이 더 많습니다.
 
+- **나이트 리그 디자인**: 선수 카드(OVR + 세그먼트 스탯 바), 어두운 미니맵, 아스팔트 도로·노란 차선·횡단보도, 공원의 **길거리 농구 코트**, 주황 불빛 볼라드, 네온 간판, `UnrealBloomPass` 블룸, 새벽 파랑 → 노을 → 보랏빛 밤 조명
 - **넓은 열린 동네** (유치원생부터): ⛲중앙 광장 · 🏫학교 앞 · 🌳햇살 공원 · 🛍️상점가 · 🎭문화 거리 · 🏡우리 동네가 하나로 이어져 있고, 구역에 들어서면 이름이 뜨고 **미니맵**을 누르면 그곳으로 걸어갑니다
 - **동네 사람 5명**(빵집 사장님 · 도서관 사서 · 공원 할머니 · 축구 코치 · 카페 사장님): 친해지면 하트 5·10개에 **숨은 이야기**와 보상
 - **카페 알바**(중·고등학생): 손님 주문을 기억했다 차려 내는 미니게임으로 코인을 법니다 · **도서관 기억력 카드** 공부
-- **퀘스트 게시판**, 새 엔딩 **🌟 동네 인기스타**·**☕ 카페 사장님의 꿈**, 새 업적 4개
-- **코인 & 상점**: 미니게임 성적·퀘스트·바닥의 반짝이는 코인으로 돈을 모아 간식, 에너지 드링크, 행운 부적, 선물, 모자(파란 모자·꼬마 왕관·토끼 머리띠)를 삽니다
-- **일일 퀘스트 3개**, 모두 깨면 보너스
-- **친구 호감도**: 매일 이야기하면 하트 +1, 선물하면 +3, 하트 3·6·10개에 보답
-- **동네 고양이** 쓰다듬기(피로 회복), **Q로 손 흔들기**(지나가는 사람들이 대답), **점프**
-- **날씨**(맑음·비·꽃바람·동네 축제)가 매일 바뀌고 해당 스탯에 +1 보너스, 아침마다 **랜덤 이벤트**
-- 아침·오후·저녁 **조명 변화**(저녁엔 가로등이 켜짐), 마우스 **클릭으로 이동**, 드래그로 카메라 회전
-- 저장은 브라우저에 자동, 메뉴에서 저장 파일 내려받기/불러오기
+- **퀘스트 게시판**, 엔딩 10종, 업적, **코인 & 상점**, **일일 퀘스트**, **친구 호감도**, 동네 고양이, 날씨와 랜덤 이벤트
+- 마우스 **클릭으로 이동**, 드래그로 카메라 회전, 저장은 브라우저에 자동
 
-| 중앙 광장 | 햇살 공원 | 상점가 |
+| 중앙 광장 | 햇살 공원 농구 코트 | 상점가 |
 |---|---|---|
 | ![](docs/web/21-plaza.png) | ![](docs/web/22-park.png) | ![](docs/web/22-shops.png) |
-| **동네 사람의 숨은 이야기** | **퀘스트 게시판** | **카페 알바** |
-| ![](docs/web/24-baker-story.png) | ![](docs/web/25-board.png) | ![](docs/web/27-order.png) |
-
-| 우리 집 | 동네 축제 저녁 | 상점 |
-|---|---|---|
-| ![](docs/web/04-home.png) | ![](docs/web/11-evening-festival.png) | ![](docs/web/08-shop.png) |
-| **친구와 대화** | **미니게임** | **성장 카드** |
-| ![](docs/web/09-friend.png) | ![](docs/web/15-mash.png) | ![](docs/web/17-stage-card.png) |
+| **동네 사람의 숨은 이야기** | **도서관 기억력 카드** | **친구와 대화** |
+| ![](docs/web/24-baker-story.png) | ![](docs/web/26-memory.png) | ![](docs/web/09-friend.png) |
 
 개발: `cd web && npm install && npm run dev` · 테스트 `npm test` · 빌드 `npm run build`.
 배포: `bash web/tools/deploy.sh` (테스트·빌드 후 `gh-pages` 브랜치에 올림 → GitHub Pages)
 데모 영상 다시 만들기: `npm run dev` 상태에서 `node web/tools/record.mjs http://localhost:5173/ <작업 폴더>` → `uv run --with imageio-ffmpeg --with numpy python web/tools/mix_video.py <작업 폴더> web/public/assets/audio docs/web/life_rpg_web_demo.mp4`
+
+## 🎮 Unity판: LIFE RPG Night League (Windows)
+
+같은 디자인으로 **Unity 6 (6000.3, URP)** 에서 따로 만든 짧은 시즌 모드입니다 (`unity/LifeRPG` 폴더).
+
+![Unity판 타이틀](docs/unity/01-title.jpg)
+
+🎬 **플레이 영상** (소리 포함): [docs/unity/life_rpg_unity_demo.mp4](docs/unity/life_rpg_unity_demo.mp4)
+— 영상은 짧게 보여 주려고 시즌을 3일 · 목표 OVR 55 로 줄인 데모 설정입니다 (실제 게임은 7일 · OVR 72).
+
+- **목표**: 7일 안에 **OVR 72** 를 찍어 리그 스카우트 합격 (승리). 7일이 지나면 OVR 에 따라 동네 에이스 / 주말 리그 레귤러 / 벤치의 전설 엔딩
+- **훈련 스팟 4곳 + 집**: 🏀 농구 코트(체력) · 📚 도서관(지능) · 🎨 그래피티 벽(감성) · 🎤 버스킹 무대(사회성) · 🏠 집(휴식, 다음 날로)
+- **타이밍 미니게임**: 바늘이 초록 구간에 올 때 Space · E · 클릭, 가운데 노란 칸이면 **PERFECT** (+15). 날이 갈수록 빨라지고 구간이 좁아집니다
+- **피로**: 훈련마다 +15, 70 이상이면 훈련 효과 절반 → 언제 쉴지 고르는 게 핵심
+- 아침(새벽 파랑) → 오후(노을) → 저녁(보랏빛 밤 + 나트륨 가로등) 조명 변화, URP 블룸·톤매핑·비네트
+- 소리는 코드로 합성 (효과음 + 96 BPM 밤거리 비트), HUD 는 uGUI 로 코드에서 생성 (셰브런 패널 스프라이트도 코드로 생성)
+
+| PERFECT! | 저녁 거리 |
+|---|---|
+| ![](docs/unity/02-perfect.jpg) | ![](docs/unity/03-night.jpg) |
+| **그래피티 벽** | **시즌 결과** |
+| ![](docs/unity/04-graffiti.jpg) | ![](docs/unity/05-win.jpg) |
+
+조작: WASD 이동 · Shift 달리기 · E 상호작용 · Space/E/클릭 판정 · 타이틀/엔딩에서 Space 로 시작
+
+```bash
+# Unity CLI (winget install Unity.CLI) 로 열기·빌드
+unity open unity/LifeRPG
+unity command script run --file AgentScripts/BuildTown.cs --entry BuildTown.All     # 동네 씬 다시 만들기 (Editor 안에서)
+unity command script run --file AgentScripts/BuildPlayer.cs --entry BuildPlayer.Win # Build/Windows/LifeRPG.exe
+# 데모 영상 프레임·소리 녹화: LifeRPG.exe -screen-width 1920 -screen-height 1080 -popupwindow -demo <폴더>
+```
+
+구조: `Assets/Scripts/` — `GameLoop`(상태의 단 하나의 주인) · `PlayerController` · `Station` · `TimingGame` · `CameraRig` · `DayCycle` · `Hud` · `Sfx` · `DemoRecorder` · `Palette`(아트 바이블) / `AgentScripts/BuildTown.cs`(씬·재료·볼륨을 만드는 에디터 스크립트)
+
+### 사용한 에이전트 스킬
+
+[find-skills](https://github.com/vercel-labs/skills)로 찾아 설치한 스킬: `frontend-design`(anthropics/skills), `threejs-postprocessing`·`threejs-lighting`·`threejs-materials`·`threejs-fundamentals`(cloudai-x/threejs-skills), `threejs-game-ui-designer`, Unity CLI 스킬(`new-unity-project`, `unity-pipeline`, `craft-game-floors`, `create-ui`, `urp-postprocessing`, `light-scene` 등).
 
 ## 설치해서 바로 하기 (Windows)
 
@@ -167,7 +214,9 @@ tests/                # 로직·DB·미니게임·엔딩 단위 테스트 + 3D �
 ## 에셋 라이선스
 
 - [KayKit Furniture Bits](https://github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0), [KayKit City Builder Bits](https://github.com/KayKit-Game-Assets/KayKit-City-Builder-Bits-1.0): Kay Lousberg, **CC0 1.0** (`assets/models/*/LICENSE.txt`)
-- [Jua](https://fonts.google.com/specimen/Jua): Woowahan Brothers, **SIL Open Font License 1.1** (`assets/fonts/OFL.txt`)
+- [Jua](https://fonts.google.com/specimen/Jua): Woowahan Brothers, **SIL Open Font License 1.1** (`assets/fonts/OFL.txt`, 데스크톱판)
+- [Black Han Sans](https://fonts.google.com/specimen/Black+Han+Sans): Zess Type, **SIL Open Font License 1.1** (웹판 `web/public/assets/fonts/BlackHanSans-OFL.txt`, Unity판 `unity/LifeRPG/Assets/Resources/Fonts/BlackHanSans-OFL.txt`)
+- 디자인 콘셉트 이미지(`docs/design/concepts`): Codex 이미지 생성
 - [Kenney Mini Characters 1](https://www.kenney.nl/): Kenney, **CC0 1.0** (`assets/models/people/LICENSE.txt`).
   Panda3D glTF 로더가 읽을 수 있도록 각 파일의 같은 뼈대 skin 2개를 1개로 합쳤습니다 (모양·애니메이션은 그대로).
 - 배경음악·효과음: `tools/make_audio.py`로 직접 작곡·합성 (외부 음원 없음).

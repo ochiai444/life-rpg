@@ -3,7 +3,7 @@ import { Game } from "./game";
 import { audio } from "./audio";
 
 // 글꼴: 배포 위치(GitHub Pages 하위 경로)에 맞게 불러온다
-const font = new FontFace("Jua", `url(${import.meta.env.BASE_URL}assets/fonts/Jua-Regular.woff2)`);
+const font = new FontFace("BHS", `url(${import.meta.env.BASE_URL}assets/fonts/BlackHanSans-Regular.woff2)`);
 document.fonts.add(font);
 
 async function start(): Promise<void> {

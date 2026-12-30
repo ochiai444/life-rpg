@@ -1,5 +1,6 @@
 // 렌더러·하늘·조명·카메라·날씨·이펙트
 import * as THREE from "three";
+import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import type { Slot } from "../core/rules";
 import type { Weather } from "../core/extras";
 
@@ -15,9 +16,10 @@ interface Look {
   fog: number;
 }
 const SLOT_LOOK: Record<Slot, Look> = {
-  아침: { top: 0x7ec8ff, bottom: 0xffe3c4, sun: 0xffe2b8, sunI: 2.4, hemiI: 1.15, ground: 0xc8b48c, lamps: 0, dir: [-12, 14, 10], fog: 0xdfeaf2 },
-  오후: { top: 0x3b9cff, bottom: 0xc8ecff, sun: 0xffffff, sunI: 2.9, hemiI: 1.25, ground: 0xb8c88a, lamps: 0, dir: [6, 20, 8], fog: 0xcfe7f7 },
-  저녁: { top: 0x3a2f78, bottom: 0xff9a5c, sun: 0xff9a5a, sunI: 1.4, hemiI: 0.7, ground: 0x6a5a72, lamps: 2.4, dir: [16, 6, 6], fog: 0xb5839a },
+  // 나이트 리그: 새벽은 차가운 파랑, 오후는 노을빛 황금, 저녁은 보랏빛 하늘과 나트륨 가로등
+  아침: { top: 0x41539a, bottom: 0xf0a77e, sun: 0xffd2a8, sunI: 2.2, hemiI: 1.0, ground: 0x6b5d58, lamps: 0.5, dir: [-12, 12, 10], fog: 0x8f88a8 },
+  오후: { top: 0x34489e, bottom: 0xff9e5e, sun: 0xffc488, sunI: 2.4, hemiI: 0.85, ground: 0x5e4a52, lamps: 0.8, dir: [14, 9, 6], fog: 0xb88a86 },
+  저녁: { top: 0x1c1640, bottom: 0xff6f3c, sun: 0xff8a50, sunI: 1.1, hemiI: 0.55, ground: 0x3d3050, lamps: 2.8, dir: [16, 6, 6], fog: 0x5a3e66 },
 };
 
 export class Engine {
@@ -27,6 +29,7 @@ export class Engine {
   sun = new THREE.DirectionalLight(0xffffff, 2.5);
   hemi = new THREE.HemisphereLight(0xffffff, 0x888866, 1.2);
   private skyMat: THREE.ShaderMaterial;
+  private bloom: UnrealBloomPass;
   private look: Look = SLOT_LOOK["아침"];
   private target: Look = SLOT_LOOK["아침"];
   private blend = 1;
@@ -42,7 +45,7 @@ export class Engine {
   private shake = 0;
 
   constructor(canvas: HTMLCanvasElement) {
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: true });
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: true, outputBufferType: THREE.HalfFloatType });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -79,6 +82,9 @@ export class Engine {
     this.scene.add(this.clouds);
     this.fx = new Effects(this.scene);
     this.weather = new WeatherFx(this.scene);
+    // 가로등·네온만 은은하게 번지게 (밝은 곳만)
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.55, 0.45, 0.92);
+    this.renderer.setEffects([this.bloom]);
     this.applyLook(this.look);
     this.resize();
     window.addEventListener("resize", () => this.resize());
@@ -95,7 +101,7 @@ export class Engine {
   }
 
   private makeClouds(): void {
-    const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, emissive: 0xffffff, emissiveIntensity: 0.25, flatShading: true });
+    const mat = new THREE.MeshStandardMaterial({ color: 0xb8a8c8, roughness: 1, emissive: 0x6a4a70, emissiveIntensity: 0.3, flatShading: true });
     for (let i = 0; i < 9; i++) {
       const c = new THREE.Group();
       for (let j = 0; j < 4; j++) {

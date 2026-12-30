@@ -85,6 +85,11 @@ export function newCharacter(name = "모험가"): Character {
 export const levelForXp = (xp: number) => Math.floor(xp / XP_PER_LEVEL) + 1;
 export const xpProgress = (xp: number): [number, number] => [xp % XP_PER_LEVEL, XP_PER_LEVEL];
 export const level = (c: Character) => levelForXp(c.xp);
+/** 선수 카드의 종합 능력치(OVR): 스탯 평균 0 → 40, 100 → 99 */
+export const overall = (c: Character): number => {
+  const avg = STAT_KEYS.reduce((t, k) => t + c.stats[k], 0) / STAT_KEYS.length;
+  return Math.min(99, Math.round(40 + Math.min(avg, 100) * 0.59));
+};
 export const day = (c: Character) => Math.floor(c.turn / SLOTS.length) + 1;
 export const slot = (c: Character): Slot => SLOTS[c.turn % SLOTS.length];
 

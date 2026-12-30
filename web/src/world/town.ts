@@ -33,9 +33,24 @@ function onPath(x: number, z: number): boolean {
 function path(b: Builder, x0: number, z0: number, x1: number, z1: number, w = 3.2): void {
   PATHS.push([x0, z0, x1, z1, w]);
   const len = Math.hypot(x1 - x0, z1 - z0);
-  const m = b.cube(0xe9dcbf, [(x0 + x1) / 2, 0.02, (z0 + z1) / 2], [w, 0.04, len]);
-  m.rotation.y = Math.atan2(x1 - x0, z1 - z0);
+  // 아스팔트 길 + 노란 가운데 점선 + 양 끝 횡단보도
+  const rot = Math.atan2(x1 - x0, z1 - z0);
+  const m = b.cube(0x30353d, [(x0 + x1) / 2, 0.02, (z0 + z1) / 2], [w, 0.04, len]);
+  m.rotation.y = rot;
   m.castShadow = false;
+  const ux = (x1 - x0) / len, uz = (z1 - z0) / len;
+  for (let t = 3; t < len - 3; t += 2.4) {
+    const d = b.cube(0xffc23a, [x0 + ux * t, 0.045, z0 + uz * t], [0.12, 0.01, 1.1]);
+    d.rotation.y = rot;
+    d.castShadow = false;
+  }
+  for (let k = -2; k <= 2; k++) {
+    const t = 1.2;
+    const off = (k * w) / 5.5;
+    const st = b.cube(0xf1efe8, [x0 + ux * t + uz * off, 0.046, z0 + uz * t - ux * off], [0.32, 0.01, 1.4]);
+    st.rotation.y = rot;
+    st.castShadow = false;
+  }
 }
 
 function fence(b: Builder, x0: number, z: number, x1: number): void {
@@ -46,7 +61,15 @@ function fence(b: Builder, x0: number, z: number, x1: number): void {
 
 function lampPost(b: Builder, x: number, z: number, light = true): void {
   b.prop("city", "streetlight", x, z, { scale: CITY, pad: 0.1 });
-  if (light) b.lamp(x - 0.7, 3.6, z + 0.2, 0xffc46b, 12);
+  // 나트륨 등: 빛나는 전구 (블룸) + 실제 조명
+  b.shape(new THREE.BoxGeometry(0.5, 0.12, 0.3), 0xffb066, [x - 0.62, 3.78, z], false, { emissive: 0xff8a2a, emissiveIntensity: 4 });
+  if (light) b.lamp(x - 0.7, 3.6, z + 0.2, 0xff9a45, 14);
+}
+
+/** 볼라드: 광장 가장자리의 주황 불빛 기둥 */
+function bollard(b: Builder, x: number, z: number): void {
+  b.shape(new THREE.CylinderGeometry(0.16, 0.18, 0.9, 10), 0x2a2f37, [x, 0.45, z], true);
+  b.shape(new THREE.CylinderGeometry(0.165, 0.165, 0.12, 10), 0xff8a2a, [x, 0.78, z], false, { emissive: 0xff7a1a, emissiveIntensity: 3 });
 }
 
 function npc(b: Builder, look: string, stage: StageKey, x: number, z: number, rotY: number): Person {
@@ -68,11 +91,12 @@ export async function buildTown(c: Character, playerLook = ""): Promise<World> {
   const [wx0, wz0, wx1, wz1] = WORLD_BOUNDS;
 
   // ---------------- 바닥 ----------------
-  b.ground(0x8fd16a, wx1 - wx0 + 30, wz1 - wz0 + 30, true);
-  b.tile(0xe3d3b8, 0, 5.5, 26, 33, "paving"); // 광장 포장
-  b.tile(0xe8a98f, 34.5, -16, 43, 22, "brick", 0.012); // 상점가 보도
-  b.tile(0xd9c9e8, 40, 17, 16, 12, "paving", 0.013); // 도서관 바닥
-  b.tile(0xd8c2a4, 0, -20, 44, 14, "paving", 0.012); // 학교 앞마당
+  b.ground(0x5d8a46, wx1 - wx0 + 30, wz1 - wz0 + 30, true);
+  b.tile(0xb3aa9c, 0, 5.5, 26, 33, "paving"); // 광장 포장
+  b.tile(0x9c6a58, 34.5, -16, 43, 22, "brick", 0.012); // 상점가 보도
+  b.tile(0x8a8299, 40, 17, 16, 12, "paving", 0.013); // 도서관 바닥
+  b.tile(0x9a9184, 0, -20, 44, 14, "paving", 0.012); // 학교 앞마당
+  for (const x of [-12.4, 12.4]) for (let z = -9; z <= 20; z += 4.5) bollard(b, x, z);
   path(b, 0, -11, 0, -24, 4);
   path(b, -13, 2, -30, 2);
   path(b, -30, 2, -36, -3);
@@ -142,14 +166,28 @@ export async function buildTown(c: Character, playerLook = ""): Promise<World> {
   const friend = npc(b, f.look, stage, 7.6, 10.4, -0.5);
   b.station("friend", f.name, ICON.social, 7.6, 10.4, 2.6, friend.height + 0.9, { npc: "stage" });
 
-  // ---------------- 햇살 공원 (서쪽) ----------------
-  b.cube(0x5faa5a, [-36, 0.03, -8], [14, 0.04, 10]);
-  for (const [x, z, sx, sz] of [[-36, -13, 14, 0.12], [-36, -3, 14, 0.12], [-43, -8, 0.12, 10], [-29, -8, 0.12, 10], [-36, -8, 0.12, 10]]) b.cube(0xffffff, [x, 0.06, z], [sx, 0.02, sz]);
-  for (const gx of [-42.6, -29.4]) {
-    for (const gz of [-9.2, -6.8]) b.shape(new THREE.CylinderGeometry(0.07, 0.07, 1.4, 8), 0xffffff, [gx, 0.7, gz], true);
-    b.cube(0xffffff, [gx, 1.4, -8], [0.12, 0.12, 2.5]);
+  // ---------------- 햇살 공원 (서쪽): 길거리 농구 코트 ----------------
+  b.cube(0x24459a, [-36, 0.03, -8], [15, 0.04, 10.5]);
+  for (const sx of [-1, 1]) b.cube(0xe8662a, [-36 + sx * 5.2, 0.045, -8], [3.4, 0.02, 3.6]);
+  for (const [x, z, w, d] of [[-36, -13.1, 15, 0.12], [-36, -2.9, 15, 0.12], [-43.4, -8, 0.12, 10.3], [-28.6, -8, 0.12, 10.3], [-36, -8, 0.12, 10.3]] as const) b.cube(0xf1efe8, [x, 0.06, z], [w, 0.02, d]);
+  const ring = b.shape(new THREE.TorusGeometry(1.6, 0.06, 6, 40), 0xf1efe8, [-36, 0.06, -8]);
+  ring.rotation.x = Math.PI / 2;
+  for (const sx of [-1, 1]) {
+    const hx = -36 + sx * 7.1;
+    b.shape(new THREE.CylinderGeometry(0.12, 0.14, 3.2, 10), 0x2a2f37, [hx + sx * 0.5, 1.6, -8], true);
+    b.cube(0xf1efe8, [hx, 3.1, -8], [0.1, 1.1, 1.8]);
+    b.cube(0xe8662a, [hx - sx * 0.02, 3.0, -8], [0.12, 0.5, 0.7]);
+    const rim = b.shape(new THREE.TorusGeometry(0.28, 0.04, 6, 20), 0xff6b1a, [hx - sx * 0.35, 2.75, -8], false, { emissive: 0xff5a10, emissiveIntensity: 0.8 });
+    rim.rotation.x = Math.PI / 2;
   }
-  b.shape(new THREE.SphereGeometry(0.3, 16, 12), 0xffffff, [-36, 0.3, -8]);
+  // 철망 펜스 기둥
+  for (const z of [-13.8, -2.2]) for (let x = -43.5; x <= -28.5; x += 3) b.cube(0x2a2f37, [x, 1.2, z], [0.12, 2.4, 0.12]);
+  for (const z of [-13.8]) {
+    const net = b.cube(0x8a93a0, [-36, 1.2, z], [15, 2.3, 0.03]);
+    (net.material as THREE.MeshStandardMaterial).transparent = true;
+    (net.material as THREE.MeshStandardMaterial).opacity = 0.35;
+  }
+  b.shape(new THREE.SphereGeometry(0.32, 16, 12), 0xe8662a, [-37.5, 0.32, -7]);
   if (!uni) b.station("strength", n.strength, ICON.strength, -36, -8, 5);
   // 놀이터: 미끄럼틀 · 그네
   b.cube(0xff6b6b, [-24, 1.0, -22], [1.6, 2.0, 1.6], true);

@@ -2,16 +2,15 @@
 
 - 3D 모델: 저장소 assets/models 에서 복사 + 웹 버전에서만 쓰는 KayKit 소품을 git 이력(f10099d)에서 꺼낸다 (CC0)
 - 소리: assets/audio/*.wav → mp3 (모든 브라우저에서 재생, 용량 1/6)
-- 글꼴: Jua TTF → WOFF2
+- 글꼴: Black Han Sans(OFL) WOFF2 는 public/assets/fonts 에 바로 들어 있다
 
-사용 (저장소 맨 위에서): uv run --with imageio-ffmpeg --with fonttools --with brotli python web/tools/prepare_assets.py
+사용 (저장소 맨 위에서): uv run --with imageio-ffmpeg python web/tools/prepare_assets.py
 """
 import shutil
 import subprocess
 from pathlib import Path
 
 import imageio_ffmpeg
-from fontTools.ttLib import TTFont
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "assets"
@@ -48,18 +47,8 @@ def convert_audio():
                         "-b:a", rate, str(dst / f"{wav.stem}.mp3")], check=True)
 
 
-def convert_font():
-    dst = OUT / "fonts"
-    dst.mkdir(parents=True, exist_ok=True)
-    font = TTFont(SRC / "fonts" / "Jua-Regular.ttf")
-    font.flavor = "woff2"
-    font.save(dst / "Jua-Regular.woff2")
-    shutil.copy(SRC / "fonts" / "OFL.txt", dst / "OFL.txt")
-
-
 if __name__ == "__main__":
     copy_models()
     convert_audio()
-    convert_font()
     total = sum(f.stat().st_size for f in OUT.rglob("*") if f.is_file())
     print(f"web assets: {total / 1e6:.1f} MB")

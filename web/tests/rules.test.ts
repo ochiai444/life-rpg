@@ -102,3 +102,13 @@ describe("성적 계산", () => {
     expect(() => R.validateAssessment(Number.NaN, 10, 10)).toThrow();
   });
 });
+
+describe("선수 카드 OVR", () => {
+  it("스탯 0이면 40, 평균 100이면 99, 그 사이는 커진다", () => {
+    const c = R.newCharacter("하늘");
+    expect(R.overall(c)).toBe(40);
+    expect(R.overall({ ...c, stats: { intel: 100, strength: 100, sense: 100, social: 100 } })).toBe(99);
+    expect(R.overall({ ...c, stats: { intel: 300, strength: 0, sense: 0, social: 0 } })).toBe(84);
+    expect(R.overall({ ...c, stats: { intel: 40, strength: 40, sense: 40, social: 40 } })).toBeGreaterThan(R.overall(c));
+  });
+});
