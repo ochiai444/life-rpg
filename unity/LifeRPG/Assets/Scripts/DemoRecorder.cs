@@ -61,7 +61,7 @@ public class DemoRecorder : MonoBehaviour
             if (g.State != RunState.Running) break;
             foreach (var to in path) yield return WalkTo(player, to);
             yield return Wait(0.3f);
-            bool rest = player.Nearby != null && player.Nearby.stat == Stat.Rest;
+            bool rest = player.Nearby != null && player.Nearby.stat == SeasonStat.Rest;
             player.Use();
             if (rest) { yield return Wait(2.2f); continue; }
             float t0 = Time.time;

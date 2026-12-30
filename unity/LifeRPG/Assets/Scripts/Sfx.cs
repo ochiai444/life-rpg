@@ -1,6 +1,7 @@
 // 소리를 코드로 합성한다 (외부 음원 없음): 효과음 + 낮게 깔리는 밤거리 비트.
 using System.Collections.Generic;
 using UnityEngine;
+using Judge = LifeRpg.Core.Judge;
 
 public class Sfx : MonoBehaviour
 {
@@ -47,7 +48,7 @@ public class Sfx : MonoBehaviour
         }
         if (ActivityGame.I != null)
         {
-            ActivityGame.I.Resolved += gr => Play(gr switch { Grade.Perfect => "perfect", Grade.Great => "great", Grade.Good => "good", _ => "miss" });
+            ActivityGame.I.Resolved += gr => Play(gr switch { SeasonGrade.Perfect => "perfect", SeasonGrade.Great => "great", SeasonGrade.Good => "good", _ => "miss" });
             ActivityGame.I.Judged += j => Play(j switch { Judge.Perfect => "hit", Judge.Good => "click", _ => "bump" });
         }
     }

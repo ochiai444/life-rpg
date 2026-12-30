@@ -17,7 +17,7 @@ public class CameraRig : MonoBehaviour
 
     void Start()
     {
-        if (ActivityGame.I != null) ActivityGame.I.Resolved += g => { if (g == Grade.Perfect) Kick(0.25f); };
+        if (ActivityGame.I != null) ActivityGame.I.Resolved += g => { if (g == SeasonGrade.Perfect) Kick(0.25f); };
         if (target) lookNow = target.position + Vector3.up * 1.0f;
     }
 

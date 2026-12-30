@@ -86,7 +86,7 @@ public class PlayerController : MonoBehaviour
     {
         var g = GameLoop.I;
         if (g == null || g.State != RunState.Running || Locked || Nearby == null) return;
-        if (Nearby.stat == Stat.Rest) { Sfx.I?.Play("rest"); g.Rest(); return; }
+        if (Nearby.stat == SeasonStat.Rest) { Sfx.I?.Play("rest"); g.Rest(); return; }
         ActivityGame.I.Begin(Nearby);
     }
 

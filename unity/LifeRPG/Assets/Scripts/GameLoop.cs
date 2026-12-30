@@ -4,9 +4,9 @@
 using System;
 using UnityEngine;
 
-public enum Stat { Intel, Strength, Sense, Social, Rest }
+public enum SeasonStat { Intel, Strength, Sense, Social, Rest }
 public enum RunState { Ready, Running, Won, Lost }
-public enum Grade { Miss, Good, Great, Perfect }
+public enum SeasonGrade { Miss, Good, Great, Perfect }
 
 public class GameLoop : MonoBehaviour
 {
@@ -30,7 +30,7 @@ public class GameLoop : MonoBehaviour
     public event Action<RunState> StateChanged;
     public event Action Changed;
     /// <summary>훈련 결과: 스탯, 등급, 오른 양</summary>
-    public event Action<Stat, Grade, int> Trained;
+    public event Action<SeasonStat, SeasonGrade, int> Trained;
     public event Action<int> SlotAdvanced;
 
     void Awake()
@@ -87,17 +87,17 @@ public class GameLoop : MonoBehaviour
     }
 
     /// <summary>등급에 따른 상승량. 피로가 70 이상이면 절반.</summary>
-    public int GainFor(Grade g)
+    public int GainFor(SeasonGrade g)
     {
-        int gain = g switch { Grade.Perfect => 15, Grade.Great => 10, Grade.Good => 6, _ => 2 };
+        int gain = g switch { SeasonGrade.Perfect => 15, SeasonGrade.Great => 10, SeasonGrade.Good => 6, _ => 2 };
         if (Fatigue >= 70) gain = Mathf.Max(1, gain / 2);
         return gain;
     }
 
     /// <summary>훈련 한 번: 스탯이 오르고 피로가 쌓이고 시간이 흐른다.</summary>
-    public void Train(Stat stat, Grade grade)
+    public void Train(SeasonStat stat, SeasonGrade grade)
     {
-        if (State != RunState.Running || stat == Stat.Rest) return;
+        if (State != RunState.Running || stat == SeasonStat.Rest) return;
         int gain = GainFor(grade);
         Stats[(int)stat] = Mathf.Min(100, Stats[(int)stat] + gain);
         Fatigue = Mathf.Min(100, Fatigue + 15);

@@ -206,7 +206,7 @@ public static class BuildTown
         ball.transform.localPosition = new Vector3(-1.5f, 0.12f, 1.2f);
         ball.transform.localScale = Vector3.one * 0.24f;
         ball.GetComponent<Renderer>().sharedMaterial = key;
-        Station(t, Vector3.zero, Stat.Strength, "농구 코트", "슛 연습");
+        Station(t, Vector3.zero, SeasonStat.Strength, "농구 코트", "슛 연습");
         Sign(t, "BALL PARK", new Vector3(0, 4.6f, 6.1f), 6f, Palette.Sodium);
     }
 
@@ -221,7 +221,7 @@ public static class BuildTown
                 Box("Window", new Vector3(-5 + c * 2.5f, 2.2f + r * 2.6f, -0.52f), new Vector3(1.5f, 1.6f, 0.05f), win, false, t);
         Box("Door", new Vector3(0, 1.1f, -0.52f), new Vector3(1.8f, 2.2f, 0.06f), M("DoorDark", Palette.Hex(0x12161C)), false, t);
         Sign(t, "도서관", new Vector3(0, 6.3f, -0.6f), 5f, Palette.Intel);
-        Station(t, new Vector3(0, 0, -4.5f), Stat.Intel, "동네 도서관", "야간 자율학습");
+        Station(t, new Vector3(0, 0, -4.5f), SeasonStat.Intel, "동네 도서관", "야간 자율학습");
         PointLight(t, new Vector3(0, 2.5f, -2.5f), Palette.Hex(0xFFD7A0), 6, 8);
     }
 
@@ -238,7 +238,7 @@ public static class BuildTown
             g.transform.localRotation = Quaternion.Euler(0, 0, (float)(r.NextDouble() * 70 - 35));
         }
         Sign(t, "ART ALLEY", new Vector3(0, 3.9f, 1.7f), 5f, Palette.Sense);
-        Station(t, new Vector3(0, 0, -1.5f), Stat.Sense, "그래피티 벽", "스트리트 댄스");
+        Station(t, new Vector3(0, 0, -1.5f), SeasonStat.Sense, "그래피티 벽", "스트리트 댄스");
     }
 
     static void Stage(Vector3 at)
@@ -256,7 +256,7 @@ public static class BuildTown
         Box("Mic", new Vector3(0, 1.2f, 1.2f), new Vector3(0.06f, 1.2f, 0.06f), dark, false, t);
         Sign(t, "STREET STAGE", new Vector3(0, 4.3f, 3.6f), 6f, Palette.Social);
         PointLight(t, new Vector3(0, 4.5f, 1), Palette.Social, 8, 9);
-        Station(t, new Vector3(0, 0, -1.5f), Stat.Social, "버스킹 광장", "봉사활동");
+        Station(t, new Vector3(0, 0, -1.5f), SeasonStat.Social, "버스킹 광장", "봉사활동");
     }
 
     static void Home(Vector3 at)
@@ -272,7 +272,7 @@ public static class BuildTown
         Box("Door", new Vector3(-4.5f, 1.05f, 1.52f), new Vector3(1.0f, 2.1f, 0.05f), M("DoorDark", Color.white), false, t);
         Box("Step", new Vector3(-4.5f, 0.08f, 1.9f), new Vector3(1.6f, 0.16f, 0.7f), M("Sidewalk", Color.white), false, t);
         Sign(t, "HOME", new Vector3(-6, 2.75f, 1.6f), 2.6f, Palette.Hazard);
-        Station(t, new Vector3(-4.5f, 0, 3.2f), Stat.Rest, "우리 집", "휴식");
+        Station(t, new Vector3(-4.5f, 0, 3.2f), SeasonStat.Rest, "우리 집", "휴식");
         PointLight(t, new Vector3(-4.5f, 2.6f, 2.4f), Palette.Hex(0xFFC27A), 5, 6);
     }
 
@@ -372,12 +372,12 @@ public static class BuildTown
         label.color = Color.Lerp(c, Color.white, 0.55f);
     }
 
-    static void Station(Transform parent, Vector3 pos, Stat stat, string title, string game)
+    static void Station(Transform parent, Vector3 pos, SeasonStat stat, string title, string game)
     {
         var t = new GameObject("Station " + title).transform;
         t.SetParent(parent, false);
         t.localPosition = pos;
-        var col = stat == Stat.Rest ? Palette.Hazard : Palette.Of(stat);
+        var col = stat == SeasonStat.Rest ? Palette.Hazard : Palette.Of(stat);
         string n = "Station" + stat;
         Cyl("Pad", new Vector3(0, 0.07f, 0), new Vector3(2.6f, 0.02f, 2.6f), M(n + "Pad", col, 0.6f, 1.4f), false, t);
         Cyl("PadInner", new Vector3(0, 0.08f, 0), new Vector3(2.2f, 0.02f, 2.2f), M("PadInner", Palette.Hex(0x14171D), 0.5f), false, t);

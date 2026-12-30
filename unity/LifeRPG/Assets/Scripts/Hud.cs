@@ -2,6 +2,7 @@
 // 모서리를 깎은 패널(셰브런 컷)과 주황 테두리가 나이트 리그 디자인의 핵심.
 using System.Collections.Generic;
 using UnityEngine;
+using LifeRpg.Core;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
@@ -129,7 +130,7 @@ public class Hud : MonoBehaviour
         for (int i = 0; i < list.Count; i++)
         {
             float on = Mathf.Clamp01(v * list.Count - i);
-            var c = row == 4 ? Palette.Sodium : Palette.Of((Stat)row);
+            var c = row == 4 ? Palette.Sodium : Palette.Of((SeasonStat)row);
             list[i].color = on > 0.01f ? Color.Lerp(Palette.Asphalt2, c, 0.35f + on * 0.65f) : Palette.Hex(0x323A46);
         }
     }
@@ -141,7 +142,7 @@ public class Hud : MonoBehaviour
         var near = player != null ? player.Nearby : null;
         bool showPrompt = GameLoop.I.State == RunState.Running && near != null && (ag == null || !ag.Open);
         prompt.SetActive(showPrompt);
-        if (showPrompt) promptText.text = near.stat == Stat.Rest ? $"<color=#FF6B1A>E</color>  {near.title} — 피로 회복, 다음 날로" : $"<color=#FF6B1A>E</color>  {near.title} — {near.game}";
+        if (showPrompt) promptText.text = near.stat == SeasonStat.Rest ? $"<color=#FF6B1A>E</color>  {near.title} — 피로 회복, 다음 날로" : $"<color=#FF6B1A>E</color>  {near.title} — {near.game}";
 
         if (bannerT > 0)
         {
@@ -184,13 +185,13 @@ public class Hud : MonoBehaviour
         switch (ag.Game)
         {
             case PowerGame p:
-                Gauge(p.Holding ? p.Power : p.Shot?.power ?? 0, p.Center, p.Width, p.Center, p.Width / 2, Palette.Social);
+                Gauge((float)(p.Holding ? p.Power : p.Shot?.Power ?? 0), (float)p.Center, (float)p.Width, (float)p.Center, (float)p.Width / 2, Palette.Social);
                 statusText.text = $"슛 {p.Round} / {p.Rounds}   ·   점수 {p.Points}";
                 break;
             case AwakeGame a:
                 // 빨간 칸(0.6~1)에서 누르면 정신 차리기, 노란 칸(0.6~0.85)이면 PERFECT
-                Gauge(a.Doze > 0 ? 1 : a.Sleepy, (AwakeGame.RED + 1) / 2, 1 - AwakeGame.RED, (AwakeGame.RED + 0.85f) / 2, 0.85f - AwakeGame.RED, Palette.Strength);
-                statusText.text = $"공부 {Mathf.RoundToInt(Mathf.Clamp01(a.Pages) * 100)}%   ·   남은 시간 {Mathf.CeilToInt(a.Remaining)}초" + (a.Doze > 0 ? "   <color=#FF3B3B>꾸벅…</color>" : "");
+                Gauge(a.Doze > 0 ? 1 : (float)a.Sleepy, (float)(AwakeGame.RED + 1) / 2, (float)(1 - AwakeGame.RED), (float)(AwakeGame.RED + 0.85) / 2, (float)(0.85 - AwakeGame.RED), Palette.Strength);
+                statusText.text = $"공부 {Mathf.RoundToInt(Mathf.Clamp01((float)a.Pages) * 100)}%   ·   남은 시간 {Mathf.CeilToInt((float)a.Remaining)}초" + (a.Doze > 0 ? "   <color=#FF3B3B>꾸벅…</color>" : "");
                 break;
             case RhythmGame r:
                 track.gameObject.SetActive(false);
@@ -200,7 +201,7 @@ public class Hud : MonoBehaviour
                 break;
             case CollectGame c:
                 track.gameObject.SetActive(false);
-                statusText.text = $"주운 쓰레기 {c.Count} / {CollectGame.COUNT}   ·   남은 시간 {Mathf.CeilToInt(c.Remaining)}초";
+                statusText.text = $"주운 쓰레기 {c.Count} / {CollectGame.COUNT}   ·   남은 시간 {Mathf.CeilToInt((float)c.Remaining)}초";
                 break;
         }
     }
@@ -225,10 +226,10 @@ public class Hud : MonoBehaviour
         judgeText.gameObject.SetActive(true);
     }
 
-    void Banner(Grade g)
+    void Banner(SeasonGrade g)
     {
-        bannerText.text = g switch { Grade.Perfect => "PERFECT!", Grade.Great => "GREAT", Grade.Good => "GOOD", _ => "MISS" };
-        bannerText.color = g switch { Grade.Perfect => Palette.Hazard, Grade.Great => Palette.Social, Grade.Good => Palette.Chalk, _ => Palette.Strength };
+        bannerText.text = g switch { SeasonGrade.Perfect => "PERFECT!", SeasonGrade.Great => "GREAT", SeasonGrade.Good => "GOOD", _ => "MISS" };
+        bannerText.color = g switch { SeasonGrade.Perfect => Palette.Hazard, SeasonGrade.Great => Palette.Social, SeasonGrade.Good => Palette.Chalk, _ => Palette.Strength };
         bannerT = 1.1f;
         bannerText.gameObject.SetActive(true);
     }

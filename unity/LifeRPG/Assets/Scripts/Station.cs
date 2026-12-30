@@ -6,7 +6,7 @@ public class Station : MonoBehaviour
 {
     public static readonly List<Station> All = new();
 
-    public Stat stat;
+    public SeasonStat stat;
     public string title = "훈련";
     public string game = "슛 타이밍";
     public float radius = 3.2f;

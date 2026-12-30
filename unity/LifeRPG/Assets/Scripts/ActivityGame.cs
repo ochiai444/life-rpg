@@ -1,11 +1,12 @@
 // 훈련 스팟의 미니게임: 그 자리에 소품을 세우고 주인공이 "진짜로" 행동한다 (웹판 world/activity.ts 와 같은 장면).
 //   체력 = 농구 슛 (Space 꾹 → 떼기, 힘 조절)       · 지능 = 야간 자율학습 (졸음 참기)
 //   감성 = 스트리트 댄스 (← ↓ → 리듬)               · 사회성 = 봉사활동 (방향키로 쓰레기 줍기)
-// 규칙은 Minigames.cs. 판정이 끝나면 GameLoop.Train 으로 스탯이 오른다.
+// 규칙은 Core(LifeRpg.Core, 웹판과 같은 규칙). 판정이 끝나면 GameLoop.Train 으로 스탯이 오른다.
 using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using LifeRpg.Core;
 
 /// <summary>미니게임이 정하는 몸 자세 (라디안, 웹판 Pose 와 같은 뜻)</summary>
 public struct ActPose
@@ -20,7 +21,7 @@ public class ActivityGame : MonoBehaviour
 
     public bool Open { get; private set; }
     public Station Current { get; private set; }
-    public MiniGame Game { get; private set; }
+    public Minigame Game { get; private set; }
     public float Countdown { get; private set; }
     public string Help { get; private set; } = "";
     /// <summary>데모 녹화: 사람 대신 스스로 플레이</summary>
@@ -29,7 +30,7 @@ public class ActivityGame : MonoBehaviour
     public event Action Opened;
     /// <summary>한 번 판정 (공 하나, 음표 하나…). HUD 판정 글자와 효과음</summary>
     public event Action<Judge> Judged;
-    public event Action<Grade> Resolved;
+    public event Action<SeasonGrade> Resolved;
     public event Action Closed;
 
     PlayerController player;
@@ -78,7 +79,7 @@ public class ActivityGame : MonoBehaviour
     // ---------------- 시작과 끝 ----------------
     public void Begin(Station s)
     {
-        if (Open || s.stat == Stat.Rest) return;
+        if (Open || s.stat == SeasonStat.Rest) return;
         player = FindFirstObjectByType<PlayerController>();
         rig = FindFirstObjectByType<CameraRig>();
         template = player.GetComponentInChildren<Renderer>().sharedMaterial;
@@ -94,22 +95,22 @@ public class ActivityGame : MonoBehaviour
         set.position = s.transform.position;
         (Game, scene, Help) = s.stat switch
         {
-            Stat.Strength => Make(new PowerGame(rng, 4, 0.16f), g => new Basketball(this, (PowerGame)g), "Space를 꾹 눌러 힘을 모으고, 초록 칸에서 떼면 슛!"),
-            Stat.Intel => Make(new AwakeGame(rng), g => new NightStudy(this, (AwakeGame)g), "졸음 게이지가 빨간 칸에 오면 Space로 정신 차리기! 너무 일찍 누르면 딴짓"),
-            Stat.Sense => Make(new RhythmGame(rng, 3), g => new Dance(this, (RhythmGame)g), "화살표가 판정선에 닿을 때 ← ↓ → 로 춤 동작!"),
-            _ => Make(new CollectGame(rng), g => new Volunteer(this, (CollectGame)g), "방향키(WASD)로 움직여 쓰레기를 모두 주우세요!"),
+            SeasonStat.Strength => Make(new PowerGame(JsRandom.FromSystem(rng), 4, 0.16), g => new Basketball(this, (PowerGame)g), "Space를 꾹 눌러 힘을 모으고, 초록 칸에서 떼면 슛!"),
+            SeasonStat.Intel => Make(new AwakeGame(JsRandom.FromSystem(rng)), g => new NightStudy(this, (AwakeGame)g), "졸음 게이지가 빨간 칸에 오면 Space로 정신 차리기! 너무 일찍 누르면 딴짓"),
+            SeasonStat.Sense => Make(new RhythmGame(JsRandom.FromSystem(rng), 3), g => new Dance(this, (RhythmGame)g), "화살표가 판정선에 닿을 때 ← ↓ → 로 춤 동작!"),
+            _ => Make(new CollectGame(JsRandom.FromSystem(rng)), g => new Volunteer(this, (CollectGame)g), "방향키(WASD)로 움직여 쓰레기를 모두 주우세요!"),
         };
         rig.SetCine(scene.CamPos, scene.CamLook);
         Sfx.I?.Play("open");
         Opened?.Invoke();
     }
 
-    (MiniGame, IScene, string) Make(MiniGame g, Func<MiniGame, IScene> build, string help) => (g, build(g), help);
+    (Minigame, IScene, string) Make(Minigame g, Func<Minigame, IScene> build, string help) => (g, build(g), help);
 
     void Finish()
     {
         var stat = Current.stat;
-        var grade = Game.Grade;
+        var grade = ToSeason(Game.Grade);
         Open = false;
         player.ClearPose();
         player.Teleport(returnPos);
@@ -136,7 +137,7 @@ public class ActivityGame : MonoBehaviour
             if (Game is CollectGame) Game.Press(key); // 방향키는 미리 눌러 둘 수 있다
             return;
         }
-        if (Game is PowerGame pg && key == "space" && !pg.Holding && pg.PauseLeft <= 0) Sfx.I?.Play("click");
+        if (Game is PowerGame pg && key == "space" && !pg.Holding && pg.Pause <= 0) Sfx.I?.Play("click");
         Game.Press(key);
     }
 
@@ -205,7 +206,7 @@ public class ActivityGame : MonoBehaviour
             if (Game.Done)
             {
                 endTimer = 1.3f;
-                Resolved?.Invoke(Game.Grade);
+                Resolved?.Invoke(ToSeason(Game.Grade));
             }
         }
         else
@@ -240,6 +241,15 @@ public class ActivityGame : MonoBehaviour
         Judged?.Invoke(j);
     }
 
+    /// <summary>Core 등급 → 시즌 모드 등급 (BAD 는 Miss)</summary>
+    public static SeasonGrade ToSeason(Grade g) => g switch
+    {
+        Grade.Perfect => SeasonGrade.Perfect,
+        Grade.Great => SeasonGrade.Great,
+        Grade.Good => SeasonGrade.Good,
+        _ => SeasonGrade.Miss,
+    };
+
     static int Count(Judge?[] js)
     {
         int n = 0;
@@ -253,7 +263,7 @@ public class ActivityGame : MonoBehaviour
         switch (Game)
         {
             case PowerGame p:
-                if (p.PauseLeft > 0) break;
+                if (p.Pause > 0) break;
                 if (!p.Holding) Game.Press("space");
                 else if (p.Power >= p.Center - 0.01f) Game.Release("space");
                 break;
@@ -262,22 +272,22 @@ public class ActivityGame : MonoBehaviour
                 break;
             case RhythmGame r:
                 for (int i = 0; i < RhythmGame.NOTES; i++)
-                    if (r.Judged[i] == null && Mathf.Abs(r.Notes[i] - r.Time) < 0.03f) Game.Press(new[] { "left", "down", "right" }[r.Lanes[i]]);
+                    if (r.Judged[i] == null && Math.Abs(r.Notes[i] - r.Time) < 0.03) Game.Press(new[] { "left", "down", "right" }[r.Lanes[i]]);
                 break;
             case CollectGame c:
                 int best = -1;
                 float bd = 1e9f;
                 for (int i = 0; i < CollectGame.COUNT; i++)
                 {
-                    if (c.Got[i]) continue;
-                    float d = Mathf.Abs(c.Items[i].x - c.X) + Mathf.Abs(c.Items[i].z - c.Z);
+                    if (c.Items[i].Got) continue;
+                    float d = (float)(Math.Abs(c.Items[i].X - c.X) + Math.Abs(c.Items[i].Z - c.Z));
                     if (d < bd) { bd = d; best = i; }
                 }
                 foreach (var k in new[] { "left", "right", "up", "down" }) Game.Release(k);
                 if (best < 0) break;
-                float dx = c.Items[best].x - c.X, dz = c.Items[best].z - c.Z;
+                float dx = (float)(c.Items[best].X - c.X), dz = (float)(c.Items[best].Z - c.Z);
                 if (Mathf.Abs(dx) > 0.2f) Game.Press(dx > 0 ? "right" : "left");
-                if (Mathf.Abs(dz) > 0.2f) Game.Press(dz > 0 ? "up" : "down");
+                if (Mathf.Abs(dz) > 0.2f) Game.Press(dz > 0 ? "down" : "up"); // Core 는 웹처럼 up = -z
                 break;
         }
     }
@@ -415,11 +425,11 @@ public class ActivityGame : MonoBehaviour
                 ts = 0;
                 landed = false;
                 var shot = g.Shot.Value;
-                if (shot.judge != Judge.Miss) { to = rim + Vector3.up * 0.05f; bounce = new Vector3(-0.5f, -0.6f, 0); }
-                else if (shot.shortShot) { to = rim + new Vector3(-0.25f, 0, 0); bounce = new Vector3(-1.6f, -0.2f, 0.4f); }
+                if (shot.Judge != Judge.Miss) { to = rim + Vector3.up * 0.05f; bounce = new Vector3(-0.5f, -0.6f, 0); }
+                else if (shot.Short) { to = rim + new Vector3(-0.25f, 0, 0); bounce = new Vector3(-1.6f, -0.2f, 0.4f); }
                 else { to = rim + new Vector3(0.28f, 0.5f, 0.1f); bounce = new Vector3(-1.4f, -0.4f, -0.6f); }
             }
-            float charge = g.Holding ? g.Power : 0;
+            float charge = g.Holding ? (float)g.Power : 0;
             holdT = g.Holding ? holdT + dt : 0;
             Vector3 chest = playerPos + fwd * 0.32f + Vector3.up * 1.08f;
             Vector3 setPoint = playerPos + fwd * 0.2f + Vector3.up * 1.9f;
@@ -472,7 +482,7 @@ public class ActivityGame : MonoBehaviour
                     pose = new ActPose { lean = 0.1f, headX = 0.1f };
                     if (u >= 1) inHands = true;
                 }
-                if (g.PauseLeft <= 0 && ts > PUSH) ts = -1;
+                if (g.Pause <= 0 && ts > PUSH) ts = -1;
             }
             else if (g.Holding)
             {
@@ -566,7 +576,7 @@ public class ActivityGame : MonoBehaviour
                 a.Pop(a.W(new Vector3(0, 2.0f, 0)), Palette.Hazard, 4);
             }
             slap = Mathf.Max(0, slap - dt * 2.5f);
-            int p = Mathf.FloorToInt(g.Pages * 5);
+            int p = Mathf.FloorToInt((float)g.Pages * 5);
             if (p != page && g.Doze <= 0)
             {
                 page = p;
@@ -577,9 +587,9 @@ public class ActivityGame : MonoBehaviour
                 turn = Mathf.Min(1, turn + dt * 2.5f);
                 pageR.localRotation = Quaternion.Euler(0, 0, 180 * Mathf.Sin(turn * Mathf.PI) * 0.6f);
             }
-            float sleepy = g.Doze > 0 ? 1 : g.Sleepy;
+            float sleepy = g.Doze > 0 ? 1 : (float)g.Sleepy;
             zz.gameObject.SetActive(g.Doze > 0);
-            zz.position = a.W(new Vector3(0.3f, 1.65f + Mathf.Sin(g.Time * 3) * 0.06f, 0));
+            zz.position = a.W(new Vector3(0.3f, 1.65f + Mathf.Sin((float)g.Time * 3) * 0.06f, 0));
             zz.rotation = Quaternion.LookRotation(zz.position - a.rig.transform.position);
             a.player.SetPose(new ActPose { chair = 1, headX = 0.25f + sleepy * 0.75f, lean = 0.08f + sleepy * 0.3f });
             // 왼손은 왼쪽 책장을 누르고, 오른손은 오른쪽 책장 → 넘기기 → 졸리면 볼을 친다
@@ -639,12 +649,12 @@ public class ActivityGame : MonoBehaviour
         {
             for (int i = 0; i < RhythmGame.NOTES; i++)
             {
-                float left = g.Notes[i] - g.Time;
+                float left = (float)(g.Notes[i] - g.Time);
                 bool show = g.Judged[i] == null && left < RhythmGame.LEAD + 0.1f && left > -0.25f;
                 notes[i].gameObject.SetActive(show);
                 if (show)
                 {
-                    notes[i].localPosition = hits[g.Lanes[i]] + Vector3.up * (left / RhythmGame.LEAD * DIST);
+                    notes[i].localPosition = hits[g.Lanes[i]] + Vector3.up * (float)(left / RhythmGame.LEAD * DIST);
                     notes[i].localRotation = Quaternion.Euler(0, 0, 45); // 다이아몬드 화살표
                 }
             }
@@ -664,7 +674,7 @@ public class ActivityGame : MonoBehaviour
                 rings[i].localScale = new Vector3(0.5f, 0.015f, 0.5f) * (1 + move[i] * 0.5f);
             }
             floor.GetComponent<Renderer>().sharedMaterial.SetColor("_EmissionColor", Palette.Sense * (0.4f + Mathf.Max(move[0], Mathf.Max(move[1], move[2])) * 1.6f));
-            float beat = Mathf.Sin(g.Time * 7) * 0.5f + 0.5f;
+            float beat = Mathf.Sin((float)g.Time * 7) * 0.5f + 0.5f;
             // 주인공이 카메라를 보므로 화면 왼쪽 줄 = 주인공의 오른팔(armR)
             a.player.SetPose(new ActPose
             {
@@ -693,8 +703,11 @@ public class ActivityGame : MonoBehaviour
         const float TONG = 0.45f;
         float px, pz, pickT;
         int pick = -1;
-        public Vector3 CamPos => center + new Vector3(g.X * 0.8f, 6.2f, g.Z * 0.8f - 5.4f);
-        public Vector3 CamLook => center + new Vector3(g.X * 0.85f, 0.4f, g.Z * 0.85f);
+        // Core 좌표는 웹처럼 up = -z 라서 Unity 에 놓을 때 z 를 뒤집는다
+        float UX => (float)g.X;
+        float UZ => -(float)g.Z;
+        public Vector3 CamPos => center + new Vector3(UX * 0.8f, 6.2f, UZ * 0.8f - 5.4f);
+        public Vector3 CamLook => center + new Vector3(UX * 0.85f, 0.4f, UZ * 0.85f);
 
         public Volunteer(ActivityGame a, CollectGame g)
         {
@@ -708,7 +721,7 @@ public class ActivityGame : MonoBehaviour
             {
                 var t = new GameObject("Trash " + i).transform;
                 t.SetParent(a.set, false);
-                t.position = center + new Vector3(g.Items[i].x, 0, g.Items[i].z);
+                t.position = center + new Vector3((float)g.Items[i].X, 0, -(float)g.Items[i].Z);
                 if (i % 3 == 0) a.Cyl("Can", new Vector3(0, 0.06f, 0), new Vector3(0.08f, 0.06f, 0.08f), cols[0], 0, t).localRotation = Quaternion.Euler(0, 0, 90);
                 else if (i % 3 == 1) a.Box("Box", new Vector3(0, 0.05f, 0), new Vector3(0.16f, 0.1f, 0.12f), cols[1], 0, t);
                 else a.Ball("Paper", new Vector3(0, 0.07f, 0), 0.13f, cols[2], 0, t);
@@ -729,19 +742,19 @@ public class ActivityGame : MonoBehaviour
 
         public void Tick(float dt)
         {
-            float dx = g.X - px, dz = g.Z - pz;
+            float dx = UX - px, dz = UZ - pz;
             bool moving = dx * dx + dz * dz > 1e-6f;
             if (moving && pick < 0)
             {
                 var look = Quaternion.LookRotation(new Vector3(dx, 0, dz));
                 a.player.transform.rotation = Quaternion.Slerp(a.player.transform.rotation, look, dt * 12);
             }
-            px = g.X;
-            pz = g.Z;
-            a.player.Teleport(center + new Vector3(g.X, 0, g.Z));
+            px = UX;
+            pz = UZ;
+            a.player.Teleport(center + new Vector3(UX, 0, UZ));
             for (int i = 0; i < CollectGame.COUNT; i++)
             {
-                if (g.Got[i] && !got[i])
+                if (g.Items[i].Got && !got[i])
                 {
                     got[i] = true;
                     if (pick >= 0) trash[pick].gameObject.SetActive(false); // 앞의 것은 바로 봉투로
