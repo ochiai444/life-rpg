@@ -209,7 +209,19 @@ export class Builder {
   station(key: StationKey, label: string, icon: string, x: number, z: number, reach: number, markerY = 2.4, extra: Partial<Station> = {}): Station {
     const s: Station = { key, label, icon, pos: new THREE.Vector3(x, 0, z), reach, markerY, ...extra };
     this.stations.push(s);
+    if (!extra.npc) this.pad(x, z, PAD_COLOR[key] ?? 0xff6b1a);
     return s;
+  }
+  /** Unity판과 같은 스팟 표시: 스탯 색으로 빛나는 링 + 어두운 안쪽 원 */
+  pad(x: number, z: number, color: number): void {
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.95, 1.2, 40), new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 1.6, roughness: 0.4 }));
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(x, 0.035, z);
+    const inner = new THREE.Mesh(new THREE.CircleGeometry(0.95, 40), new THREE.MeshStandardMaterial({ color: 0x14171d, roughness: 0.5, transparent: true, opacity: 0.75 }));
+    inner.rotation.x = -Math.PI / 2;
+    inner.position.set(x, 0.03, z);
+    ring.receiveShadow = inner.receiveShadow = true;
+    this.root.add(ring, inner);
   }
   sign(text: string, pos: [number, number, number], width: number, height = 1.2, rotY = 0): void {
     const board = this.cube(0x22262e, pos, [width, height, 0.18]);
@@ -376,6 +388,8 @@ export function stageNames(stage: StageKey): Record<string, string> {
   return Object.fromEntries(s.actions.map((a) => [a.key, a.name]));
 }
 
+/** 스팟 패드 색: 지능 파랑 · 체력 빨강 · 감성 보라 · 사회성 초록 · 휴식 노랑 (나머지는 주황) */
+const PAD_COLOR: Record<string, number> = { intel: 0x3d7bff, strength: 0xff3b3b, sense: 0xb45cff, social: 0x1fd18b, friend: 0x1fd18b, rest: 0xffd23f };
 export const ICON: Record<string, string> = { intel: "📘", strength: "💪", sense: "🎨", social: "💬", rest: "😴", grades: "💻", shop: "🛒", job: "☕", board: "📜", library: "📚" };
 
 export function finish(b: Builder, extra: Omit<World, "root" | "stations" | "boxes" | "lamps" | "blocked">): World {
@@ -399,16 +413,16 @@ async function buildHome(): Promise<World> {
   const b = new Builder("baby");
   const n = stageNames("baby");
   const rng = seeded(1);
-  b.ground(0xecd6be, 14, 12, true);
-  const wall = 0xfaece0;
-  const trim = 0xc8a082;
+  b.ground(0x3a3642, 14, 12, true);
+  const wall = 0x4b4e5e;
+  const trim = 0x2a2f37;
   b.cube(wall, [0, 1.4, -6.1], [14.4, 2.8, 0.25], true);
   b.cube(wall, [-7.1, 0.6, 0], [0.25, 1.2, 12.4], true);
   b.cube(wall, [7.1, 0.6, 0], [0.25, 1.2, 12.4], true);
   b.cube(trim, [0, 0.12, -5.95], [14, 0.25, 0.1]);
-  b.cube(0xf7c9d4, [0, 2.65, -5.96], [14, 0.3, 0.05]); // 벽지 띠
+  b.cube(0xff6b1a, [0, 2.65, -5.96], [14, 0.08, 0.05], false, { emissive: 0xff6b1a, emissiveIntensity: 2 }); // 주황 네온 띠
   for (const x of [-3.5, 3.5]) {
-    b.cube(0xaad6f5, [x, 1.7, -5.97], [2.0, 1.2, 0.05], false, { emissive: 0x88c8ff });
+    b.cube(0x2a3a7a, [x, 1.7, -5.97], [2.0, 1.2, 0.05], false, { emissive: 0x3d5bd0 }); // 밤 창문
     b.cube(0xffffff, [x, 1.7, -5.94], [0.08, 1.2, 0.04]);
     b.cube(0xffffff, [x, 1.7, -5.94], [2.0, 0.08, 0.04]);
   }

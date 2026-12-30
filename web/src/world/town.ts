@@ -91,11 +91,11 @@ export async function buildTown(c: Character, playerLook = ""): Promise<World> {
   const [wx0, wz0, wx1, wz1] = WORLD_BOUNDS;
 
   // ---------------- 바닥 ----------------
-  b.ground(0x5d8a46, wx1 - wx0 + 30, wz1 - wz0 + 30, true);
-  b.tile(0xb3aa9c, 0, 5.5, 26, 33, "paving"); // 광장 포장
-  b.tile(0x9c6a58, 34.5, -16, 43, 22, "brick", 0.012); // 상점가 보도
-  b.tile(0x8a8299, 40, 17, 16, 12, "paving", 0.013); // 도서관 바닥
-  b.tile(0x9a9184, 0, -20, 44, 14, "paving", 0.012); // 학교 앞마당
+  b.ground(0x2f5a2e, wx1 - wx0 + 30, wz1 - wz0 + 30, true);
+  b.tile(0x4a505b, 0, 5.5, 26, 33, "paving"); // 광장 포장
+  b.tile(0x5a3a3a, 34.5, -16, 43, 22, "brick", 0.012); // 상점가 보도
+  b.tile(0x4b4560, 40, 17, 16, 12, "paving", 0.013); // 도서관 바닥
+  b.tile(0x474a52, 0, -20, 44, 14, "paving", 0.012); // 학교 앞마당
   for (const x of [-12.4, 12.4]) for (let z = -9; z <= 20; z += 4.5) bollard(b, x, z);
   path(b, 0, -11, 0, -24, 4);
   path(b, -13, 2, -30, 2);
@@ -144,11 +144,11 @@ export async function buildTown(c: Character, playerLook = ""): Promise<World> {
   lampPost(b, 6, -12);
 
   // ---------------- 중앙 광장: 분수 · 게시판 · 단계 친구 ----------------
-  b.shape(new THREE.CylinderGeometry(3.4, 3.6, 0.7, 32), 0xcfc4b0, [0, 0.35, 4], true);
+  b.shape(new THREE.CylinderGeometry(3.4, 3.6, 0.7, 32), 0x6b7280, [0, 0.35, 4], true);
   const water = b.shape(new THREE.CylinderGeometry(3.0, 3.0, 0.1, 32), 0x5fc3ff, [0, 0.68, 4], false, { emissive: 0x2a8fe0, rough: 0.2 });
-  water.material = new THREE.MeshStandardMaterial({ color: 0x5fc3ff, emissive: 0x1d6fb8, emissiveIntensity: 0.3, roughness: 0.15, transparent: true, opacity: 0.85 });
-  b.shape(new THREE.CylinderGeometry(0.5, 0.7, 1.8, 16), 0xe8dfcf, [0, 1.2, 4]);
-  b.shape(new THREE.SphereGeometry(0.7, 16, 10), 0x8fd3ff, [0, 2.4, 4], false, { emissive: 0x4dabf7 });
+  water.material = new THREE.MeshStandardMaterial({ color: 0x1f5eff, emissive: 0x2f7bff, emissiveIntensity: 1.1, roughness: 0.1, transparent: true, opacity: 0.9 });
+  b.shape(new THREE.CylinderGeometry(0.5, 0.7, 1.8, 16), 0x8a909c, [0, 1.2, 4]);
+  b.shape(new THREE.SphereGeometry(0.7, 16, 10), 0x8fb4ff, [0, 2.4, 4], false, { emissive: 0x3d7bff, emissiveIntensity: 2.5 });
   b.cube(0x8b5e3c, [-7, 1.2, -6], [0.25, 2.4, 0.25], true);
   b.cube(0x8b5e3c, [-4.4, 1.2, -6], [0.25, 2.4, 0.25], true);
   b.cube(0xa47148, [-5.7, 1.8, -6], [3.2, 1.6, 0.2]);

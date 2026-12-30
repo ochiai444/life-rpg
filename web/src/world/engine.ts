@@ -17,8 +17,8 @@ interface Look {
 }
 const SLOT_LOOK: Record<Slot, Look> = {
   // 나이트 리그: 새벽은 차가운 파랑, 오후는 노을빛 황금, 저녁은 보랏빛 하늘과 나트륨 가로등
-  아침: { top: 0x41539a, bottom: 0xf0a77e, sun: 0xffd2a8, sunI: 2.2, hemiI: 1.0, ground: 0x6b5d58, lamps: 0.5, dir: [-12, 12, 10], fog: 0x8f88a8 },
-  오후: { top: 0x34489e, bottom: 0xff9e5e, sun: 0xffc488, sunI: 2.4, hemiI: 0.85, ground: 0x5e4a52, lamps: 0.8, dir: [14, 9, 6], fog: 0xb88a86 },
+  아침: { top: 0x2c3a78, bottom: 0xb07a8a, sun: 0xffd2a8, sunI: 1.7, hemiI: 0.75, ground: 0x4a4048, lamps: 0.7, dir: [-12, 12, 10], fog: 0x5a5f86 },
+  오후: { top: 0x2a3480, bottom: 0xd8784e, sun: 0xffc488, sunI: 1.9, hemiI: 0.7, ground: 0x4a3a3c, lamps: 1.0, dir: [14, 9, 6], fog: 0x7e5a70 },
   저녁: { top: 0x1c1640, bottom: 0xff6f3c, sun: 0xff8a50, sunI: 1.1, hemiI: 0.55, ground: 0x3d3050, lamps: 2.8, dir: [16, 6, 6], fog: 0x5a3e66 },
 };
 
@@ -121,14 +121,15 @@ export class Engine {
   }
 
   private applyLook(l: Look): void {
-    (this.skyMat.uniforms.top.value as THREE.Color).setHex(l.top);
-    (this.skyMat.uniforms.bottom.value as THREE.Color).setHex(l.bottom);
+    // 실내에서는 창밖 하늘 대신 어두운 아스팔트 톤 (Unity판처럼 밤 방)
+    (this.skyMat.uniforms.top.value as THREE.Color).setHex(this.indoor ? 0x14171d : l.top);
+    (this.skyMat.uniforms.bottom.value as THREE.Color).setHex(this.indoor ? 0x262c36 : l.bottom);
     this.sun.color.setHex(l.sun);
     this.sun.intensity = l.sunI;
     this.hemi.intensity = l.hemiI;
     this.hemi.color.setHex(l.top).lerp(new THREE.Color(0xffffff), 0.6);
     this.hemi.groundColor.setHex(l.ground);
-    (this.scene.fog as THREE.Fog).color.setHex(l.fog);
+    (this.scene.fog as THREE.Fog).color.setHex(this.indoor ? 0x1e232b : l.fog);
     for (const lamp of this.lamps) lamp.intensity = l.lamps * 12;
     this.look = l;
     this.dir.set(...l.dir).normalize();
@@ -145,7 +146,10 @@ export class Engine {
     };
   }
 
+  private indoor = false;
   setIndoor(indoor: boolean): void {
+    this.indoor = indoor;
+    this.applyLook(this.look);
     this.clouds.visible = !indoor;
     (this.scene.fog as THREE.Fog).near = indoor ? 60 : 45;
   }

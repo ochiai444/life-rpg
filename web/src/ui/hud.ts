@@ -45,7 +45,7 @@ export class Hud {
       </div>
       <div class="clock panel">
         <div class="dial"><i style="transform:rotate(${DIAL[R.slot(c)]}deg)"></i></div>
-        <div><div class="day">${R.day(c)}일차</div><div class="slot">${isUni ? "대학 생활" : R.slot(c)} · ${esc(place)}</div></div>
+        <div><div class="day">DAY ${String(R.day(c)).padStart(2, "0")}</div><div class="slot">${isUni ? "대학 생활" : R.slot(c)} · ${esc(place)}</div></div>
         <div class="weather" title="${esc(w.name)}: ${esc(w.text)}">${w.icon}</div>
       </div>
       <div class="topright">

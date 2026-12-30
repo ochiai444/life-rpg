@@ -76,6 +76,7 @@ export function titleScreen(game: Game): void {
   const c = game.save.character;
   const el = html(`<div class="screen title-screen">
     <div class="logo"><span>LIFE</span><b>RPG</b></div>
+    <div class="league">NIGHT LEAGUE</div>
     <div class="subtitle">아기부터 대학생까지, 나만의 성장 이야기</div>
     <div class="title-menu">
       ${has ? `<button class="btn mint big" data-nav data-act="continue">▶ 이어하기<div style="font-size:15px">${esc(c!.name)} · ${esc(R.stageTitle(c!))} · ${R.day(c!)}일차</div></button>` : ""}

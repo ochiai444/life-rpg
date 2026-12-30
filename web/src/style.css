@@ -260,12 +260,32 @@ h3 {
   color: var(--chalk);
   text-shadow: 5px 5px 0 #0b0d11;
 }
+.logo {
+  position: relative;
+  padding-bottom: 0.2em;
+}
 .logo b {
   font-weight: normal;
-  color: #1b1209;
+  color: var(--sodium);
+  text-shadow: 5px 5px 0 #0b0d11;
+}
+/* Unity판과 같은 주황 밑줄 (모서리를 깎은 띠) */
+.logo::after {
+  content: "";
+  position: absolute;
+  left: 0.05em;
+  right: -0.1em;
+  bottom: 0;
+  height: 0.09em;
   background: var(--sodium);
-  padding: 0 14px 4px;
-  box-shadow: 5px 5px 0 #0b0d11;
+  clip-path: polygon(0 100%, 0.3em 0, 100% 0, calc(100% - 0.3em) 100%);
+}
+.league {
+  font-family: var(--display);
+  color: var(--hazard);
+  font-size: clamp(26px, 3.2vw, 42px);
+  letter-spacing: 0.02em;
+  margin-top: -4px;
 }
 .logo.small {
   font-size: 54px;

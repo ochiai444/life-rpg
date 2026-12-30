@@ -15,6 +15,16 @@ const errors = [];
 page.on("pageerror", (e) => errors.push(String(e)));
 await page.clock.install();
 await page.addInitScript(() => localStorage.clear());
+// 매번 같은 영상이 나오게 난수를 고정 (랜덤 이벤트·날씨가 시나리오를 바꾸지 않게)
+await page.addInitScript(() => {
+  let t = 20261230;
+  Math.random = () => {
+    t = (t + 0x6d2b79f5) | 0;
+    let r = Math.imul(t ^ (t >>> 15), 1 | t);
+    r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
+    return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+  };
+});
 await page.goto(url);
 for (let i = 0; i < 600 && !(await page.$("#loading.done")); i++) {
   await page.clock.runFor(100);
@@ -198,6 +208,8 @@ await setState(() => {
 await g(() => { void window.game.enterPlay(); });
 await until(() => window.game.mode === "play" && !document.querySelector("#fade.on"), 15);
 await step(1.5);
+// 아침 랜덤 이벤트 카드가 떠 있으면 닫는다
+if (await g(() => !!document.querySelector(".story button"))) await clickWhenReady(".story button", 1.5);
 // 게시판
 await goTo(`s.key === "board"`);
 await step(3.2);
@@ -230,13 +242,17 @@ await setState(() => {
 await g(() => { void window.game.enterPlay(); });
 await until(() => window.game.mode === "play" && !document.querySelector("#fade.on"), 15);
 await step(1.2);
+if (await g(() => !!document.querySelector(".story button"))) await clickWhenReady(".story button", 1.5);
 await goTo(`s.key === "friend" && s.npc === "stage"`);
+await until(() => !!document.querySelector(".dialog"), 15);
 await step(1.4);
 await page.keyboard.press("3"); // 사회성 행동 (대화 미니게임)
 await until(() => !!document.querySelector(".story button"), 30);
 await clickWhenReady(".story button", 3.2); // 합격
 await clickWhenReady(".story button", 3.6); // 엔딩
-await until(() => window.game.mode === "play" && !document.querySelector("#fade.on"), 20);
+await until(() => (window.game.mode === "play" || !!document.querySelector(".story button")) && !document.querySelector("#fade.on"), 20);
+// 대학 첫날 아침 랜덤 이벤트 카드가 뜨면 닫는다
+if (await g(() => !!document.querySelector(".story button"))) await clickWhenReady(".story button", 1.5);
 await step(3);
 
 const log = await g(() => window.__log);
