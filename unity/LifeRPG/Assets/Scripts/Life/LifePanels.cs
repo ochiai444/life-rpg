@@ -202,12 +202,13 @@ public partial class LifeGame
             {
                 float d = Vector3.Distance(s.transform.position, player.transform.position);
                 if (d > 16) continue;
-                var sp = cam.WorldToScreenPoint(s.transform.position + Vector3.up * (s.key == "friend" ? 2.3f : 2.6f));
+                var sp = cam.WorldToScreenPoint(s.key == "friend" ? FriendLabelAt(s) : s.transform.position + Vector3.up * 2.6f);
                 if (sp.z < 0) continue;
                 while (spotLabels.Count <= n)
                 {
                     var l = UiKit.Label(labelRoot, "Spot", "", 24, UiKit.Ink, TextAnchor.MiddleCenter, Vector2.zero, Vector2.zero, new Vector2(400, 40), true);
                     l.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.85f);
+                    l.rectTransform.pivot = new Vector2(0.5f, 0f);   // 가리키는 점 바로 위 가운데에 (전에는 왼쪽 아래 모서리라 오른쪽으로 밀려 보였다)
                     spotLabels.Add(l);
                 }
                 var lab = spotLabels[n++];

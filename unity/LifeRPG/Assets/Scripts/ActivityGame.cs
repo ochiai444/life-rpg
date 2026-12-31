@@ -178,9 +178,8 @@ public class ActivityGame : MonoBehaviour
     /// <summary>소품을 손(팔 끝)에 쥐여 준다</summary>
     Transform HoldInHand(bool left, Transform t)
     {
-        var arm = left ? player.armL : player.armR;
-        t.SetParent(arm, false);
-        t.localPosition = new Vector3(0, -player.armLength * 0.92f, 0.03f);
+        t.SetParent(player.HandBone(left), false);
+        t.localPosition = player.HandLocal;
         t.localRotation = Quaternion.identity;
         props.Add(t);
         return t;

@@ -144,13 +144,36 @@ public partial class LifeGame : MonoBehaviour
         npcFigures.Clear();
         float scale = Figure.Scale(stage);
         player.transform.localScale = Vector3.one * scale;
-        // 사람: 단계 친구 + (동네면) 주민
+        // 주인공 피규어: 시기와 처음 고른 모습(남/여)에 맞는 몸 하나만 켠다. 없으면 블록 몸 그대로
+        if (player.heroes != null && player.heroes.Length > 0)
+        {
+            string id = $"hero-{stage.ToString().ToLowerInvariant()}-{(Session.Save.Look != null && Session.Save.Look.StartsWith("female") ? "girl" : "boy")}";
+            HeroRig on = player.heroes.FirstOrDefault(h => h && h.name == id);
+            foreach (var h in player.heroes) if (h) h.gameObject.SetActive(h == on);
+            player.hero = on;
+            if (player.body) player.body.gameObject.SetActive(!on);
+            // 몸 크기에 맞춘 충돌 캡슐 (피규어: 키 1.7 단위, 머리 반폭만큼 굵게. 시기 배율은 transform 이 곱한다)
+            var cc = player.GetComponent<CharacterController>();
+            cc.height = on ? on.ccHeight : 1.6f;
+            cc.radius = on ? on.ccRadius : 0.3f;
+            cc.center = new Vector3(0, cc.height / 2, 0);
+            if (lifeCam) lifeCam.figure = on;
+        }
+        // 사람: 단계 친구 + (동네면) 주민. 피규어 프리팹(BuildFigures)이 있으면 그걸, 없으면 블록 사람
         foreach (var s in LifeSpot.All.Where(s => s.key == "friend").ToList())
         {
-            string look = s.npc == "stage" ? Session.Data.Friends[stage].Look : Session.Data.ResidentById(s.npc)?.Look;
+            var friend = s.npc == "stage" ? Session.Data.Friends[stage] : null;
+            string look = friend != null ? friend.Look : Session.Data.ResidentById(s.npc)?.Look;
             float fs = s.npc == "stage" ? (stage == StageKey.Baby ? 1.06f : scale) : 1.06f;
             float yaw = Quaternion.LookRotation(new Vector3(-s.transform.position.x, 0, -10 - s.transform.position.z)).eulerAngles.y;
-            npcFigures[s.npc] = Figure.Person(look, dynamicRoot, s.transform.position, yaw, fs);
+            var prefab = Resources.Load<GameObject>("Life/Figures/npc-" + (friend != null ? friend.Id : s.npc));
+            if (prefab)
+            {
+                var t = Instantiate(prefab, s.transform.position, Quaternion.Euler(0, yaw, 0), dynamicRoot).transform;
+                t.localScale = Vector3.one * fs;
+                npcFigures[s.npc] = t;
+            }
+            else npcFigures[s.npc] = Figure.Person(look, dynamicRoot, s.transform.position, yaw, fs);
         }
         // 고양이 (웹판과 같은 자리, z 뒤집음)
         if (home) AddCat(homeOrigin + new Vector3(-2, 0, -4), homeOrigin + new Vector3(-6, 0, -5.5f), homeOrigin + new Vector3(6, 0, 0), Palette.Hex(0x9A9A9A));
@@ -360,15 +383,30 @@ public partial class LifeGame : MonoBehaviour
         Persist();
     }
 
+    /// <summary>친구 · 주민 이름표 자리: 피규어면 그 몸의 머리 꼭대기(머리카락 · 모자 포함) 위 일정한 높이, 아니면 예전처럼 자리 위 2.3 m</summary>
+    const float LabelGap = 0.4f;
+    Vector3 FriendLabelAt(LifeSpot s)
+    {
+        if (npcFigures.TryGetValue(s.npc, out var t) && t)
+        {
+            var rig = t.GetComponent<HeroRig>();
+            if (rig && rig.head) return rig.head.TransformPoint(0, rig.headTop, 0) + Vector3.up * LabelGap;
+        }
+        return s.transform.position + Vector3.up * 2.3f;
+    }
+
     void Wave()
     {
         var pp = player.transform.position;
+        player.Wave();
         Toast("👋", Session.C.Name, Session.WaveLine(), "");
         int answered = 0;
         foreach (var kv in npcFigures)
         {
             if (!kv.Value || Flat(kv.Value.position - pp) > 7f) continue;
             answered++;
+            var rig = kv.Value.GetComponent<HeroRig>();
+            if (rig && rig.animator) rig.animator.SetTrigger(HeroRig.WaveId);
             string who = Session.Npc(kv.Key).Name;
             Toast("💬", who, kv.Key == "stage" ? Session.WaveReply() : Session.WaveResident(kv.Key), "mint");
         }

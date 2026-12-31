@@ -26,6 +26,9 @@ public class LifeCamera : MonoBehaviour
     InputAction look, hold;
 
     public Transform Pivot => pivot;
+    /// <summary>피규어 몸(고등학생)이면 설정 파일의 figure… 값을 쓴다. LifeGame 이 Snap 전에 정한다</summary>
+    public bool figure;
+    float PivotH => figure ? S.figurePivotHeight : S.pivotHeight;
     public float Yaw => yaw;
 
     void Awake()
@@ -76,9 +79,9 @@ public class LifeCamera : MonoBehaviour
         scale = bodyScale;
         yaw = yawDeg;
         pitch = S.startPitch;
-        body.CameraDistance = S.distance * Mathf.Lerp(0.7f, 1f, Mathf.InverseLerp(0.48f, 1f, scale));
+        body.CameraDistance = (figure ? S.figureDistance : S.distance) * Mathf.Lerp(0.7f, 1f, Mathf.InverseLerp(0.48f, 1f, scale));
         body.ShoulderOffset = S.shoulder * Mathf.Lerp(0.6f, 1f, Mathf.InverseLerp(0.48f, 1f, scale));
-        body.VerticalArmLength = S.verticalArm * scale;
+        body.VerticalArmLength = (figure ? S.figureVerticalArm : S.verticalArm) * scale;
         Place();
         cm.PreviousStateIsValid = false;   // 순간 이동 뒤 미끄러져 따라오지 않게
     }
@@ -106,7 +109,7 @@ public class LifeCamera : MonoBehaviour
 
     void Place()
     {
-        pivot.position = player.position + Vector3.up * S.pivotHeight * scale;
+        pivot.position = player.position + Vector3.up * PivotH * scale;
         pivot.rotation = Quaternion.Euler(pitch, yaw, 0);
     }
 }

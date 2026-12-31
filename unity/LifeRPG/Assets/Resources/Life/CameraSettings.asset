@@ -17,6 +17,9 @@ MonoBehaviour:
   shoulder: {x: 0.55, y: 0.15, z: 0}
   verticalArm: 0.35
   fieldOfView: 52
+  figurePivotHeight: 1.4
+  figureDistance: 4.6
+  figureVerticalArm: 0.3
   startPitch: 14
   minPitch: -25
   maxPitch: 55

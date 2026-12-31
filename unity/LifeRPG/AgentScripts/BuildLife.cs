@@ -621,6 +621,24 @@ public static class BuildLife
         pc.legR = Limb("Leg R", new Vector3(0.11f, Hip, 0), new Vector3(0.18f, Hip, 0.22f), navy, shoe);
         pc.armL = Limb("Arm L", new Vector3(-0.3f, Neck - 0.065f, 0), new Vector3(0.13f, ArmLen, 0.14f), skin, null);
         pc.armR = Limb("Arm R", new Vector3(0.3f, Neck - 0.065f, 0), new Vector3(0.13f, ArmLen, 0.14f), skin, null);
+        // 피규어 몸: 고등학생 남자는 BuildHero 의 HeroHigh, 나머지 시기 · 여자는 BuildFigures 의 hero-* 프리팹.
+        // 모두 꺼 둔 채 넣고, 켜고 끄는 건 LifeGame 이 시기와 처음 고른 모습(Look)에 맞춰 한다
+        var heroes = new List<HeroRig>();
+        void AddHero(string path, string name)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (!prefab) { Debug.LogWarning(path + " 이 없다: 먼저 BuildHero.All · BuildFigures.All 을 실행"); return; }
+            var hero = (GameObject)PrefabUtility.InstantiatePrefab(prefab, rootGo.transform);
+            hero.name = name;
+            hero.SetActive(false);
+            heroes.Add(hero.GetComponent<HeroRig>());
+        }
+        AddHero("Assets/Prefabs/Life/HeroHigh.prefab", "hero-high-boy");
+        foreach (var st in new[] { "baby", "kinder", "elementary", "middle", "high", "university" })
+            foreach (var g in new[] { "boy", "girl" })
+                if (!(st == "high" && g == "boy")) AddHero($"Assets/Resources/Life/Figures/hero-{st}-{g}.prefab", $"hero-{st}-{g}");
+        pc.heroes = heroes.ToArray();
+        pc.hero = heroes.FirstOrDefault();
         var ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         Object.DestroyImmediate(ring.GetComponent<Collider>());
         ring.transform.SetParent(rootGo.transform, false);

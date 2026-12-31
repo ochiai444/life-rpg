@@ -15,9 +15,9 @@ public static class CheckLifeReach
         Physics.SyncTransforms();
         var player = Object.FindFirstObjectByType<PlayerController>();
         player.gameObject.SetActive(false);
-        const float step = 0.5f, R = 0.3f;
+        const float step = 0.5f, R = 0.32f, Hgt = 1.81f;   // 가장 큰 캡슐: 반지름은 고등학생 0.32, 키는 대학생 1.7 x 1.06
         const int X0 = -70, X1 = 70, Z0 = -70, Z1 = 70;
-        bool Free(Vector3 p) => !Physics.CheckCapsule(p + Vector3.up * (R + 0.05f), p + Vector3.up * (1.6f - R), R, ~0, QueryTriggerInteraction.Ignore);
+        bool Free(Vector3 p) => !Physics.CheckCapsule(p + Vector3.up * (R + 0.05f), p + Vector3.up * (Hgt - R), R, ~0, QueryTriggerInteraction.Ignore);
         var seen = new HashSet<(int, int)>();
         var q = new Queue<(int, int)>();
         var start = ((int)Mathf.Round(0 / step), (int)Mathf.Round(-10 / step));

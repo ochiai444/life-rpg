@@ -14,6 +14,11 @@ public class PlayerController : MonoBehaviour
     public float hip = 0.72f;     // 다리 길이 = 엉덩이 높이
     public float neck = 1.23f;    // 목 높이
     public float armLength = 0.53f;
+    [Tooltip("본편 고등학생 피규어. 켜져 있으면 블록 몸 대신 이 Animator 로 움직인다 (시즌 모드는 비워 둔다)")]
+    public HeroRig hero;
+    [Tooltip("본편: 시기 x 남/여 피규어 몸 전부 (이름 hero-{시기}-{boy|girl}). LifeGame 이 하나만 켜서 hero 에 넣는다")]
+    public HeroRig[] heroes;
+    bool HeroOn => hero && hero.isActiveAndEnabled && hero.animator;
 
     CharacterController cc;
     Transform upper, head;   // 허리 위(기울이기)와 목(끄덕이기) 관절. 실행 중에 만든다
@@ -27,6 +32,8 @@ public class PlayerController : MonoBehaviour
     public Station Nearby { get; private set; }
     /// <summary>데모 녹화 등에서 입력 대신 쓰는 이동값 (null 이면 키보드)</summary>
     public Vector2? AutoMove { get; set; }
+    /// <summary>데모 녹화 · 캡처에서 Shift 대신 달리기</summary>
+    public bool AutoSprint { get; set; }
     public bool Locked => ActivityGame.I != null && ActivityGame.I.Open;
     /// <summary>본편(Life 씬): 움직여도 되는지 (null 이면 시즌 모드 규칙)</summary>
     public static System.Func<bool> MoveGate;
@@ -63,14 +70,19 @@ public class PlayerController : MonoBehaviour
     /// <summary>미니게임 중 걷기 (0~1)</summary>
     public void Walk(float amount) { pose = null; walkOverride = amount; reachL = reachR = null; }
     public void ClearPose() { pose = null; walkOverride = -1; reachL = reachR = null; }
+    /// <summary>팔 길이 (어깨 → 손): 피규어면 그 몸의 치수</summary>
+    public float ArmLength => HeroOn ? hero.armLength : armLength;
+    /// <summary>손에 물건을 쥐여 줄 뼈와 그 안의 자리</summary>
+    public Transform HandBone(bool left) => HeroOn ? (left ? hero.handL : hero.handR) : (left ? armL : armR);
+    public Vector3 HandLocal => HeroOn ? hero.handOffset : new Vector3(0, -armLength * 0.92f, 0.03f);
     /// <summary>손바닥 위치 (월드)</summary>
-    public Vector3 Hand(bool left) => (left ? armL : armR).TransformPoint(0, -armLength * 0.92f, 0);
+    public Vector3 Hand(bool left) => HeroOn ? (left ? hero.handL : hero.handR).TransformPoint(hero.handOffset) : (left ? armL : armR).TransformPoint(0, -armLength * 0.92f, 0);
     /// <summary>손의 방향 (팔이 뻗은 쪽, 월드)</summary>
     public Vector3 HandDir(bool left) => -(left ? armL : armR).up;
     /// <summary>왼손(armL) 쪽 옆 방향 (월드)</summary>
     public Vector3 SideL => transform.rotation * Vector3.left;
     /// <summary>입 위치 (월드): 목 위 얼굴 앞</summary>
-    public Vector3 Mouth => head ? head.TransformPoint(0, 0.13f, 0.21f) : transform.position + Vector3.up * 1.35f;
+    public Vector3 Mouth => HeroOn ? hero.head.TransformPoint(hero.mouth) : head ? head.TransformPoint(0, 0.13f, 0.21f) : transform.position + Vector3.up * 1.35f;
 
     void OnEnable()
     {
@@ -105,7 +117,7 @@ public class PlayerController : MonoBehaviour
         Vector3 dir = new Vector3(m.x, 0, m.y);
         if (MoveFrame) dir = Quaternion.Euler(0, MoveFrame.eulerAngles.y, 0) * dir;
         if (dir.sqrMagnitude > 1) dir.Normalize();
-        float speed = sprint.IsPressed() ? runSpeed : walkSpeed;
+        float speed = AutoSprint || sprint.IsPressed() ? runSpeed : walkSpeed;
         // 가속·감속을 부드럽게 (멈출 때 미끄러지지 않게 감속이 더 빠름)
         Vector3 target = dir * speed;
         float k = target.sqrMagnitude > velocity.sqrMagnitude ? 12f : 18f;
@@ -118,7 +130,8 @@ public class PlayerController : MonoBehaviour
             var look = Quaternion.LookRotation(new Vector3(velocity.x, 0, velocity.z));
             transform.rotation = Quaternion.Slerp(transform.rotation, look, turnSpeed * Time.deltaTime);
         }
-        if (pose is ActPose p) ApplyPose(p);
+        if (HeroOn) hero.animator.SetFloat(HeroRig.Speed, velocity.magnitude, 0.08f, Time.deltaTime);
+        else if (pose is ActPose p) ApplyPose(p);
         else Animate(walkOverride >= 0 ? walkOverride : velocity.magnitude / runSpeed);
         FindNearby();
     }
@@ -184,6 +197,9 @@ public class PlayerController : MonoBehaviour
         }
         Nearby = best;
     }
+
+    /// <summary>손 흔들기 (피규어만; 블록 몸은 그대로)</summary>
+    public void Wave() { if (HeroOn) hero.animator.SetTrigger(HeroRig.WaveId); }
 
     public void Teleport(Vector3 p)
     {

@@ -12,6 +12,11 @@ public class LifeCameraSettings : ScriptableObject
     [Tooltip("축 위로 팔을 드는 길이 (m)")] public float verticalArm = 0.35f;
     [Tooltip("시야각 (도)")] public float fieldOfView = 52f;
 
+    [Header("피규어 몸 (고등학생 새 주인공: 머리가 커서 축을 조금 낮추고 멀리 선다)")]
+    [Tooltip("발에서 축까지 높이 (m)")] public float figurePivotHeight = 1.4f;
+    [Tooltip("축에서 카메라까지 거리 (m)")] public float figureDistance = 4.6f;
+    [Tooltip("축 위로 팔을 드는 길이 (m)")] public float figureVerticalArm = 0.3f;
+
     [Header("회전")]
     [Tooltip("처음 내려다보는 각도 (도)")] public float startPitch = 14f;
     public float minPitch = -25f, maxPitch = 55f;
