@@ -38,7 +38,12 @@ namespace LifeRpg.Tests
         LifeSession Opened(string id)
         {
             var e = data.StoryEvents.Single(x => x.Id == id);
-            if (e.Routes.Count == 0) return At(e.MinLevel, Array.IndexOf(Rules.Slots, e.Slots[0]));
+            if (e.Routes.Count == 0)
+            {
+                var open = At(e.MinLevel, Array.IndexOf(Rules.Slots, e.Slots[0]));
+                if (e.HeartNpc != null) open.Save.Hearts[e.HeartNpc] = e.HeartMin;
+                return open;
+            }
             // 에필로그: 성적의 길 (앞 이야기를 보고 정해진 밤이 지난 아침)
             var save = SaveData.FreshRun("하늘", "male-a", null, new Random(3));
             foreach (var before in e.After) { save.StorySeen[before] = 1; save.StoryDone.Add(before + "/next"); save.StoryDone.Add(before + "/later"); }
@@ -59,7 +64,7 @@ namespace LifeRpg.Tests
                     if (b.Line != null) Assert.IsNotEmpty(b.Who, b.Line);
                 }
             }
-            Assert.IsNotEmpty(data.StoryEvents.Single(e => e.Id == "university-q1").Missing, "아직 안 만든 기능은 표시가 남는다");
+            foreach (var e in data.StoryEvents) Assert.IsEmpty(e.Missing, e.Id);
         }
 
         [Test] public void 레벨_4_아침이나_오후에_민준에게만_열린다()
@@ -151,12 +156,26 @@ namespace LifeRpg.Tests
             {
                 var s = Opened(id);
                 var e = s.StoryById(id);
-                Assert.AreEqual(e, e.StartRest ? s.StoryAtRest() : s.StoryToStart(e.StartNpc), id);
+                if (e.StartRest) Assert.AreEqual(e, s.StoryAtRest(), id);
+                else CollectionAssert.Contains(s.StoriesToStart(e.StartNpc), e, id);
                 double coins = s.Save.Coins, fatigue = s.C.Fatigue;
                 var before = (s.C.Xp, Turn: s.C.Turn);
                 s.StartStory(e);
+                int hearts = e.HeartsNpc == null ? 0 : s.Hearts(e.HeartsNpc);
                 foreach (var step in e.Steps)
                 {
+                    if (step.Waits)
+                    {
+                        // 때가 될 때까지 미뤄 두고, 때가 되면 저절로 이어진다
+                        Assert.IsNull(s.ActiveStory, id);
+                        Assert.IsFalse(s.ResumeStory(), id);
+                        if (step.WaitSeen != null) { s.Save.StorySeen[step.WaitSeen] = s.Day; s.Save.StoryDone.Add(step.WaitSeen + "/next"); Assert.IsFalse(s.ResumeStory(), id); }
+                        s = At(e.MinLevel, s.C.Turn + 3, SaveData.FromJson(s.Save.ToJson()));
+                        e = s.StoryById(id);
+                        before = (s.C.Xp, s.C.Turn);
+                        coins = s.Save.Coins; fatigue = s.C.Fatigue;
+                        Assert.IsTrue(s.ResumeStory(), id);
+                    }
                     Assert.AreEqual(step.Id, s.ActiveStep.Id);
                     foreach (var b in step.Beats.Where(b => b.ByEnding != null)) Assert.AreEqual(Rules.Endings.Count(), b.ByEnding.Count, "엔딩마다 한 줄");
                     foreach (var talk in Flat(step.Beats).Where(b => b.Talk != null))
@@ -169,6 +188,8 @@ namespace LifeRpg.Tests
                 if (e.Overnight) before.Turn = (before.Turn / 3 + 1) * 3;
                 Assert.AreEqual((before, fatigue), ((s.C.Xp, s.C.Turn), s.C.Fatigue), id);
                 CollectionAssert.IsSubsetOf(e.Sets, s.Save.StorySets, id);
+                if (e.HeartsNpc != null) Assert.AreEqual(hearts + e.HeartsAdd, s.Hearts(e.HeartsNpc), id);
+                if (e.Quest) Assert.AreEqual(40, e.Coins, id);
                 if (e.NextDay == null) continue;
                 var next = At(e.MinLevel, e.Overnight ? s.C.Turn : (s.C.Turn / 3 + 1) * 3, SaveData.FromJson(s.Save.ToJson()));
                 Assert.AreEqual(e, next.StoryNextDay(), id);
@@ -180,10 +201,41 @@ namespace LifeRpg.Tests
 
         [Test] public void 아기는_저녁에_엄마에게_열리고_기억은_끊기지_않고_이어진다()
         {
-            Assert.IsNull(At(2, 0).StoryToStart(), "아침에는 안 열린다");
+            Assert.IsTrue(At(2, 0).StoriesToStart("mom").All(e => e.Quest), "아침에는 의뢰만");
             Assert.AreEqual("baby-main", At(2, 2).StoryToStart("mom").Id);
             var steps = data.StoryEvents.Single(e => e.Id == "baby-main").Steps;
             for (int i = 1; i < steps.Count; i++) Assert.IsTrue(steps[i].ChainsAfter(steps[i - 1]), steps[i].Id);
+        }
+
+        [Test] public void 의뢰를_하는_중에도_메인이_열리고_끝나면_하던_의뢰를_이어서_한다()
+        {
+            var s = At(2, 0);
+            CollectionAssert.AreEqual(new[] { "baby-q1", "baby-q2" }, s.StoriesToStart("mom").Select(e => e.Id));
+            s.StartStory(s.StoryById("baby-q1"));
+            s.AdvanceStory();
+            s = At(2, 2, SaveData.FromJson(s.Save.ToJson()));   // 저녁
+            Assert.AreEqual("baby-main", s.StoryToStart().Id, "메인이 먼저");
+            s.StartStory(s.StoryToStart());
+            Assert.IsEmpty(s.StoriesToStart("mom"), "메인을 하는 중에는 의뢰가 안 열린다");
+            s = new LifeSession(SaveData.FromJson(s.Save.ToJson()));
+            Assert.IsFalse(s.ResumeStory());
+            while (s.ActiveStory.Id == "baby-main") s.AdvanceStory();
+            Assert.IsTrue(s.StorySeen("baby-main"));
+            Assert.AreEqual(("baby-q1", 1), (s.ActiveStory.Id, s.Save.StoryStep), "그만둔 단계부터");
+            // 의뢰끼리도 바꿔 가며 한다
+            s = At(2, 3, s.Save);
+            Assert.AreEqual("baby-main", s.StoryNextDay().Id, "의뢰를 하는 중에도 다음 날 장면이 나온다");
+            s.StartStory(s.StoryById("baby-q2"));
+            Assert.AreEqual(1, s.Save.StoryParked["baby-q1"]);
+            while (s.ActiveStory?.Id == "baby-q2") s.AdvanceStory();
+            Assert.AreEqual("baby-q1", s.ActiveStory.Id);
+            Assert.AreEqual(2, s.Hearts("mom"));
+            // 시기가 끝나면 하던 의뢰도 놓친 것이 된다
+            s = At(3, 9, s.Save);
+            s.SettleStories();
+            Assert.IsNull(s.ActiveStory);
+            Assert.IsTrue(s.StoryDone("baby-q1", "missed"));
+            Assert.IsFalse(s.StoryDone("baby-q2", "missed"));
         }
 
         [Test] public void 소리_빈칸은_아기_이야기부터_생기고_찾은_것만_채워진다()

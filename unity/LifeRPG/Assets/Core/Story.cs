@@ -39,6 +39,10 @@ namespace LifeRpg.Core
         public int Count = 1;
         public StoryAt At;
         public List<StoryBeat> Beats = new();
+        /// <summary>기다렸다가 열리는 단계: 이 이벤트를 끝낸 뒤 (WaitSeen) · 하루가 지난 뒤 (WaitDay)</summary>
+        public string WaitSeen;
+        public bool WaitDay;
+        public bool Waits => WaitSeen != null || WaitDay;
         public bool Rewind => Mode == "rewind";
         /// <summary>아기의 기억: 까만 화면에 소리와 뭉개진 불빛만</summary>
         public bool Memory => Mode == "memory";
@@ -52,12 +56,16 @@ namespace LifeRpg.Core
     public sealed class StoryEvent
     {
         /// <summary>게임에서 열리는 이벤트</summary>
-        public static readonly string[] Ready = { "baby-main", "kinder-main", "elementary-main", "middle-main", "high-main", "university-main", "epilogue" };
-        static readonly string[] DoTypes = { "talk", "minigame", "pickup", "goto", "watch", "touchBand", "tomorrow", "beat", "followColor", "listen", "run", "openDoor", "fasten" };
+        public static readonly string[] Ready = { "baby-main", "kinder-main", "elementary-main", "middle-main", "high-main", "university-main", "epilogue",
+            "baby-q1", "baby-q2" };
+        static readonly string[] DoTypes = { "talk", "minigame", "pickup", "goto", "watch", "touchBand", "tomorrow", "beat", "followColor", "listen", "run", "openDoor", "fasten", "waitSound", "give", "action" };
 
+        /// <summary>의뢰: 메인을 막지 않는다. 하던 중에 메인이나 다른 의뢰를 시작하면 잠깐 미뤄 두었다가 이어서 한다</summary>
+        public bool Quest => Id.Contains("-q");
         public string Id, Title, StartNpc, HeartNpc;
         public StageKey Stage;
-        public int MinLevel, HeartMin, Coins;
+        public int MinLevel, HeartMin, Coins, HeartsAdd;
+        public string HeartsNpc;
         public string[] Slots = Array.Empty<string>(), After = Array.Empty<string>();
         /// <summary>사람이 아니라 쉬는 자리(기숙사)에서 시작한다</summary>
         public bool StartRest;
@@ -115,7 +123,12 @@ namespace LifeRpg.Core
                 var step = e.ReadStep(s);
                 if (Array.IndexOf(DoTypes, step.Do) < 0) e.Missing.Add("do." + step.Do);
                 if (step.Mode != null && !step.Rewind && !step.Memory) e.Missing.Add("mode." + step.Mode);
-                if (J.Get(s, "wait") != null) e.Missing.Add("step.wait");
+                if (J.Get(s, "wait") is Dictionary<string, object> w)
+                {
+                    step.WaitSeen = J.Str(w, "seen");
+                    step.WaitDay = w.TryGetValue("nextDay", out var nd0) && nd0 is true;
+                    if (!step.Waits || w.Keys.Any(k => k is not ("seen" or "nextDay"))) e.Missing.Add("step.wait");
+                }
                 e.Steps.Add(step);
             }
             var after = J.Get(o, "after");
@@ -123,7 +136,7 @@ namespace LifeRpg.Core
             e.Sets = J.Strings(J.Get(after, "sets"));
             e.Diary = J.Str(after, "diary");
             e.Overnight = e.Stage == StageKey.University && J.Str(after, "world", "").Contains("다음 날 아침");
-            if (J.Get(after, "hearts") != null) e.Missing.Add("after.hearts");
+            if (J.Get(after, "hearts") is Dictionary<string, object> ah) { e.HeartsNpc = J.Str(ah, "npc"); e.HeartsAdd = J.Int(ah, "add"); }
             if (J.Str(after, "later") is { } later)
             {
                 // "이틀 밤 뒤 일기: …" 또는 "… 레벨 26이 되는 날 일기: …"

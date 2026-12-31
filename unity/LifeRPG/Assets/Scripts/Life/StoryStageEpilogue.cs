@@ -497,6 +497,7 @@ public partial class StoryStage
                 foreach (var id in new[] { "seoyeon", "cafe", "minjun" }) WaveBy(Who(id));
                 yield return new WaitForSeconds(0.8f);
                 break;
+            default: yield return PlayBabyQuests(fx); break;
         }
     }
 

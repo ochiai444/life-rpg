@@ -83,6 +83,8 @@ namespace LifeRpg.Core
         public Dictionary<string, int> StorySeen = new();
         public string StoryActive;
         public int StoryStep;
+        /// <summary>미뤄 둔 의뢰(id → 다시 할 단계)와 기다리는 단계에 닿은 날(id → 날). 예전 저장에는 없으니 빈 값</summary>
+        public Dictionary<string, int> StoryParked = new(), StoryWait = new();
         public List<string> StorySets = new(), StoryDone = new();
         /// <summary>대학생이 된 날. 예전 저장에는 없으니 0 (버전은 그대로 2)</summary>
         public int UniversityDay;
@@ -167,6 +169,8 @@ namespace LifeRpg.Core
                 ["storySeen"] = StorySeen.ToDictionary(kv => kv.Key, kv => (object)kv.Value),
                 ["storyActive"] = StoryActive,
                 ["storyStep"] = StoryStep,
+                ["storyParked"] = StoryParked.ToDictionary(kv => kv.Key, kv => (object)kv.Value),
+                ["storyWait"] = StoryWait.ToDictionary(kv => kv.Key, kv => (object)kv.Value),
                 ["storySets"] = StorySets.Cast<object>().ToList(),
                 ["storyDone"] = StoryDone.Cast<object>().ToList(),
                 ["universityDay"] = UniversityDay,
@@ -300,6 +304,8 @@ namespace LifeRpg.Core
             s.StorySeen = IntMap(J.Get(r, "storySeen"));
             s.StoryActive = J.Str(r, "storyActive");
             s.StoryStep = Math.Max(0, J.Int(r, "storyStep"));
+            s.StoryParked = IntMap(J.Get(r, "storyParked"));
+            s.StoryWait = IntMap(J.Get(r, "storyWait"));
             s.StorySets = J.Strings(J.Get(r, "storySets"));
             s.StoryDone = J.Strings(J.Get(r, "storyDone"));
             s.UniversityDay = Math.Max(0, J.Int(r, "universityDay", 0));

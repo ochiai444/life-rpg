@@ -408,7 +408,7 @@ public partial class LifeGame
             string hearts = new string('♥', h) + new string('♡', Math.Max(0, Extras.HeartMax - h));
             Row($"<size=34><color=#FF6B9A>{hearts}</color></size>   하트 {h}/{Extras.HeartMax}", 70);
             Row(friendLine == "" ? "무슨 이야기를 할까?" : $"“{friendLine}”", 40 + 34 * Lines(friendLine == "" ? "x" : friendLine, 44));
-            if (Session.StoryToStart(info.Key) is { } story)
+            foreach (var story in Session.StoriesToStart(info.Key))
                 Row($"« 「{story.Title}」   (이야기 · 시간이 흐르지 않아요)", 76, Palette.Sodium * new Color(1, 1, 1, 0.35f), ("시작하기", () =>
                 {
                     afterModal = null;

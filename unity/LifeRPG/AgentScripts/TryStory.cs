@@ -35,6 +35,9 @@ public static class TryStory
             foreach (var before in e.After) { save.StorySeen[before] = 1; save.StoryDone.Add(before + "/next"); save.StoryDone.Add(before + "/later"); }
             if (i >= 0) save.StoryDone.Add(id + "/route-" + e.Routes[0].Route);
         }
+        if (e.HeartNpc != null) save.Hearts[e.HeartNpc] = e.HeartMin;
+        // 의뢰를 처음부터 볼 때는 같은 시기의 다른 이야기가 먼저 열리지 않게 한다
+        if (e.Quest) foreach (var o in GameData.Current.StoryEvents.Where(o => o.Stage == e.Stage && o != e && o.Steps.All(s => s.WaitSeen == null) && e.Steps.All(s => s.WaitSeen != o.Id))) save.StoryDone.Add(o.Id + "/missed");
         if (step == "next" || step == "end")
         {
             save.StorySeen[id] = 1;

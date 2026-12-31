@@ -26,11 +26,15 @@ namespace LifeRpg.Core
         /// <summary>쉬려고 할 때 열리는 이벤트 (에필로그)</summary>
         public StoryEvent StoryAtRest() => OpenStories().FirstOrDefault(e => e.StartRest);
 
+        /// <summary>그 사람에게 말을 걸어 시작할 수 있는 것 전부 (메인이 먼저)</summary>
+        public List<StoryEvent> StoriesToStart(string npcKey) => OpenStories().Where(e => e.StartNpc == npcKey).ToList();
+
+        /// <summary>메인을 하는 중에는 아무것도 새로 열리지 않는다. 의뢰를 하는 중에는 열린다 (하던 의뢰는 미뤄 둔다)</summary>
         IEnumerable<StoryEvent> OpenStories()
         {
-            if (ActiveStory != null) return Enumerable.Empty<StoryEvent>();
-            return ReadyStories.Where(e =>
-                e.Stage == Stage.Key && !StorySeen(e.Id) && !StoryDone(e.Id, "missed")
+            if (ActiveStory is { Quest: false }) return Enumerable.Empty<StoryEvent>();
+            return ReadyStories.OrderBy(e => e.Quest).Where(e =>
+                e.Id != Save.StoryActive && !Save.StoryParked.ContainsKey(e.Id) && e.Stage == Stage.Key && !StorySeen(e.Id) && !StoryDone(e.Id, "missed")
                 && Rules.Level(C) >= e.MinLevel && Array.IndexOf(e.Slots, Slot) >= 0
                 && (e.HeartNpc == null || Hearts(e.HeartNpc) >= e.HeartMin)
                 && e.After.All(StorySeen)
@@ -47,20 +51,62 @@ namespace LifeRpg.Core
         {
             if (!OpenStories().Contains(e)) throw new InvalidOperationException("지금은 열 수 없는 이야기예요.");
             if (RouteOf(e) is { } route) MarkStory(e, "route-" + route);
+            if (ActiveStory is { } doing) Save.StoryParked[doing.Id] = Save.StoryStep;
             Save.StoryActive = e.Id;
             Save.StoryStep = 0;
         }
+
+        /// <summary>기다리는 단계인데 아직 때가 안 됐는지</summary>
+        bool StoryWaiting(StoryEvent e, StoryStep step)
+        {
+            if (!step.Waits) return false;
+            int since = Save.StoryWait.TryGetValue(e.Id, out var d) ? d : Day;
+            if (step.WaitSeen != null && !Save.StorySeen.TryGetValue(step.WaitSeen, out since)) return true;
+            return step.WaitDay && Day <= since;
+        }
+
+        /// <summary>하던 이야기가 없으면 미뤄 둔 의뢰를 이어서 한다. 새로 이어졌으면 true</summary>
+        public bool ResumeStory()
+        {
+            if (ActiveStory != null) return false;
+            foreach (var kv in Save.StoryParked)
+            {
+                if (StoryById(kv.Key) is not { } e || kv.Value >= e.Steps.Count || StoryWaiting(e, e.Steps[kv.Value])) continue;
+                Save.StoryActive = e.Id;
+                Save.StoryStep = kv.Value;
+                Save.StoryParked.Remove(e.Id);
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>방금 끝낸 이야기가 준 하트로 열린 숨은 이야기</summary>
+        public List<ResidentStory> StoryHeartStories { get; private set; } = new();
 
         /// <summary>지금 단계를 마친다. 마지막 단계였으면 보상 · 일기를 남기고 그 이벤트를 돌려준다</summary>
         public StoryEvent AdvanceStory()
         {
             var e = ActiveStory ?? throw new InvalidOperationException("진행 중인 이야기가 없어요.");
-            if (++Save.StoryStep < e.Steps.Count) return null;
+            if (++Save.StoryStep < e.Steps.Count)
+            {
+                var next = e.Steps[Save.StoryStep];
+                if (!next.Waits) return null;
+                Save.StoryWait[e.Id] = Day;
+                if (!StoryWaiting(e, next)) return null;
+                // 의뢰가 때를 기다린다: 미뤄 두고 다른 것을 할 수 있게
+                Save.StoryParked[e.Id] = Save.StoryStep;
+                Save.StoryActive = null;
+                Save.StoryStep = 0;
+                ResumeStory();
+                return null;
+            }
+            Save.StoryWait.Remove(e.Id);
             Save.StoryActive = null;
             Save.StoryStep = 0;
             Save.StorySeen[e.Id] = Day;
             Save.Coins += e.Coins;
             AddSets(e.Sets);
+            StoryHeartStories = e.HeartsAdd > 0 ? AddNpcHearts(Npc(e.HeartsNpc), e.HeartsAdd).stories : new List<ResidentStory>();
             if (!string.IsNullOrEmpty(e.Diary)) AddDiary("« " + e.Diary);
             if (e.Overnight)
             {
@@ -68,6 +114,7 @@ namespace LifeRpg.Core
                 c.Turn += Rules.Slots.Length - c.Turn % Rules.Slots.Length;
                 Save.Character = c;
             }
+            ResumeStory();
             AfterChange();
             return e;
         }
@@ -91,7 +138,7 @@ namespace LifeRpg.Core
         }
 
         /// <summary>다음 날 이어지는 짧은 장면이 남은 이벤트 (아침이나 오후, 같은 시기에만)</summary>
-        public StoryEvent StoryNextDay() => Slot == "저녁" ? null : ReadyStories.FirstOrDefault(e =>
+        public StoryEvent StoryNextDay() => Slot == "저녁" || ActiveStory is { Quest: false } ? null : ReadyStories.FirstOrDefault(e =>
             e.NextDay != null && e.Stage == Stage.Key && Save.StorySeen.TryGetValue(e.Id, out var day) && Day > day && !StoryDone(e.Id, "next"));
 
         public void FinishNextDay(StoryEvent e)
@@ -115,7 +162,7 @@ namespace LifeRpg.Core
             C.Ending != null && b.ByEnding.TryGetValue(C.Ending, out var beats) ? beats : b.ByEnding.TryGetValue("ordinary", out beats) ? beats : new List<StoryBeat>();
 
         /// <summary>소리를 못 찾은 채 대학생이 됐을 때, 이 주민이 들려줄 짧은 이야기 (없으면 null)</summary>
-        public StoryEvent StoryCatchUp(string npcKey) => Stage.Key != StageKey.University || ActiveStory != null ? null : ReadyStories.FirstOrDefault(e =>
+        public StoryEvent StoryCatchUp(string npcKey) => Stage.Key != StageKey.University || ActiveStory is { Quest: false } ? null : ReadyStories.FirstOrDefault(e =>
             e.CatchBeats != null && e.CatchNpc == npcKey && e.CatchSets.Any(x => !Save.StorySets.Contains(x)));
 
         public void FinishCatchUp(StoryEvent e) => AddSets(e.CatchSets);
@@ -132,6 +179,8 @@ namespace LifeRpg.Core
             foreach (var e in ReadyStories.Where(e => e.Stage < Stage.Key))
             {
                 if (Save.StoryActive == e.Id) { Save.StoryActive = null; Save.StoryStep = 0; }
+                Save.StoryParked.Remove(e.Id);
+                Save.StoryWait.Remove(e.Id);
                 if (StorySeen(e.Id)) { if (e.NextDay != null) FinishNextDay(e); continue; }
                 if (StoryDone(e.Id, "missed")) continue;
                 MarkStory(e, "missed");

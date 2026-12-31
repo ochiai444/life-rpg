@@ -36,7 +36,7 @@ public partial class LifeGame
         Story.Build(canvas, StorySet);
         goalPanel = UiKit.Panel(hudRoot, "Story Goal", new Vector2(0, 1), new Vector2(24, -340), new Vector2(560, 104));
         UiKit.Label(goalPanel, "T", "« 이야기", 24, Palette.Sodium, TextAnchor.UpperLeft, new Vector2(0, 1), new Vector2(28, -14), new Vector2(500, 32), true);
-        goalText = UiKit.Label(goalPanel, "Goal", "", 26, UiKit.Ink, TextAnchor.UpperLeft, new Vector2(0, 1), new Vector2(28, -52), new Vector2(510, 40));
+        goalText = UiKit.Label(goalPanel, "Goal", "", 26, UiKit.Ink, TextAnchor.UpperLeft, new Vector2(0, 1), new Vector2(28, -52), new Vector2(510, 80));
         goalPanel.gameObject.SetActive(false);
     }
 
@@ -45,7 +45,8 @@ public partial class LifeGame
     void RefreshStory(bool moveFriend = true)
     {
         var s = Session;
-        if (moveFriend) PlaceStory(s.ActiveStory, s.ActiveStep);   // 유치원 말고 다른 시기의 자리 · 꾸밈 (LifeGameStoryPlaces.cs)
+        if (moveFriend) PlaceStory(s.ActiveStory is { Quest: true } ? null : s.ActiveStory, s.ActiveStory is { Quest: true } ? null : s.ActiveStep);
+        PlaceQuests();   // 유치원 말고 다른 시기의 자리 · 꾸밈 (LifeGameStoryPlaces.cs)
         var e = s.StoryById(CastleStory);
         bool here = e != null && s.Stage.Key == e.Stage;
         bool active = here && s.ActiveStory == e, seen = here && s.StorySeen(CastleStory);
@@ -83,7 +84,7 @@ public partial class LifeGame
     }
 
     /// <summary>지금 할 일: 진행 중인 단계, 아니면 다음 날 장면</summary>
-    StoryStep StoryNow => Session?.ActiveStep ?? Session?.StoryNextDay()?.NextDay;
+    StoryStep StoryNow => Session?.StoryNextDay()?.NextDay ?? Session?.ActiveStep;   // 메인을 하는 중에는 다음 날 장면이 나오지 않는다
 
     void BuildMarks()
     {
@@ -138,11 +139,14 @@ public partial class LifeGame
 
     string StoryPrompt() => StoryNow is { } step && NearMark() >= 0 ? step.Goal : null;
 
+    string StartGoal(StoryEvent e) => e.StartRest ? "기숙사에서 쉬기" : $"{Session.StoryName(e.StartNpc)}에게 말 걸어 보기";
+
     void UpdateStory()
     {
         bool show = false;
         if (Session != null && State == Mode.Play)
         {
+            if (Session.ResumeStory()) { Persist(); RefreshStory(); }   // 하루가 지나 기다리던 의뢰를 이어서 할 때가 됐다
             foreach (var m in marks) if (m) m.Rotate(0, 90 * Time.deltaTime, 0, Space.World);
             var step = StoryNow;
             if (step != null && marks.Count == 0) BuildMarks();   // 저녁이 지나 아침이 되면 다음 날 장면이 생긴다
@@ -153,11 +157,13 @@ public partial class LifeGame
                 float d = marks.Where(m => m).Min(m => Flat(m.position - player.transform.position));
                 goal = $"{step.Goal}   <color=#FFD23F>{Mathf.RoundToInt(d)} m</color>";
                 if (d > StoryAuto + 1.5f) autoArmed = true;
+                // 의뢰를 하는 중에도 메인은 열린다
+                if (Session.ActiveStory is { Quest: true } && Session.StoryToStart() is { Quest: false } main) goal += $"\n<size=22><color=#FF8A3A>«</color> {StartGoal(main)}</size>";
                 if (step.Do == "goto" && !InHome && autoArmed && d < StoryAuto) StartCoroutine(RunStory());
             }
-            else if (Session.StoryToStart() is { } e) goal = e.StartRest ? "기숙사에서 쉬기" : $"{Session.StoryName(e.StartNpc)}에게 말 걸어 보기";
+            else if (Session.StoryToStart() is { } e) goal = StartGoal(e);
             show = goal != null;
-            if (show && goalText.text != goal) goalText.text = goal;
+            if (show && goalText.text != goal) { goalText.text = goal; goalPanel.sizeDelta = new Vector2(560, goal.Contains('\n') ? 140 : 104); }
         }
         if (goalPanel.gameObject.activeSelf != show) goalPanel.gameObject.SetActive(show);
     }
@@ -203,7 +209,9 @@ public partial class LifeGame
     IEnumerator RunStory()
     {
         if (State != Mode.Play) yield break;
-        var next = Session.ActiveStory == null ? Session.StoryNextDay() : null;
+        var next = Session.StoryNextDay();
+        var story = Session.ActiveStory;
+        List<StoryCard> hidden = null;
         var step = StoryNow;
         if (step == null) yield break;
         npcFigures.TryGetValue("stage", out var friend);
@@ -218,15 +226,21 @@ public partial class LifeGame
             StorySet.Fill(!InHome && (storyLight ?? Session.C.Turn % Rules.Slots.Length) == 2 ? 1 : 0);
             if (Session.Stage.Key == StageKey.Kinder && step.Rewind != StorySet.InRewind) StorySet.Rewind(step.Rewind);
             if (step.Do == "touchBand") yield return Story.Press(step.Goal, step.Prop);
+            if (step.Do == "give") yield return Story.Press(step.Goal, step.Prop, "건네기");
             if (!Story.Aborted) yield return Story.Play(step.Beats, Session, step.Do == "minigame" ? done => StoryMinigame(step, done) : null);
             if (Story.Aborted) break;
             first = false;
             if (next != null) { Session.FinishNextDay(next); Persist(); break; }
             finished = Session.AdvanceStory();
+            if (finished != null && Session.StoryHeartStories.Count > 0)
+            {
+                var who = Session.Npc(finished.HeartsNpc);
+                hidden = Session.StoryHeartStories.Select(st => new StoryCard { Emblem = who.Face, Title = $"{who.Name}: {st.Title}", Text = $"{st.Text}\n\n🪙 +{st.Coins} 코인 · 📖 이야기 수집", Tone = "mint", Confetti = true }).ToList();
+            }
             Persist();
             var prev = step;
             step = Session.ActiveStep;
-            if (finished != null || step == null || !step.ChainsAfter(prev)) break;
+            if (finished != null || step == null || Session.ActiveStory != story || !step.ChainsAfter(prev)) break;
         }
         // 사람과 꾸밈의 자리가 바뀌는 순간은 잠깐 어둠으로 가린다
         if (!Story.Aborted && next == null && !InHome && Session.Stage.Key != StageKey.Kinder) { Story.Dark(1, 0.35f); yield return new WaitForSeconds(0.4f); }
@@ -237,7 +251,9 @@ public partial class LifeGame
         // 장면에서 뛰어간 자리에 남았으면 말 걸기 자리도 거기로
         if (stay && !InHome && friend && LifeSpot.All.FirstOrDefault(x => x.key == "friend" && x.npc == "stage") is { } talkSpot) talkSpot.transform.position = friend.position;
         if (finished != null) Toast("📖", $"「{finished.Title}」", finished.Coins > 0 ? $"일기에 남겼어요 · 🪙 +{finished.Coins}" : "일기에 남겼어요", "pink");
+        if (finished != null && finished.HeartsAdd > 0) Toast("❤", Session.Npc(finished.HeartsNpc).Name, $"하트 +{finished.HeartsAdd}", "pink");
         RefreshHud();
+        if (hidden != null) ShowCards(hidden, null);
         if (finished != null && finished.Overnight) Night();   // 긴 저녁이 끝나고 다음 날 아침
     }
 

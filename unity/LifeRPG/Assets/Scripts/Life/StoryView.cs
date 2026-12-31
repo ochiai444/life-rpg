@@ -238,14 +238,14 @@ public partial class StoryView : MonoBehaviour
     }
 
     /// <summary>밴드에 대기처럼, 누를 때까지 기다린다</summary>
-    public IEnumerator Press(string goal, string prop)
+    public IEnumerator Press(string goal, string prop, string act = "밴드에 대기")
     {
         Clear();
         text.fontStyle = FontStyle.Bold;
         text.color = UiKit.Ink;
         text.text = goal;
         if (prop != null) ShowCard(prop);
-        hint.text = "E · Space · 클릭: 밴드에 대기      Esc: 그만두기";
+        hint.text = $"E · Space · 클릭: {act}      Esc: 그만두기";
         advance = false;
         Waiting = "press";
         while (!advance && !Aborted) yield return null;
@@ -263,6 +263,7 @@ public partial class StoryView : MonoBehaviour
         ["whistle"] = "낡은 호루라기", ["rice"] = "식은 떡볶이", ["plain"] = "무늬 없는 밴드",
         ["needle"] = "뜨개바늘", ["letter"] = "밴드 안쪽의 글자", ["bread"] = "마지막 단팥빵", ["candy"] = "할머니의 사탕",
         ["cake"] = "옆으로 누운 케이크", ["forward-band"] = "직접 뜬 작은 밴드", ["towel"] = "마른 수건", ["dino-box"] = "공룡 스티커 상자", ["new-day"] = "새 내일 칸",
+        ["sock"] = "양말 한 짝", ["pencil"] = "연필",
     };
 
     void ShowCard(string prop)
@@ -349,6 +350,9 @@ public partial class StoryView : MonoBehaviour
             case "candy":
                 Art(0xFFD23F, 0, 0, 110, 84); Art(0xFFF1B0, -18, 18, 40, 16, 20); Art(0xFF8FB0, -84, 0, 56, 56, 45); Art(0xFF8FB0, 84, 0, 56, 56, 45);
                 Art(0xFFD23F, -66, 0, 30, 30, 45); Art(0xFFD23F, 66, 0, 30, 30, 45);
+                break;
+            case "sock":
+                Art(0xFFD23F, -24, 24, 84, 150); Art(0xFFD23F, 26, -62, 170, 74); Art(0xF4F1E8, -24, 88, 92, 26); Art(0xE0B030, 96, -62, 30, 74);
                 break;
             case "cake":
                 Art(0xF4F1E8, 0, -96, 270, 14); Art(0xF4F1E8, -128, 0, 14, 200); Art(0xF4F1E8, 128, 0, 14, 200);
