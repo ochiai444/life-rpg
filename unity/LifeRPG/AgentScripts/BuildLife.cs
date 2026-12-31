@@ -23,6 +23,10 @@ public static class BuildLife
     /// <summary>웹 좌표 → Unity 좌표 (z 뒤집기)</summary>
     static Vector3 P(float x, float z, float y = 0) => new(x, y, -z);
 
+    /// <summary>바닥 텍스처 없이 (2단계 배치만 비교할 때)</summary>
+    public static string Layout() { floorTex = false; try { return All(); } finally { floorTex = true; } }
+    static bool floorTex = true;
+
     public static string All()
     {
         mats.Clear();
@@ -312,19 +316,19 @@ public static class BuildLife
     static Text Town()
     {
         var r = new System.Random(7);
+        poleTops.Clear();
+        MakeTextures();
         double[] wb = Extras.WorldBounds; // 웹 좌표 [x0, z0, x1, z1]
         float wx0 = (float)wb[0], wz0 = (float)wb[1], wx1 = (float)wb[2], wz1 = (float)wb[3];
         // 바닥 · 포장 · 길
         Cube(0x3F7A36, 0, -0.5f, 0, wx1 - wx0 + 30, 1, wz1 - wz0 + 30, true);
         Cube(0x5D636E, 0, 0.015f, 5.5f, 26, 0.03f, 33);
-        Cube(0x7A4A44, 34.5f, 0.012f, -16, 43, 0.024f, 22);
         Cube(0x4B4560, 40, 0.013f, 17, 16, 0.026f, 12);
         Cube(0x474A52, 0, 0.012f, -20, 44, 0.024f, 14);
         foreach (float x in new[] { -12.4f, 12.4f }) for (float z = -9; z <= 20; z += 4.5f) Bollard(x, z);
         Path(0, -11, 0, -24, 4);
         Path(-13, 2, -30, 2);
         Path(-30, 2, -36, -3);
-        Path(13, -4, 50, -4);
         Path(8, 18, 30, 20);
         Path(-8, 18, -34, 30);
         // 북쪽 배경 건물 (웹 -z = Unity 화면 위쪽)
@@ -374,10 +378,7 @@ public static class BuildLife
         Spot("friend", "친구", 7.6f, 10.4f, 2.6f, "all", "stage");
 
         // 햇살 공원 (서쪽): 농구 코트(체력) · 놀이터 · 연못
-        Cube(0x24459A, -36, 0.03f, -8, 15, 0.04f, 10.5f);
-        foreach (int sx in new[] { -1, 1 }) Cube(0xE8662A, -36 + sx * 5.2f, 0.045f, -8, 3.4f, 0.02f, 3.6f);
-        foreach (var (x, z, w, d) in new[] { (-36f, -13.1f, 15f, 0.12f), (-36f, -2.9f, 15f, 0.12f), (-43.4f, -8f, 0.12f, 10.3f), (-28.6f, -8f, 0.12f, 10.3f), (-36f, -8f, 0.12f, 10.3f) })
-            Cube(0xF1EFE8, x, 0.06f, z, w, 0.02f, d);
+        Court(-36, -8);   // 바닥 · 철망 · 벤치 · 조명탑 · 전봇대
         foreach (int sx in new[] { -1, 1 })
         {
             float hx = -36 + sx * 7.1f;
@@ -386,8 +387,6 @@ public static class BuildLife
             Cube(0xE8662A, hx - sx * 0.02f, 3.0f, -8, 0.12f, 0.5f, 0.7f);
             Cyl(0xFF6B1A, hx - sx * 0.35f, 2.75f, -8, 0.28f, 0.04f, false, 1.5f);
         }
-        for (float x = -43.5f; x <= -28.5f; x += 3) Cube(0x2A2F37, x, 1.2f, -13.8f, 0.12f, 2.4f, 0.12f);
-        Cube(0x8A93A0, -36, 1.2f, -13.8f, 15, 2.3f, 0.03f);
         Ball(0xE8662A, -37.5f, 0.32f, -7, 0.32f);
         Spot("strength", "운동", -36, -8, 5, "notUni");
         Cube(0xFF6B6B, -24, 1.0f, -22, 1.6f, 2.0f, 1.6f, true);
@@ -403,11 +402,12 @@ public static class BuildLife
         LampPost(-24, -2);
 
         // 상점가 (동쪽): 빵집 · 카페 · 매점 · 알바
-        Building(30, -27, 9, 8, 7, 0x8A5A44, r);
+        ShopStreet();     // 보도 · 차도 · 골목 · 전봇대
+        Shop(30, -27, 9, 8, 7, 0x8A5A44, 0xFF5D5D, 0xFFF1DC, r, true, 0xFF4FA3, 1);
         Sign("김 사장님 빵집", 30, 3.4f, -22.6f, 4.6f, 0.9f);
-        Building(45, -27, 8, 9, 7, 0x3A6A5A, r);
+        Shop(45, -27, 8, 9, 7, 0x3A6A5A, 0x1FD18B, 0xF2F2EA, r, false, 0x29E3FF, -1);
         Sign("미나 카페", 45, 3.4f, -22.6f, 4.0f, 0.9f);
-        Building(54, -27, 7, 11, 7, 0x4B4E5E, r);
+        Shop(54, -27, 7, 11, 7, 0x4B4E5E, 0x3D7BFF, 0xE8E6E0, r, true, 0xB45CFF);
         Kiosk(19, -17, "햇님 매점");
         Spot("shop", "매점", 19, -14.4f, 2.4f);
         foreach (var (x, col) in new[] { (41f, 0x2FC79A), (49f, 0xFF6B9A) })
@@ -419,8 +419,9 @@ public static class BuildLife
         Cube(0x8B5E3C, 45, 0.55f, -20.8f, 5, 1.1f, 1.0f, true);
         Cyl(0xFFFFFF, 44, 1.25f, -20.8f, 0.14f, 0.3f);
         Spot("job", "카페 알바", 45, -18.6f, 2.4f, "work");
-        LampPost(38, -8);
-        LampPost(24, -8, false);
+        LampPost(38, -12.6f);
+        LampPost(24, -12.6f, false);
+        Wires();
         foreach (var (x, z) in new[] { (52f, 4f), (22f, 6f), (36f, 6f) }) Tree(x, z);
 
         // 문화 거리 (남동쪽): 예술 코너(감성) · 열린 도서관(기억력)
@@ -627,9 +628,22 @@ public static class BuildLife
         lc.player = player.transform;
         lc.cm = cm;
         lc.body = tpf;
+        lc.settings = CameraSettingsAsset();
         go.transform.position = player.transform.position + new Vector3(0, 2.2f, -4.2f);
         go.transform.LookAt(player.transform.position + Vector3.up * 1.5f);
         return cam;
+    }
+
+    /// <summary>카메라 조절값 파일: 없을 때만 만든다 (사람이 고친 값을 덮어쓰지 않게)</summary>
+    static LifeCameraSettings CameraSettingsAsset()
+    {
+        const string path = "Assets/Resources/Life/CameraSettings.asset";
+        var a = AssetDatabase.LoadAssetAtPath<LifeCameraSettings>(path);
+        if (a) return a;
+        if (!AssetDatabase.IsValidFolder("Assets/Resources/Life")) AssetDatabase.CreateFolder("Assets/Resources", "Life");
+        a = ScriptableObject.CreateInstance<LifeCameraSettings>();
+        AssetDatabase.CreateAsset(a, path);
+        return a;
     }
 
     static Light Sun()
@@ -655,5 +669,424 @@ public static class BuildLife
         var v = go.AddComponent<Volume>();
         v.isGlobal = true;
         v.sharedProfile = profile;
+    }
+
+    // ================= 농구장 · 상점가 · 골목 (그래픽 1차 구역) =================
+    // 좌표는 이 파일의 다른 곳처럼 웹 좌표 (x, z). 자리(LifeSpot) · 주민 · 막는 벽(Block) 은 그대로 두고 꾸밈만 더한다.
+    const string TexDir = "Assets/Textures/Life";
+
+    /// <summary>셰이더의 smoothstep (Mathf.SmoothStep 은 뜻이 달라서 따로 둔다)</summary>
+    static float SS(float e0, float e1, float x) { float t = Mathf.Clamp01((x - e0) / (e1 - e0)); return t * t * (3 - 2 * t); }
+    static float Hash(int x, int y, int s) { unchecked { uint h = (uint)(x * 374761393 + y * 668265263 + s * 1442695041); h = (h ^ (h >> 13)) * 1274126177; return ((h ^ (h >> 16)) & 0xFFFFFF) / 16777215f; } }
+    static float Noise(float x, float y, int s)
+    {
+        int ix = Mathf.FloorToInt(x), iy = Mathf.FloorToInt(y); float fx = x - ix, fy = y - iy;
+        fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+        float a = Hash(ix, iy, s), b = Hash(ix + 1, iy, s), c = Hash(ix, iy + 1, s), d = Hash(ix + 1, iy + 1, s);
+        return Mathf.Lerp(Mathf.Lerp(a, b, fx), Mathf.Lerp(c, d, fx), fy);
+    }
+    /// <summary>타일되는 fbm (period 칸마다 반복)</summary>
+    static float Fbm(float u, float v, int period, int s, int oct = 4)
+    {
+        float sum = 0, amp = 0.5f, f = 1;
+        for (int o = 0; o < oct; o++)
+        {
+            int p = period * (int)f;
+            float x = u * p, y = v * p;
+            int ix = Mathf.FloorToInt(x), iy = Mathf.FloorToInt(y); float fx = x - ix, fy = y - iy;
+            fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+            float H(int a, int b) => Hash(((a % p) + p) % p, ((b % p) + p) % p, s + o);
+            sum += amp * Mathf.Lerp(Mathf.Lerp(H(ix, iy), H(ix + 1, iy), fx), Mathf.Lerp(H(ix, iy + 1), H(ix + 1, iy + 1), fx), fy);
+            amp *= 0.5f; f *= 2;
+        }
+        return sum / 0.9375f;
+    }
+
+    /// <summary>PNG 로 저장하고 가져오기 설정. normal 이면 노멀맵으로</summary>
+    static Texture2D SaveTex(string name, int w, int h, System.Func<int, int, Color> px, bool normal = false, bool clamp = false, bool cutout = false)
+    {
+        if (!AssetDatabase.IsValidFolder("Assets/Textures")) AssetDatabase.CreateFolder("Assets", "Textures");
+        if (!AssetDatabase.IsValidFolder(TexDir)) AssetDatabase.CreateFolder("Assets/Textures", "Life");
+        var t = new Texture2D(w, h, TextureFormat.RGBA32, false, normal);
+        var cols = new Color[w * h];
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) cols[y * w + x] = px(x, y);
+        t.SetPixels(cols);
+        string path = $"{TexDir}/{name}.png";
+        File.WriteAllBytes(path, t.EncodeToPNG());
+        Object.DestroyImmediate(t);
+        AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+        var imp = (TextureImporter)AssetImporter.GetAtPath(path);
+        imp.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
+        imp.wrapMode = clamp ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
+        imp.mipmapEnabled = true;
+        imp.anisoLevel = 4;
+        imp.alphaIsTransparency = false;
+        imp.sRGBTexture = !normal;
+        if (cutout) { imp.mipMapsPreserveCoverage = true; imp.alphaTestReferenceValue = 0.5f; }   // 멀리서 철망이 사라지지 않게
+        imp.SaveAndReimport();
+        return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+    }
+
+    /// <summary>높이 함수에서 노멀맵 (타일된다)</summary>
+    static Texture2D NormalFrom(string name, int n, System.Func<int, int, float> height, float strength)
+    {
+        var hs = new float[n * n];
+        for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) hs[y * n + x] = height(x, y);
+        float H(int x, int y) => hs[((y % n + n) % n) * n + ((x % n + n) % n)];
+        return SaveTex(name, n, n, (x, y) =>
+        {
+            float dx = (H(x + 1, y) - H(x - 1, y)) * strength, dy = (H(x, y + 1) - H(x, y - 1)) * strength;
+            var v = new Vector3(-dx, -dy, 1).normalized;
+            return new Color(v.x * 0.5f + 0.5f, v.y * 0.5f + 0.5f, v.z * 0.5f + 0.5f, 1);
+        }, true);
+    }
+
+    static Texture2D texAsphalt, texAsphaltN, texPaver, texPaverN, texCourt, texChain;
+
+    static void MakeTextures()
+    {
+        // 젖은 아스팔트: 어두운 회색 알갱이 + 웅덩이(매끈하고 조금 더 어둡다). 알파 = 매끈함
+        const int A = 512;
+        texAsphalt = SaveTex("asphalt_wet", A, A, (x, y) =>
+        {
+            float u = x / (float)A, v = y / (float)A;
+            float grain = Hash(x, y, 3) * 0.025f + Fbm(u, v, 32, 5, 2) * 0.04f;
+            float puddle = SS(0.56f, 0.63f, Fbm(u, v, 3, 11));
+            float g = 0.085f + grain - puddle * 0.03f;
+            float smooth = Mathf.Lerp(0.42f + grain, 0.94f, puddle);
+            return new Color(g * 0.95f, g * 0.96f, g * 1.06f, smooth);
+        });
+        texAsphaltN = NormalFrom("asphalt_wet_n", A, (x, y) => Hash(x, y, 3) * 0.6f * (1 - SS(0.56f, 0.63f, Fbm(x / (float)A, y / (float)A, 3, 11))), 1.6f);
+
+        // 보도블록: 반 장씩 엇갈린 사각 블록 (텍스처 한 장 = 2 m × 2 m, 블록 0.5 m × 0.5 m), 줄눈은 젖어서 매끈
+        const int B = 512, cell = B / 4;
+        float Joint(int x, int y)
+        {
+            int row = y / cell; int xx = (x + (row % 2) * cell / 2) % B;
+            int lx = xx % cell, ly = y % cell;
+            int d = Mathf.Min(Mathf.Min(lx, cell - 1 - lx), Mathf.Min(ly, cell - 1 - ly));
+            return Mathf.Clamp01(d / 5f);   // 0 = 줄눈, 1 = 블록 안쪽
+        }
+        int TileId(int x, int y) { int row = y / cell; int xx = (x + (row % 2) * cell / 2) % B; return row * 7 + xx / cell; }
+        texPaver = SaveTex("pavers_wet", B, B, (x, y) =>
+        {
+            float j = Joint(x, y);
+            float tv = Hash(TileId(x, y), 1, 9) * 0.08f - 0.04f;
+            float n = Fbm(x / (float)B, y / (float)B, 16, 13, 3) * 0.06f;
+            var tile = new Color(0.47f + tv + n, 0.42f + tv + n, 0.40f + tv + n);
+            var grout = new Color(0.16f, 0.15f, 0.16f);
+            var c = Color.Lerp(grout, tile, j);
+            float puddle = SS(0.6f, 0.68f, Fbm(x / (float)B, y / (float)B, 2, 21));
+            c.a = Mathf.Lerp(Mathf.Lerp(0.82f, 0.5f + n, j), 0.9f, puddle);
+            return c;
+        });
+        texPaverN = NormalFrom("pavers_wet_n", B, (x, y) => Joint(x, y) + Hash(x, y, 4) * 0.08f, 2.5f);
+
+        // 농구 코트 바닥 (15 m × 10.5 m 한 장): 파란 면 + 주황 제한 구역 + 흰 선
+        const int CW = 1024, CH = 717;
+        const float L = 15f, W = 10.5f, ppm = CW / L;
+        texCourt = SaveTex("court_floor", CW, CH, (x, y) =>
+        {
+            float mx = (x + 0.5f) / ppm - L / 2, mz = (y + 0.5f) / ppm - W / 2;   // 가운데가 0
+            float ax = Mathf.Abs(mx), az = Mathf.Abs(mz);
+            var c = new Color(0.12f, 0.24f, 0.58f);
+            if (ax > L / 2 - 3.9f && az < 1.8f) c = new Color(0.88f, 0.36f, 0.12f);   // 제한 구역
+            float hoop = L / 2 - 0.85f;
+            float line = 0.07f;
+            bool white = false;
+            if (Mathf.Abs(ax - (L / 2 - 0.25f)) < line && az < W / 2 - 0.25f + line) white = true;     // 끝선
+            if (Mathf.Abs(az - (W / 2 - 0.25f)) < line && ax < L / 2 - 0.25f + line) white = true;     // 옆선
+            if (Mathf.Abs(mx) < line) white = true;                                                     // 가운데 선
+            if (Mathf.Abs(Mathf.Sqrt(mx * mx + mz * mz) - 1.5f) < line) white = true;                  // 가운데 원
+            if (Mathf.Abs(ax - (L / 2 - 3.9f)) < line && az < 1.8f + line) white = true;               // 자유투 선
+            if (Mathf.Abs(az - 1.8f) < line && ax > L / 2 - 3.9f) white = true;
+            float fx = ax - (L / 2 - 3.9f);
+            if (Mathf.Abs(Mathf.Sqrt(fx * fx + mz * mz) - 1.6f) < line && ax < L / 2 - 3.9f) white = true; // 자유투 원
+            float r3 = Mathf.Sqrt((ax - hoop) * (ax - hoop) + mz * mz);
+            if (Mathf.Abs(r3 - 4.6f) < line && ax < hoop && az < W / 2 - 0.25f) white = true;          // 3점 선
+            if (Mathf.Abs(az - 4.6f) < line && ax >= hoop && ax < L / 2 - 0.25f) white = true;
+            if (white) c = new Color(0.93f, 0.92f, 0.88f);
+            float wear = Fbm(x / (float)CW, y / (float)CH, 8, 31, 3);
+            c *= 0.92f + wear * 0.12f;
+            float puddle = SS(0.62f, 0.7f, Fbm(x / (float)CW, y / (float)CH, 3, 41));
+            c.a = Mathf.Lerp(0.55f + wear * 0.1f, 0.92f, puddle);
+            return c;
+        }, false, true);
+
+        // 철망 (한 장 = 0.5 m): 마름모 철사만 불투명
+        const int F = 128;
+        texChain = SaveTex("chainlink", F, F, (x, y) =>
+        {
+            float u = x / (float)F * 4, v = y / (float)F * 4;
+            float a = Mathf.Abs(Mathf.Repeat(u + v, 1f) - 0.5f), b = Mathf.Abs(Mathf.Repeat(u - v, 1f) - 0.5f);
+            float wire = Mathf.Max(SS(0.11f, 0.0f, 0.5f - a), SS(0.11f, 0.0f, 0.5f - b));
+            return new Color(0.5f, 0.52f, 0.56f, wire > 0.5f ? 1 : 0);
+        }, false, false, true);
+    }
+
+    /// <summary>텍스처 재료. tiling 은 바닥 크기(m) / 텍스처 한 장 크기(m)</summary>
+    static Material TexMat(string name, Texture2D tex, Texture2D nrm, Vector2 tiling, float smoothScale = 1f, bool cutout = false, float bump = 1f)
+    {
+        if (!floorTex && !cutout)   // 2단계 비교용: 예전처럼 단색
+            return name.StartsWith("Court") ? Hex(0x24459A) : name.StartsWith("Paver") ? Hex(0x7A4A44) : Hex(0x30353D);
+        var m = M(name, Color.white, smoothScale);
+        m.SetTexture("_BaseMap", tex);
+        m.SetTextureScale("_BaseMap", tiling);
+        m.mainTextureScale = tiling;
+        if (nrm)
+        {
+            m.SetTexture("_BumpMap", nrm);
+            m.SetFloat("_BumpScale", bump);
+            m.EnableKeyword("_NORMALMAP");
+        }
+        if (!cutout)
+        {
+            m.SetFloat("_SmoothnessTextureChannel", 1);   // 알파 = 매끈함
+            m.EnableKeyword("_SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A");
+            m.SetFloat("_Smoothness", smoothScale);
+        }
+        else
+        {
+            m.SetFloat("_AlphaClip", 1);
+            m.SetFloat("_Cutoff", 0.5f);
+            m.EnableKeyword("_ALPHATEST_ON");
+            m.SetFloat("_Cull", 0);
+            m.SetOverrideTag("RenderType", "TransparentCutout");
+            m.renderQueue = (int)RenderQueue.AlphaTest;
+            m.SetFloat("_Smoothness", 0.5f);
+        }
+        EditorUtility.SetDirty(m);
+        return m;
+    }
+
+    /// <summary>얇은 바닥판 (충돌 없음, 그림자 안 냄)</summary>
+    static GameObject Slab(Material m, float x, float z, float w, float d, float y = 0.03f, float rotY = 0)
+    {
+        var go = Cube(0xFFFFFF, x, y, z, w, 0.02f, d, false, 0, null, rotY);
+        var r = go.GetComponent<Renderer>();
+        r.sharedMaterial = m;
+        r.shadowCastingMode = ShadowCastingMode.Off;
+        go.name = "Floor " + m.name;
+        return go;
+    }
+
+    static GameObject Neon(int color, float x, float y, float z, float w, float h, float d, float glow = 5f)
+    {
+        var go = Cube(color, x, y, z, w, h, d, false, 0);
+        go.GetComponent<Renderer>().sharedMaterial = M("Neon" + color.ToString("X6"), Palette.Hex(color), 0.6f, glow);
+        go.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+        go.name = "Neon";
+        return go;
+    }
+
+    // ---------- 농구장 ----------
+    static void Court(float cx, float cz)
+    {
+        const float L = 15f, W = 10.5f;
+        Slab(TexMat("AsphaltCourtApron", texAsphalt, texAsphaltN, new Vector2(20 / 4f, 16 / 4f)), cx, cz + 0.5f, 20, 16, 0.025f);
+        Slab(TexMat("CourtFloor", texCourt, null, Vector2.one, 1f), cx, cz, L, W, 0.04f);
+        // 철망 울타리: 북 · 서 전부, 남(광장 쪽) 가운데 5 m 와 동쪽 3 m 는 드나드는 문
+        float x0 = cx - 9, x1 = cx + 9, z0 = cz - 7, z1 = cz + 7;
+        void FenceRun(float ax, float az, float bx, float bz)
+        {
+            float len = Mathf.Sqrt((bx - ax) * (bx - ax) + (bz - az) * (bz - az));
+            if (len < 0.2f) return;
+            float th = Mathf.Atan2(bz - az, bx - ax) * Mathf.Rad2Deg, rot = -th;   // Cube 는 -rotY 로 돌린다
+            var mesh = Cube(0xFFFFFF, (ax + bx) / 2, 1.6f, (az + bz) / 2, len, 3.2f, 0.02f, false, 0, null, rot);
+            mesh.GetComponent<Renderer>().sharedMaterial = TexMat($"ChainLink_{Mathf.RoundToInt(len * 2)}", texChain, null, new Vector2(len / 0.5f, 3.2f / 0.5f), 0.5f, true);
+            var col = new GameObject("Fence Block");
+            col.transform.SetParent(root, false);
+            col.transform.localPosition = P((ax + bx) / 2, (az + bz) / 2, 1.6f);
+            col.transform.localRotation = Quaternion.Euler(0, th, 0);
+            col.AddComponent<BoxCollider>().size = new Vector3(len, 3.2f, 0.15f);
+            Cube(0x3A3F48, (ax + bx) / 2, 3.22f, (az + bz) / 2, len, 0.06f, 0.06f, false, 0, null, rot);
+            for (float t = 0; t <= len + 0.01f; t += 3f)
+            {
+                float k = len < 0.01f ? 0 : Mathf.Min(t, len) / len;
+                Cyl(0x3A3F48, ax + (bx - ax) * k, 1.65f, az + (bz - az) * k, 0.05f, 3.3f);
+            }
+            Cyl(0x3A3F48, bx, 1.65f, bz, 0.05f, 3.3f);
+        }
+        FenceRun(x0, z0, x1, z0);
+        FenceRun(x0, z0, x0, z1);
+        FenceRun(x1, z0, x1, cz - 1.5f);
+        FenceRun(x1, cz + 1.5f, x1, z1);
+        FenceRun(x0, z1, cx - 2.5f, z1);
+        FenceRun(cx + 2.5f, z1, x1, z1);
+        // 벤치 (북쪽 울타리 안)
+        foreach (float bx in new[] { cx - 5.5f, cx + 5.5f })
+        {
+            Cube(0x8A5A3B, bx, 0.48f, z0 + 0.8f, 2.4f, 0.08f, 0.5f, true);
+            Cube(0x8A5A3B, bx, 0.8f, z0 + 0.55f, 2.4f, 0.4f, 0.06f);
+            foreach (float lx in new[] { -1f, 1f }) Cube(0x2A2F37, bx + lx, 0.24f, z0 + 0.8f, 0.08f, 0.48f, 0.45f);
+        }
+        // 조명탑 두 개 (북쪽 모서리)
+        foreach (float px in new[] { x0 - 0.6f, x1 + 0.6f })
+        {
+            Cyl(0x2A2F37, px, 3.4f, z0 - 0.6f, 0.12f, 6.8f, true);
+            Cube(0x2A2F37, px, 6.9f, z0 - 0.3f, 1.4f, 0.5f, 0.3f);
+            Cube(0xFFF1D6, px, 6.85f, z0 - 0.12f, 1.2f, 0.36f, 0.05f, false, 6f);
+        }
+        // 전봇대 두 개 (코트 동쪽 길가)
+        UtilityPole(x1 + 1.6f, z0 - 1f);
+        UtilityPole(x1 + 1.6f, z1 + 2f);
+        // 코트 옆 낙서 벽 (울타리 밖 서쪽): 형광 줄무늬
+        Cube(0x3B3550, x0 - 1.6f, 1.3f, cz - 2, 0.3f, 2.6f, 7, true);
+        Neon(0xFF4FA3, x0 - 1.42f, 1.8f, cz - 3.5f, 0.04f, 0.12f, 2.6f, 2.5f);
+        Neon(0x29E3FF, x0 - 1.42f, 1.2f, cz - 1.0f, 0.04f, 0.12f, 3.2f, 2.5f);
+    }
+
+    // ---------- 전봇대 · 전선 ----------
+    static readonly List<Vector3> poleTops = new();
+    static void UtilityPole(float x, float z)
+    {
+        Cyl(0x5A4636, x, 3.8f, z, 0.14f, 7.6f, true);
+        Cube(0x4A3A2E, x, 7.0f, z, 0.12f, 0.12f, 1.8f);
+        Cube(0x4A3A2E, x, 6.4f, z, 0.1f, 0.1f, 1.2f);
+        Cyl(0x6B7078, x + 0.28f, 5.9f, z + 0.3f, 0.22f, 0.7f);
+        foreach (float o in new[] { -0.8f, 0f, 0.8f }) Cyl(0xD8D2C4, x, 7.12f, z + o, 0.04f, 0.12f);
+        poleTops.Add(new Vector3(x, 7.1f, z));
+    }
+    static void Wires()
+    {
+        for (int i = 0; i + 1 < poleTops.Count; i++)
+        {
+            var a = poleTops[i]; var b = poleTops[i + 1];
+            if (Vector2.Distance(new Vector2(a.x, a.z), new Vector2(b.x, b.z)) > 22) continue;
+            foreach (float o in new[] { -0.8f, 0f, 0.8f })
+            {
+                var pa = a + new Vector3(0, 0, o); var pb = b + new Vector3(0, 0, o);
+                var mid = (pa + pb) / 2 + Vector3.down * 0.7f;    // 처짐: 두 토막
+                Wire(pa, mid); Wire(mid, pb);
+            }
+        }
+    }
+    static void Wire(Vector3 a, Vector3 b)
+    {
+        var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        Object.DestroyImmediate(go.GetComponent<Collider>());
+        go.name = "Wire";
+        go.transform.SetParent(root, false);
+        Vector3 ua = P(a.x, a.z, a.y), ub = P(b.x, b.z, b.y);
+        go.transform.localPosition = (ua + ub) / 2;
+        go.transform.localRotation = Quaternion.LookRotation(ub - ua);
+        go.transform.localScale = new Vector3(0.03f, 0.03f, Vector3.Distance(ua, ub));
+        go.GetComponent<Renderer>().sharedMaterial = Hex(0x15161A, 0.2f);
+        go.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+    }
+
+    // ---------- 가게 건물 ----------
+    /// <summary>앞면(웹 +z 쪽)이 거리를 보는 가게: 몸통 · 1층 진열창 · 문 · 차양 · 창틀 · 실외기 · 옥상 물탱크</summary>
+    static void Shop(float x, float z, float w, float h, float d, int wall, int awningA, int awningB, System.Random r, bool tank, int neon, int sideWindows = 0)
+    {
+        Cube(wall, x, h / 2, z, w, h, d, true);
+        float front = z + d / 2;
+        // 옥상 난간 · 처마
+        Cube(0x2A2F37, x, h + 0.15f, z, w + 0.3f, 0.3f, d + 0.3f);
+        Cube(Darker(wall), x, h + 0.55f, front - 0.1f, w + 0.3f, 0.5f, 0.2f);
+        // 1층 진열창 + 문 + 아래 벽
+        float shopW = w - 1.6f;
+        Cube(0x1C1F26, x, 1.45f, front + 0.06f, shopW + 0.3f, 2.4f, 0.1f);                       // 창틀
+        Cube(0xFFC27A, x - 0.6f, 1.55f, front + 0.12f, shopW - 2.2f, 1.7f, 0.03f, false, 1.6f);  // 불 켜진 진열창
+        for (float mx = x - 0.6f - (shopW - 2.2f) / 2 + 1.4f; mx < x - 0.6f + (shopW - 2.2f) / 2 - 0.3f; mx += 1.4f) Cube(0x1C1F26, mx, 1.55f, front + 0.14f, 0.07f, 1.7f, 0.03f);
+        Cube(0x2B2F38, x + shopW / 2 - 0.65f, 1.15f, front + 0.12f, 1.0f, 2.2f, 0.04f);          // 문
+        Cube(0xFFE2B0, x + shopW / 2 - 0.65f, 1.45f, front + 0.15f, 0.6f, 1.2f, 0.02f, false, 1.2f);
+        Cube(Darker(wall), x, 0.18f, front + 0.08f, w, 0.36f, 0.16f);                              // 아래 벽
+        // 차양: 두 색 줄무늬, 거리 쪽으로 기울어짐
+        int stripes = Mathf.Max(4, Mathf.RoundToInt(shopW / 0.6f));
+        float sw = (shopW + 0.4f) / stripes;
+        for (int i = 0; i < stripes; i++)
+        {
+            var s = Cube(i % 2 == 0 ? awningA : awningB, x - (shopW + 0.4f) / 2 + sw * (i + 0.5f), 2.75f, front + 0.7f, sw, 0.06f, 1.5f);
+            s.transform.localRotation = Quaternion.Euler(-20, 0, 0);
+        }
+        Cube(awningA, x, 2.42f, front + 1.42f, shopW + 0.4f, 0.22f, 0.04f);
+        // 위층 창문: 창틀 · 창턱 · 유리 (일부는 꺼짐)
+        for (float y = 4.6f; y < h - 0.9f; y += 2.3f)
+            for (float wx = x - w / 2 + 1.3f; wx <= x + w / 2 - 1.1f; wx += 2.0f)
+            {
+                Cube(0x1C1F26, wx, y, front + 0.05f, 1.3f, 1.4f, 0.08f);
+                bool lit = r.NextDouble() < 0.7;
+                Cube(lit ? (r.NextDouble() < 0.7 ? 0xFFCF8A : 0xA8C8FF) : 0x2A3140, wx, y, front + 0.1f, 1.1f, 1.2f, 0.03f, false, lit ? 1.7f : 0);
+                Cube(0x1C1F26, wx, y, front + 0.12f, 0.05f, 1.2f, 0.02f);
+                Cube(Darker(wall), wx, y - 0.78f, front + 0.12f, 1.45f, 0.1f, 0.22f);
+                if (r.NextDouble() < 0.25) { Cube(0xC9CCD2, wx + 0.35f, y - 1.08f, front + 0.32f, 0.8f, 0.5f, 0.45f); Cube(0x6B7078, wx + 0.35f, y - 1.08f, front + 0.56f, 0.5f, 0.38f, 0.02f); }
+            }
+        if (sideWindows != 0)
+            for (float y = 4.6f; y < h - 0.9f; y += 2.3f)
+                for (float wz = z - d / 2 + 1.5f; wz <= z + d / 2 - 1.2f; wz += 2.2f)
+                {
+                    bool lit = r.NextDouble() < 0.6;
+                    float sx = x + sideWindows * (w / 2 + 0.04f);
+                    Cube(0x1C1F26, sx, y, wz, 0.08f, 1.3f, 1.1f);
+                    Cube(lit ? 0xFFCF8A : 0x2A3140, sx + sideWindows * 0.04f, y, wz, 0.03f, 1.1f, 0.9f, false, lit ? 1.6f : 0);
+                }
+        // 옥상: 물탱크 · 실외기 · 안테나
+        if (tank)
+        {
+            float tx = x - w / 4, tz = z - d / 5;
+            foreach (var (lx, lz) in new[] { (-0.5f, -0.5f), (0.5f, -0.5f), (-0.5f, 0.5f), (0.5f, 0.5f) }) Cube(0x3A3F48, tx + lx, h + 0.6f, tz + lz, 0.1f, 1.2f, 0.1f);
+            Cyl(0xC9952F, tx, h + 1.9f, tz, 0.85f, 1.5f);
+            Cyl(0x9C7224, tx, h + 2.7f, tz, 0.9f, 0.12f);
+        }
+        Cube(0xB8BCC4, x + w / 4, h + 0.55f, z, 1.4f, 0.8f, 1.0f);
+        Cube(0x6B7078, x + w / 4, h + 0.56f, z + 0.51f, 1.0f, 0.6f, 0.02f);
+        Cyl(0x2A2F37, x + w / 3, h + 1.5f, z - d / 4, 0.03f, 2.4f);
+        // 세로 네온 간판 (앞 모서리)
+        if (neon != 0)
+        {
+            float nx = x + w / 2 - 0.25f;
+            Cube(0x14171D, nx, 5.0f, front + 0.5f, 0.18f, 2.8f, 0.7f);
+            Neon(neon, nx + 0.1f, 5.0f, front + 0.5f, 0.03f, 2.5f, 0.08f);
+            Neon(neon, nx - 0.1f, 5.0f, front + 0.5f, 0.03f, 2.5f, 0.08f);
+            Neon(neon, nx, 6.35f, front + 0.5f, 0.24f, 0.06f, 0.6f);
+            Neon(neon, nx, 3.65f, front + 0.5f, 0.24f, 0.06f, 0.6f);
+        }
+    }
+    static int Darker(int rgb) { int r = (rgb >> 16) & 255, g = (rgb >> 8) & 255, b = rgb & 255; return ((r * 7 / 10) << 16) | ((g * 7 / 10) << 8) | (b * 7 / 10); }
+
+    // ---------- 상점가 바닥 · 거리 · 골목 ----------
+    static void ShopStreet()
+    {
+        // 보도: 가게 앞 (매점 · 카페 탁자 · 알바 자리 · 주민이 서는 곳 모두 여기)
+        Slab(TexMat("PaverWalk", texPaver, texPaverN, new Vector2(45 / 2f, 11.3f / 2f)), 34.5f, -17.85f, 45, 11.3f, 0.03f);
+        // 연석
+        Cube(0x8E8A86, 34.5f, 0.06f, -12.1f, 45, 0.12f, 0.25f);
+        // 차도: 젖은 아스팔트 + 가운데 노란 점선 + 횡단보도
+        Slab(TexMat("AsphaltStreet", texAsphalt, texAsphaltN, new Vector2(46 / 4f, 10 / 4f)), 34.5f, -7.1f, 46, 10f, 0.025f);
+        for (float x = 20; x < 56; x += 3f) Cube(0xF2B132, x, 0.045f, -7.1f, 1.5f, 0.01f, 0.14f);
+        for (float z = -11.2f; z < -3f; z += 0.9f) Cube(0xE8E6E0, 15.8f, 0.045f, z, 2.6f, 0.01f, 0.5f);
+        // 골목: 빵집과 카페 사이, 막다른 뒷골목
+        Slab(TexMat("AsphaltAlley", texAsphalt, texAsphaltN, new Vector2(6.5f / 4f, 8.5f / 4f)), 37.75f, -27.6f, 6.5f, 8.5f, 0.035f);
+        Cube(0x2E2B36, 37.75f, 4f, -32.5f, 6.6f, 8f, 1.2f, true);             // 막힌 뒷벽
+        Cube(0x2F6B4A, 36.2f, 0.65f, -30.6f, 2.2f, 1.3f, 1.2f, true);          // 쓰레기통
+        Cube(0x24553A, 36.2f, 1.34f, -30.6f, 2.3f, 0.08f, 1.3f);
+        foreach (var (bx, bz, s) in new[] { (38.6f, -31f, 0.45f), (39.4f, -30.6f, 0.38f), (37.9f, -30.2f, 0.32f) }) Ball(0x1E2026, bx, s, bz, s);
+        Cube(0x8B6A44, 39.8f, 0.4f, -28.6f, 0.9f, 0.8f, 0.9f, true);            // 나무 상자
+        Cube(0x7A5C3A, 39.85f, 1.1f, -28.7f, 0.7f, 0.6f, 0.7f);
+        Cyl(0x6B7078, 34.65f, 4f, -26f, 0.08f, 8f);                              // 벽 배관
+        Cyl(0x6B7078, 40.85f, 3.5f, -29f, 0.08f, 7f);
+        Neon(0x29E3FF, 40.86f, 3.0f, -25.4f, 0.04f, 1.6f, 0.08f, 4f);            // 골목 안 네온 화살표
+        Neon(0x29E3FF, 40.86f, 3.0f, -25.4f, 0.04f, 0.08f, 1.0f, 4f);
+        // 골목 위 줄전구 (지그재그)
+        for (int i = 0; i < 4; i++)
+        {
+            float zz = -24.5f - i * 2f;
+            Vector3 a = new(34.6f, 4.6f, zz), b = new(40.9f, 4.6f, zz - 1f), m = (a + b) / 2 + Vector3.down * 0.4f;
+            Wire(a, m); Wire(m, b);
+            for (int k = 1; k < 6; k++)
+            {
+                float t = k / 6f; var p = t < 0.5f ? Vector3.Lerp(a, m, t * 2) : Vector3.Lerp(m, b, t * 2 - 1);
+                Ball(0xFFD08A, p.x, p.y - 0.08f, p.z, 0.07f, 4f);
+            }
+        }
+        // 보도 화분
+        foreach (float px in new[] { 15.5f, 37.6f, 52.6f })
+        {
+            Cube(0x5C4330, px, 0.35f, -22.8f, 0.9f, 0.7f, 0.6f, true);
+            Ball(0x3F8A3C, px, 0.95f, -22.8f, 0.45f);
+        }
+        // 전봇대: 연석을 따라
+        foreach (float px in new[] { 14.2f, 30.5f, 47f }) UtilityPole(px, -12.7f);
     }
 }

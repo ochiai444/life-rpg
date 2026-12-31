@@ -14,22 +14,15 @@ public class LifeCamera : MonoBehaviour
     public CinemachineCamera cm;
     public CinemachineThirdPersonFollow body;
 
-    [Header("어깨 뒤 (고등학생 키 기준, 단계 크기에 맞춰 줄어든다)")]
-    public float pivotHeight = 1.55f;
-    public float distance = 4.2f;
-    public Vector3 shoulder = new Vector3(0.55f, 0.15f, 0f);
-    public float verticalArm = 0.35f;
-
-    [Header("돌리기")]
-    public float mouseDegPerPixel = 0.16f;
-    public float stickDegPerSec = 140f;
-    public float minPitch = -25f, maxPitch = 55f;
+    /// <summary>거리 · 높이 · 회전 속도는 모두 여기 (Assets/Resources/Life/CameraSettings.asset)</summary>
+    public LifeCameraSettings settings;
 
     /// <summary>입력을 받아도 되는지 (null 이면 늘 받는다). LifeGame 이 정한다</summary>
     public System.Func<bool> InputGate;
 
     Transform pivot;
-    float yaw, pitch = 14f, scale = 1f;
+    float yaw, pitch, scale = 1f;
+    LifeCameraSettings S => settings;
     InputAction look, hold;
 
     public Transform Pivot => pivot;
@@ -37,6 +30,10 @@ public class LifeCamera : MonoBehaviour
 
     void Awake()
     {
+        if (!settings) settings = Resources.Load<LifeCameraSettings>("Life/CameraSettings");
+        if (!settings) settings = ScriptableObject.CreateInstance<LifeCameraSettings>();
+        pitch = S.startPitch;
+        ApplySettings();
         pivot = new GameObject("Camera Pivot").transform;
         cm.Follow = pivot;
         PlayerController.MoveFrame = pivot;
@@ -63,15 +60,25 @@ public class LifeCamera : MonoBehaviour
         hold = null;
     }
 
+    /// <summary>설정 파일 값을 Cinemachine 에 넣는다 (실행 중에 설정을 바꿨으면 다시 부르면 된다)</summary>
+    public void ApplySettings()
+    {
+        var lens = cm.Lens; lens.FieldOfView = S.fieldOfView; cm.Lens = lens;
+        body.Damping = S.damping;
+        body.AvoidObstacles.CameraRadius = S.collisionRadius;
+        body.AvoidObstacles.DampingIntoCollision = S.dampingIntoWall;
+        body.AvoidObstacles.DampingFromCollision = S.dampingFromWall;
+    }
+
     /// <summary>단계(몸 크기)와 장소에 맞춰 거리와 높이를 다시 잡고, 주인공 뒤 yawDeg 방향으로 바로 옮긴다</summary>
     public void Snap(float bodyScale, float yawDeg)
     {
         scale = bodyScale;
         yaw = yawDeg;
-        pitch = 14f;
-        body.CameraDistance = distance * Mathf.Lerp(0.7f, 1f, Mathf.InverseLerp(0.48f, 1f, scale));
-        body.ShoulderOffset = shoulder * Mathf.Lerp(0.6f, 1f, Mathf.InverseLerp(0.48f, 1f, scale));
-        body.VerticalArmLength = verticalArm * scale;
+        pitch = S.startPitch;
+        body.CameraDistance = S.distance * Mathf.Lerp(0.7f, 1f, Mathf.InverseLerp(0.48f, 1f, scale));
+        body.ShoulderOffset = S.shoulder * Mathf.Lerp(0.6f, 1f, Mathf.InverseLerp(0.48f, 1f, scale));
+        body.VerticalArmLength = S.verticalArm * scale;
         Place();
         cm.PreviousStateIsValid = false;   // 순간 이동 뒤 미끄러져 따라오지 않게
     }
@@ -85,21 +92,21 @@ public class LifeCamera : MonoBehaviour
             var dev = look?.activeControl?.device;
             if (dev is Pointer)
             {
-                if (hold.IsPressed()) { yaw += d.x * mouseDegPerPixel; pitch -= d.y * mouseDegPerPixel; }
+                if (hold.IsPressed()) { yaw += d.x * S.mouseDegPerPixel; pitch -= d.y * S.mouseDegPerPixel; }
             }
             else if (dev != null)
             {
-                yaw += d.x * stickDegPerSec * Time.deltaTime;
-                pitch -= d.y * stickDegPerSec * 0.6f * Time.deltaTime;
+                yaw += d.x * S.stickDegPerSec * Time.deltaTime;
+                pitch -= d.y * S.stickDegPerSec * 0.6f * Time.deltaTime;
             }
         }
-        pitch = Mathf.Clamp(pitch, minPitch, maxPitch);
+        pitch = Mathf.Clamp(pitch, S.minPitch, S.maxPitch);
         Place();
     }
 
     void Place()
     {
-        pivot.position = player.position + Vector3.up * pivotHeight * scale;
+        pivot.position = player.position + Vector3.up * S.pivotHeight * scale;
         pivot.rotation = Quaternion.Euler(pitch, yaw, 0);
     }
 }
