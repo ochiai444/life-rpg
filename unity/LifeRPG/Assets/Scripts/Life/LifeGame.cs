@@ -245,7 +245,7 @@ public partial class LifeGame : MonoBehaviour
 
     void SyncSlot(bool instant)
     {
-        int slot = Session.C.Turn % Rules.Slots.Length;
+        int slot = storyLight ?? Session.C.Turn % Rules.Slots.Length;   // 이야기 중에는 저녁으로 바꿀 때가 있다
         if (slot == shownSlot && !instant) return;
         shownSlot = slot;
         if (dayCycle) dayCycle.Go(slot);

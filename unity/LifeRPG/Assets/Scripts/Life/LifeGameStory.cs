@@ -29,6 +29,8 @@ public partial class LifeGame
     void BuildStoryUi(Transform canvas)
     {
         StorySet = new GameObject("Story Stage").AddComponent<StoryStage>();
+        StorySet.Home = homeOrigin;
+        StorySet.Find = id => npcFigures.TryGetValue(Session.Data.Friends[Session.Stage.Key].Id == id ? "stage" : id, out var t) ? t : null;
         Story = gameObject.AddComponent<StoryView>();
         Story.Build(canvas, StorySet);
         goalPanel = UiKit.Panel(hudRoot, "Story Goal", new Vector2(0, 1), new Vector2(24, -340), new Vector2(560, 104));
@@ -42,6 +44,7 @@ public partial class LifeGame
     void RefreshStory(bool moveFriend = true)
     {
         var s = Session;
+        if (moveFriend) PlaceStory(s.ActiveStory, s.ActiveStep);   // 유치원 말고 다른 시기의 자리 · 꾸밈 (LifeGameStoryPlaces.cs)
         var e = s.StoryById(CastleStory);
         bool here = e != null && s.Stage.Key == e.Stage;
         bool active = here && s.ActiveStory == e, seen = here && s.StorySeen(CastleStory);
@@ -52,6 +55,7 @@ public partial class LifeGame
         else if (seen) c = s.Day > s.Save.StorySeen[CastleStory] ? StoryStage.Castle.Big : StoryStage.Castle.Rubble;
         StorySet.Show(c);
 
+        if (s.Stage.Key != StageKey.Kinder) { BuildMarks(); SyncSlot(false); return; }
         // 민준은 이야기하는 동안 성 옆에 있다 (말 걸기 자리도 같이 옮긴다)
         if (moveFriend)
         {
@@ -60,18 +64,19 @@ public partial class LifeGame
             StorySet.Sad(active && step > e.StepIndex("fall"));
         }
         BuildMarks();
+        SyncSlot(false);
     }
 
-    void PlaceFriend(Vector3? at)
+    void PlaceFriend(Vector3? at, Vector3? look = null)
     {
         var spot = LifeSpot.All.FirstOrDefault(x => x.key == "friend" && x.npc == "stage" && x.world == "town");
-        if (!spot) return;
+        if (!spot) { StorySet.BeginScene(player, npcFigures.TryGetValue("stage", out var f) ? f : null); return; }
         friendHome ??= spot.transform.position;
         var pos = at ?? friendHome.Value;
         spot.transform.position = pos;
         if (!npcFigures.TryGetValue("stage", out var t) || !t) return;
         t.gameObject.SetActive(true);
-        var to = at != null ? StoryStage.Front : new Vector3(0, 0, -10);
+        var to = look ?? (at != null ? StoryStage.Front : new Vector3(0, 0, -10));
         t.SetPositionAndRotation(pos, Quaternion.LookRotation(new Vector3(to.x - pos.x, 0, to.z - pos.z)));
         StorySet.BeginScene(player, t);
     }
@@ -93,7 +98,7 @@ public partial class LifeGame
 
     Vector3 StoryPoint(StoryStep step)
     {
-        if (step.At.District == "school") return StoryStage.Front;
+        if (StoryPlace(step) is { } at) return at;
         var spot = LifeSpot.All.FirstOrDefault(s => s.key == step.At.Spot && (s.key != "friend" || s.npc == (step.At.Npc ?? "stage")));
         if (!spot) return player.transform.position;
         // 말 걸기 자리는 사람 바로 앞, 게시판은 조금 옆 (게시판 보기와 겹치지 않게)
@@ -147,7 +152,7 @@ public partial class LifeGame
                 float d = marks.Where(m => m).Min(m => Flat(m.position - player.transform.position));
                 goal = $"{step.Goal}   <color=#FFD23F>{Mathf.RoundToInt(d)} m</color>";
                 if (d > StoryAuto + 1.5f) autoArmed = true;
-                if (step.Do == "goto" && autoArmed && d < StoryAuto) StartCoroutine(RunStory());
+                if (step.Do == "goto" && !InHome && autoArmed && d < StoryAuto) StartCoroutine(RunStory());
             }
             else if (Session.StoryToStart() is { } e) goal = $"{Session.StoryName(e.StartNpc)}에게 말 걸어 보기";
             show = goal != null;
@@ -165,6 +170,7 @@ public partial class LifeGame
         labelRoot.gameObject.SetActive(false);
         toastRoot.gameObject.SetActive(false);
         storyMarks.gameObject.SetActive(false);
+        foreach (var (_, t) in pickups) if (t) t.gameObject.SetActive(false);   // 줍기가 장면을 가리지 않게
         Story.Show();
     }
 
@@ -176,6 +182,7 @@ public partial class LifeGame
         labelRoot.gameObject.SetActive(true);
         toastRoot.gameObject.SetActive(true);
         storyMarks.gameObject.SetActive(true);
+        foreach (var (_, t) in pickups) if (t) t.gameObject.SetActive(true);
         holdToasts = false;
         foreach (var t in heldToasts) Toast(t.icon, t.title, t.text, t.tone);
         heldToasts.Clear();
@@ -206,7 +213,7 @@ public partial class LifeGame
         while (true)
         {
             Stand(step, friend);
-            if (step.Rewind != StorySet.InRewind) StorySet.Rewind(step.Rewind);
+            if (Session.Stage.Key == StageKey.Kinder && step.Rewind != StorySet.InRewind) StorySet.Rewind(step.Rewind);
             if (step.Do == "touchBand") yield return Story.Press(step.Goal, step.Prop);
             if (!Story.Aborted) yield return Story.Play(step.Beats, Session, step.Do == "minigame" ? done => StoryMinigame(step, done) : null);
             if (Story.Aborted) break;
@@ -216,7 +223,7 @@ public partial class LifeGame
             Persist();
             var prev = step;
             step = Session.ActiveStep;
-            if (finished != null || step == null || !step.Chains || !step.At.Same(prev.At)) break;
+            if (finished != null || step == null || !step.ChainsAfter(prev)) break;
         }
         autoArmed = !Story.Aborted;
         bool stay = next != null && !first;   // 다음 날 장면이 막 끝났으면 민준은 그대로 성 옆에
@@ -229,6 +236,7 @@ public partial class LifeGame
     /// <summary>장면이 시작될 때 주인공이 설 자리와 카메라</summary>
     void Stand(StoryStep step, Transform friend)
     {
+        if (StandStory(step, friend)) return;
         if (step.At.District == "school")
         {
             var look = StoryStage.CastlePos - StoryStage.Front;
@@ -261,7 +269,7 @@ public partial class LifeGame
         var game = Activities.GameFor(step.Activity, JsRandom.FromSystem(new System.Random()), Session.Data);
         Minigame.Begin(game, step.Goal, Activities.HelpText[step.Activity], g => { done(g); over = true; });
         while (!over) yield return null;
-        StorySet.Show(StoryStage.Castle.Standing);
+        if (Session.Stage.Key == StageKey.Kinder) StorySet.Show(StoryStage.Castle.Standing);
     }
 
     /// <summary>시기가 끝날 때의 장면 (저녁 광장). 성장 카드보다 먼저 나온다</summary>
@@ -272,6 +280,9 @@ public partial class LifeGame
         {
             StorySet.Show(StoryStage.Castle.None);
             StorySet.Sad(false);
+            storyLight = null;
+            StorySet.Dress("");
+            StorySet.DismissAll();
             PlaceFriend(null);
             BuildMarks();
             if (dayCycle) dayCycle.Go(2);
@@ -287,6 +298,25 @@ public partial class LifeGame
             yield return Story.Play(e.EndBeats, Session);
             CloseStoryScreen();
             then();
+        }
+    }
+
+    /// <summary>놓친 소리를 주민이 들려주는 짧은 장면 (대학생)</summary>
+    void PlayCatchUp(StoryEvent e, string npc)
+    {
+        StartCoroutine(Run());
+
+        IEnumerator Run()
+        {
+            npcFigures.TryGetValue(npc, out var who);
+            OpenStoryScreen();
+            StorySet.BeginScene(player, who);
+            if (who) FaceFriend(who);
+            yield return Story.Play(e.CatchBeats, Session);
+            bool done = !Story.Aborted;
+            if (done) { Session.FinishCatchUp(e); Persist(); }
+            CloseStoryScreen();
+            if (done) Toast("📖", "일기장의 소리 빈칸을 채웠어요", "", "pink");
         }
     }
 }

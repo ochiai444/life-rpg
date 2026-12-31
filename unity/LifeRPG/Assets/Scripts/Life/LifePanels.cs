@@ -414,6 +414,13 @@ public partial class LifeGame
                     CloseModal();
                     StartStory(story);
                 }, true));
+            if (Session.StoryCatchUp(info.Key) is { } late)
+                Row("« 비 오는 밤 이야기   (이야기 · 시간이 흐르지 않아요)", 76, Palette.Sodium * new Color(1, 1, 1, 0.35f), ("이야기 듣기", () =>
+                {
+                    afterModal = null;
+                    CloseModal();
+                    PlayCatchUp(late, info.Key);
+                }, true));
             bool talked = Session.Save.TalkedDay.TryGetValue(info.Key, out var td) && td == Session.Day;
             int? next = info.Resident != null ? Session.Data.StoryHearts.Cast<int?>().FirstOrDefault(x => x > h) : null;
             Row("💬 이야기하기   " + (talked ? "(오늘은 이미 하트를 받았어요)" : $"(하트 +1{(next != null ? $" · {next}개면 숨은 이야기" : "")})"), 76, null, ("이야기하기", () =>
@@ -600,6 +607,8 @@ public partial class LifeGame
         OpenModal("📝 성장 일기", () =>
         {
             var list = Session.Save.Diary;
+            if (Session.SoundSlots() is { } slots)
+                Row("« 비 오는 밤의 소리   " + string.Join("  ", slots.Select(x => x.Found ? $"<color=#FF8A2A>「{x.Text}」</color>" : "<color=#A9ADB4>[      ]</color>")), 60);
             if (list.Count == 0) Row("아직 쓴 일기가 없어요.", 60);
             foreach (var d in Enumerable.Reverse(list).Take(80))
                 Row($"<size=22><color=#A9ADB4>{d.Day}일차 {d.Slot}</color></size>  {d.Text}", 30 + 32 * Lines(d.Text, 52));

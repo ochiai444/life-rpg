@@ -11,12 +11,12 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
-public class StoryView : MonoBehaviour
+public partial class StoryView : MonoBehaviour
 {
     public bool Open { get; private set; }
     /// <summary>Esc 로 그만뒀는지</summary>
     public bool Aborted { get; private set; }
-    /// <summary>지금 기다리는 것 (Play 모드 확인용): text · choose · press</summary>
+    /// <summary>지금 기다리는 것 (Play 모드 확인용): text · choose · press · beat · hold · mute</summary>
     public string Waiting { get; private set; } = "";
     public string Shown => text.text;
 
@@ -35,6 +35,7 @@ public class StoryView : MonoBehaviour
     public void Build(Transform canvas, StoryStage storyStage)
     {
         stage = storyStage;
+        stage.View = this;
         root = UiKit.Stretch(canvas, "Story");
         var catcher = UiKit.Img(UiKit.Stretch(root, "ClickArea"), "Click", new Color(0, 0, 0, 0), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
         catcher.rectTransform.anchorMin = Vector2.zero; catcher.rectTransform.anchorMax = Vector2.one;
@@ -42,6 +43,7 @@ public class StoryView : MonoBehaviour
         var cb = catcher.gameObject.AddComponent<Button>();
         cb.transition = Selectable.Transition.None;
         cb.onClick.AddListener(() => Advance());
+        BuildSense();
         foreach (float y in new[] { 0f, 1f })
         {
             var b = UiKit.Img(root, "Band", new Color(0.02f, 0.025f, 0.04f, 0.88f), new Vector2(0.5f, y), Vector2.zero, Vector2.zero);
@@ -94,6 +96,7 @@ public class StoryView : MonoBehaviour
         openedAt = Time.unscaledTime;
         root.gameObject.SetActive(true);
         root.SetAsLastSibling();
+        ClearSense();
         Clear();
     }
 
@@ -102,6 +105,7 @@ public class StoryView : MonoBehaviour
         Open = false;
         Waiting = "";
         marksGroup.alpha = 0;
+        ClearSense();
         root.gameObject.SetActive(false);
     }
 
@@ -121,7 +125,8 @@ public class StoryView : MonoBehaviour
         foreach (var b in beats)
         {
             if (Aborted) yield break;
-            if (b.ByGrade != null) yield return Play(b.ForGrade(grade), session);
+            if (b.IfKind != null) yield return Play(session.StoryIf(b) ? b.Then : b.Else, session, minigame);
+            else if (b.ByGrade != null) yield return Play(b.ForGrade(grade), session);
             else if (b.Talk != null) yield return Talk(session.StoryTalk(b), session);
             else if (b.Line != null) { Say(b.Who, session.StoryName(b.Who), b.Line); yield return Read(b.Line); }
             else if (minigame != null && b.Cue.Contains("미니게임"))
@@ -138,18 +143,38 @@ public class StoryView : MonoBehaviour
     IEnumerator Cue(string cue)
     {
         Clear();
-        string fx = StoryStage.FxOf(cue);
-        bool silent = fx != null && fx[0] == '!';   // 만드는 사람에게 하는 말은 글로 보여 주지 않는다
-        if (silent) fx = fx.Substring(1);
-        text.text = silent ? "" : cue;
+        // 연출 표의 값: [!]이름[+이름…][|바꿔 보여 줄 자막]. ! 는 만드는 사람에게 하는 말이라 글로 보여 주지 않는다
+        string fx = StoryStage.FxOf(cue) ?? "", caption = cue;
+        bool silent = fx.StartsWith("!");
+        if (silent) { fx = fx.Substring(1); caption = ""; }
+        int bar = fx.IndexOf('|');
+        if (bar >= 0) { caption = fx.Substring(bar + 1); fx = fx.Substring(0, bar); }
+        text.text = caption;
         text.color = UiKit.Soft;
         text.fontStyle = FontStyle.Italic;
-        bool hasCard = fx != null && fx.StartsWith("card:");
-        if (hasCard) ShowCard(fx.Substring(5));
-        if (!string.IsNullOrEmpty(fx)) yield return stage.Play(fx);
-        if (!silent || hasCard) yield return Read(cue);
+        bool hasCard = false, acted = false;
+        foreach (var part in fx.Split('+'))
+        {
+            if (part == "") continue;
+            if (part.StartsWith("card:")) { ShowCard(part.Substring(5)); hasCard = true; }
+            if (IsAct(part)) { acted = true; yield return Act(part); }
+            else yield return Perform(part);
+            if (Aborted) yield break;
+        }
+        if (acted) { }
+        else if (caption != "" || hasCard) yield return Read(caption == "" ? cue : caption);
         else for (float t = 0; t < 0.4f && !Aborted; t += Time.deltaTime) yield return null;
         card.gameObject.SetActive(false);
+    }
+
+    /// <summary>몸으로 보여 주는 연출. Esc 를 누르면 끝까지 기다리지 않는다 (무대는 EndScene 이 치운다)</summary>
+    IEnumerator Perform(string fx)
+    {
+        bool done = false;
+        stage.StartCoroutine(Go());
+        while (!done && !Aborted) yield return null;
+
+        IEnumerator Go() { yield return stage.Play(fx); done = true; }
     }
 
     void Say(string who, string speaker, string line)
@@ -231,6 +256,7 @@ public class StoryView : MonoBehaviour
     static readonly Dictionary<string, string> CardNames = new()
     {
         ["flag"] = "종이 깃발", ["block"] = "빨간 블록", ["band"] = "남색 밴드", ["dolls"] = "인형 두 개", ["diary"] = "내일 칸",
+        ["slots"] = "소리 빈칸 다섯 개", ["sun"] = "어제 칸 옆의 해",
     };
 
     void ShowCard(string prop)
@@ -257,6 +283,17 @@ public class StoryView : MonoBehaviour
                     Art(shirt, x, -50, 80, 100); Art(0xE0A27A, x, 38, 96, 84); Art(hair, x, 84, 104, 26);
                     Art(0x1A1414, x - 20, 36, 11, 16); Art(0x1A1414, x + 20, 36, 11, 16);
                 }
+                break;
+            case "slots":
+                Art(0xF4F1E8, 0, 0, 290, 210);
+                for (int i = 0; i < 5; i++) { Art(0xFF6B1A, -108 + i * 54, -40, 44, 60); Art(0xF4F1E8, -108 + i * 54, -40, 36, 52); }
+                for (int i = 0; i < 3; i++) Art(0x9AA0AA, -30, 74 - i * 30, 190, 9);
+                break;
+            case "sun":
+                Art(0xF4F1E8, 0, 0, 290, 210);
+                for (int i = 0; i < 4; i++) Art(0x9AA0AA, -60, 66 - i * 34, 130, 9);
+                for (int i = 0; i < 4; i++) Art(0xFFB02E, 82, 20, 104, 12, i * 45);
+                Art(0xFFD23F, 82, 20, 56, 56, 45); Art(0xFFD23F, 82, 20, 56, 56);
                 break;
             case "diary":
                 Art(0xF4F1E8, -76, 0, 146, 210); Art(0xF4F1E8, 76, 0, 146, 210);
@@ -307,11 +344,20 @@ public class StoryView : MonoBehaviour
     void Update()
     {
         if (!Open || !root.gameObject.activeSelf) return;
-        marksGroup.alpha = stage.Gray * (0.65f + 0.35f * Mathf.Sin(Time.time * 3.2f));
+        PaintSense(Time.deltaTime);
+        marksGroup.alpha = stage.Gray * (1 - dark) * (0.65f + 0.35f * Mathf.Sin(Time.time * 3.2f));
         var kb = Keyboard.current;
         if (kb == null) return;
         if (kb.escapeKey.wasPressedThisFrame) { Abort(); return; }
         bool go = kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame;
+        if (Waiting == "mute")
+        {
+            if (kb.digit1Key.wasPressedThisFrame || kb.numpad1Key.wasPressedThisFrame) MuteSound(0);
+            if (kb.digit2Key.wasPressedThisFrame || kb.numpad2Key.wasPressedThisFrame) MuteSound(1);
+            if (kb.digit3Key.wasPressedThisFrame || kb.numpad3Key.wasPressedThisFrame) MuteSound(2);
+            if (kb.digit4Key.wasPressedThisFrame || kb.numpad4Key.wasPressedThisFrame) MuteSound(3);
+            return;
+        }
         if (Waiting != "choose") { if (go || kb.eKey.wasPressedThisFrame) Advance(); return; }
         if (kb.upArrowKey.wasPressedThisFrame || kb.wKey.wasPressedThisFrame) Select((selected + count - 1) % count);
         if (kb.downArrowKey.wasPressedThisFrame || kb.sKey.wasPressedThisFrame) Select((selected + 1) % count);

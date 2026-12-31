@@ -8,12 +8,15 @@ using System.Linq;
 
 namespace LifeRpg.Core
 {
-    /// <summary>장면 조각 하나: 연출(Cue) · 대사(Who, Line) · 고르기(Talk) · 미니게임 등급별(ByGrade) 중 하나</summary>
+    /// <summary>장면 조각 하나: 연출(Cue) · 대사(Who, Line) · 고르기(Talk) · 미니게임 등급별(ByGrade) · 조건(IfKind) 중 하나</summary>
     public sealed class StoryBeat
     {
         public string Cue, Who, Line;
         public Conversation Talk;
         public List<(Grade[] grades, List<StoryBeat> beats)> ByGrade;
+        /// <summary>조건: seen(그 이벤트를 끝냈는지) · story(들은 숨은 이야기 "주민:제목")</summary>
+        public string IfKind, IfValue;
+        public List<StoryBeat> Then, Else;
 
         public List<StoryBeat> ForGrade(Grade g)
         {
@@ -24,26 +27,28 @@ namespace LifeRpg.Core
 
     public sealed class StoryAt
     {
-        public string World = "town", District, Spot, Npc;
-        public bool Same(StoryAt o) => o != null && World == o.World && District == o.District && Spot == o.Spot && Npc == o.Npc;
+        public string World = "town", District, Spot, Npc, Near;
+        public bool Same(StoryAt o) => o != null && World == o.World && District == o.District && Spot == o.Spot && Npc == o.Npc && Near == o.Near;
     }
 
     public sealed class StoryStep
     {
-        public string Id, Goal, Mode, Do, Prop, Activity;
+        public string Id, Goal, Mode, Look, Do, Prop, Activity;
         public int Count = 1;
         public StoryAt At;
         public List<StoryBeat> Beats = new();
         public bool Rewind => Mode == "rewind";
-        /// <summary>앞 단계가 끝나면 조작을 돌려주지 않고 이어지는 단계</summary>
-        public bool Chains => Do is "watch" or "touchBand" or "tomorrow";
+        /// <summary>아기의 기억: 까만 화면에 소리와 뭉개진 불빛만</summary>
+        public bool Memory => Mode == "memory";
+        /// <summary>앞 단계가 끝나면 조작을 돌려주지 않고 이어지는 단계 (기억 속으로 들어가고 나올 때도 이어진다)</summary>
+        public bool ChainsAfter(StoryStep prev) => Memory || prev.Memory || (Do is "watch" or "touchBand" or "tomorrow" && At.Same(prev.At));
     }
 
     public sealed class StoryEvent
     {
         /// <summary>게임에서 열리는 이벤트</summary>
-        public static readonly string[] Ready = { "kinder-main" };
-        static readonly string[] DoTypes = { "talk", "minigame", "pickup", "goto", "watch", "touchBand", "tomorrow" };
+        public static readonly string[] Ready = { "baby-main", "kinder-main" };
+        static readonly string[] DoTypes = { "talk", "minigame", "pickup", "goto", "watch", "touchBand", "tomorrow", "beat", "followColor", "listen", "run" };
 
         public string Id, Title, StartNpc, HeartNpc;
         public StageKey Stage;
@@ -59,6 +64,10 @@ namespace LifeRpg.Core
         public List<string> MissedSets = new();
         public string MissedDiary, EndDiary;
         public List<StoryBeat> EndBeats;
+        // 놓친 소리를 대학생 때 채우는 짧은 장면
+        public string CatchNpc;
+        public List<StoryBeat> CatchBeats;
+        public List<string> CatchSets = new();
         /// <summary>이 이벤트가 쓰는, 아직 만들지 않은 기능</summary>
         public readonly SortedSet<string> Missing = new();
 
@@ -84,7 +93,7 @@ namespace LifeRpg.Core
             {
                 var step = e.ReadStep(s);
                 if (Array.IndexOf(DoTypes, step.Do) < 0) e.Missing.Add("do." + step.Do);
-                if (step.Mode != null && !step.Rewind) e.Missing.Add("mode." + step.Mode);
+                if (step.Mode != null && !step.Rewind && !step.Memory) e.Missing.Add("mode." + step.Mode);
                 if (J.Get(s, "wait") != null) e.Missing.Add("step.wait");
                 e.Steps.Add(step);
             }
@@ -111,7 +120,14 @@ namespace LifeRpg.Core
                 e.EndBeats = e.ReadBeats(J.Get(end, "beats"));
                 e.EndDiary = J.Str(end, "diary");
             }
-            if (J.Get(o, "catchUp") != null) e.Missing.Add("catchUp");
+            var late = J.Get(o, "catchUp");
+            if (late is Dictionary<string, object>)
+            {
+                e.CatchNpc = J.Str(late, "npc");
+                e.CatchBeats = e.ReadBeats(J.Get(late, "beats"));
+                e.CatchSets = J.Strings(J.Get(late, "sets"));
+                if (J.Str(late, "stage") != "university") e.Missing.Add("catchUp.stage");
+            }
             return e;
         }
 
@@ -121,9 +137,9 @@ namespace LifeRpg.Core
             var at = J.Get(s, "at");
             return new StoryStep
             {
-                Id = J.Str(s, "id"), Goal = J.Str(s, "goal", ""), Mode = J.Str(s, "mode"),
+                Id = J.Str(s, "id"), Goal = J.Str(s, "goal", ""), Mode = J.Str(s, "mode"), Look = J.Str(s, "look"),
                 Do = J.Str(act, "type"), Prop = J.Str(act, "prop"), Activity = J.Str(act, "activity"), Count = Math.Max(1, J.Int(act, "count", 1)),
-                At = new StoryAt { World = J.Str(at, "world", "town"), District = J.Str(at, "district"), Spot = J.Str(at, "spot"), Npc = J.Str(at, "npc") },
+                At = new StoryAt { World = J.Str(at, "world", "town"), District = J.Str(at, "district"), Spot = J.Str(at, "spot"), Npc = J.Str(at, "npc"), Near = J.Str(at, "near") },
                 Beats = ReadBeats(J.Get(s, "beats")),
             };
         }
@@ -138,7 +154,18 @@ namespace LifeRpg.Core
                 if (talk != null) { beat.Talk = GameData.ReadConversation(talk); beat.Who = J.Str(talk, "who"); }
                 if (J.Get(b, "byGrade") is Dictionary<string, object> bg)
                     beat.ByGrade = bg.Select(kv => (kv.Key.Split(',').Select(ParseGrade).ToArray(), ReadBeats(kv.Value))).ToList();
-                if (beat.Cue == null && beat.Line == null && beat.Talk == null && beat.ByGrade == null)
+                if (J.Get(b, "if") is Dictionary<string, object> cond && cond.Count == 1)
+                {
+                    var c = cond.First();
+                    if (c.Key is "seen" or "story")
+                    {
+                        (beat.IfKind, beat.IfValue) = (c.Key, c.Value as string);
+                        beat.Then = ReadBeats(J.Get(b, "then"));
+                        beat.Else = ReadBeats(J.Get(b, "else"));
+                    }
+                    else { Missing.Add("if." + c.Key); continue; }
+                }
+                if (beat.Cue == null && beat.Line == null && beat.Talk == null && beat.ByGrade == null && beat.IfKind == null)
                 {
                     Missing.Add("beat." + string.Join("+", (b as Dictionary<string, object>)?.Keys.OrderBy(k => k) ?? Enumerable.Empty<string>()));
                     continue;

@@ -8,7 +8,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
-public class StoryStage : MonoBehaviour
+public partial class StoryStage : MonoBehaviour
 {
     public enum Castle { None, Building, Standing, Rubble, Big }
 
@@ -46,7 +46,7 @@ public class StoryStage : MonoBehaviour
 
     public static string FxOf(string cue)
     {
-        foreach (var kv in Fx) if (cue.StartsWith(kv.Key)) return kv.Value;
+        foreach (var table in AllFx) foreach (var kv in table) if (cue.StartsWith(kv.Key)) return kv.Value;
         return null;
     }
 
@@ -249,6 +249,7 @@ public class StoryStage : MonoBehaviour
         gray = 0;
         volume.weight = 0;
         minjunSad = false;
+        EndCast();
         pc.AutoMove = null;
         Moving = false;
         if (cam) Destroy(cam.gameObject);
@@ -332,6 +333,7 @@ public class StoryStage : MonoBehaviour
                 if (minjunRig && minjunRig.animator) minjunRig.animator.SetTrigger(HeroRig.WaveId);
                 pc.Wave();
                 break;
+            default: yield return PlayMore(fx); break;
         }
     }
 
@@ -474,6 +476,7 @@ public class StoryStage : MonoBehaviour
             shake = Mathf.MoveTowards(shake, 0, Time.deltaTime);
             cam.transform.position = camPos + (Vector3)(Random.insideUnitCircle * shake * 0.16f);
         }
+        LateCast();
         if (!minjun || pc == null) return;
         if (LifeGame.I && LifeGame.I.StoryOpen)
         {

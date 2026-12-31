@@ -68,8 +68,24 @@ namespace LifeRpg.Core
         {
             if (StoryDone(e.Id, "next")) return;
             MarkStory(e, "next");
-            if (Save.TalkMemory.TryGetValue(e.TomorrowMemory, out var v) && e.NextDiary.TryGetValue(v, out var text)) AddDiary("« " + text);
+            // 내일 칸에서 고른 것에 맞는 일기. 고르지 않는 이야기(아기)는 all 하나
+            if (e.NextDiary.TryGetValue("all", out var text) || (Save.TalkMemory.TryGetValue(e.TomorrowMemory, out var v) && e.NextDiary.TryGetValue(v, out text))) AddDiary("« " + text);
         }
+
+        /// <summary>장면 안의 조건 (그 이벤트를 끝냈는지 · 숨은 이야기를 들었는지)</summary>
+        public bool StoryIf(StoryBeat b) => b.IfKind == "seen" ? StorySeen(b.IfValue) : Save.Stories.Contains(b.IfValue);
+
+        /// <summary>소리를 못 찾은 채 대학생이 됐을 때, 이 주민이 들려줄 짧은 이야기 (없으면 null)</summary>
+        public StoryEvent StoryCatchUp(string npcKey) => Stage.Key != StageKey.University || ActiveStory != null ? null : ReadyStories.FirstOrDefault(e =>
+            e.CatchBeats != null && e.CatchNpc == npcKey && e.CatchSets.Any(x => !Save.StorySets.Contains(x)));
+
+        public void FinishCatchUp(StoryEvent e) => AddSets(e.CatchSets);
+
+        /// <summary>비 오는 밤의 다섯 소리: 일기장 빈칸과 찾은 소리. 빈칸이 아직 없으면 null</summary>
+        public (string Text, bool Found)[] SoundSlots() => !Save.StorySets.Contains("sound-slots") ? null : SoundNames
+            .Select(x => (x.text, Save.StorySets.Contains(x.set))).ToArray();
+        static readonly (string set, string text)[] SoundNames =
+            { ("sound-ting", "땡"), ("sound-voice", "여, 여기요"), ("sound-pang", "팡"), ("sound-step", "타닥, 탁"), ("sound-tok", "톡, 톡") };
 
         /// <summary>지나간 시기의 이야기 정리: 못 본 것은 놓친 것으로 (일기 한 줄), 다음 날 장면이 남았으면 일기만</summary>
         public void SettleStories()

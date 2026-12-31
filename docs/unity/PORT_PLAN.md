@@ -222,4 +222,16 @@
 - [x] 왼쪽 위 「« 이야기」 칸에 지금 할 일과 거리. 이야기하는 동안 민준(말 걸기 자리 포함)은 성 옆에 있다.
 - [x] 저장(버전 2 그대로, 칸만 더함): `storySeen` · `storyActive` · `storyStep` · `storySets` · `storyDone`. 예전 저장도 그대로 열린다.
 - [x] 테스트 `StoryTests` 8개 (모두 122개). 바로 해 보기: Play 모드에서 `unity command script run --file AgentScripts/TryStory.cs --entry TryStory.Go` (`--args '["fall"]'` 로 단계, `'["next"]'` 는 다음 날).
-- [ ] 다음: 아기 · 초등 · 중학 · 고등 메인 (2번) → 병원 복도와 대학 메인 · 에필로그 (3번) → 의뢰 12개 (4번).
+
+## 본편 줄거리 2단계: 아기 · 초등 · 중학 · 고등 메인 (브랜치 `life-merge-season`, 2027-01-01)
+
+공통으로 더한 것
+
+- [x] 파일: `StorySense.cs`(어두운 화면의 불빛 · 소리 자막 · 손으로 하는 일), `StoryStageCast.cs`(인물 데려오기 · 걷기 · 꾸밈 · 비), `StorySounds.cs`(소리 합성, 처음 쓸 때 만든다), `LifeGameStoryPlaces.cs`(단계마다 누가 어디에 · 어떤 빛), 이야기마다 `StoryStage<시기>.cs`. 이야기용 카메라는 모두 `StoryStage` 쪽에 있다.
+- [x] 손으로 하는 일 셋: `beat` 소리에 맞춰 누르기, `hold` 누르고 있기, `mute` 소리 줄이기. 실패는 없고, 가만히 있어도 잠시 뒤 넘어가며, Esc 로 그만둔다.
+- [x] `TryStory` 는 모든 이야기를 단계별로 띄우고, 저장은 `Temp/TryStory` 에만 한다 (본편 `save.json` 은 건드리지 않는다).
+
+이야기
+
+- [x] 아기 「비 오는 밤의 다섯 소리」: 방 장면 → 까만 화면에 뭉개진 불빛과 소리만 있는 기억 → 방. 끝나면 성장 일기 맨 위에 소리 빈칸 다섯 개.
+- [ ] 다음: 병원 복도와 대학 메인 · 에필로그 (3번) → 의뢰 12개 (4번).

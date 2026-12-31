@@ -32,7 +32,14 @@ namespace LifeRpg.Tests
         }
 
         static IEnumerable<StoryBeat> Flat(IEnumerable<StoryBeat> beats) =>
-            beats.SelectMany(b => b.ByGrade == null ? new[] { b } : b.ByGrade.SelectMany(g => Flat(g.beats)));
+            beats.SelectMany(b => b.ByGrade != null ? b.ByGrade.SelectMany(g => Flat(g.beats)) : b.IfKind != null ? Flat(b.Then).Concat(Flat(b.Else)) : new[] { b });
+
+        /// <summary>그 이벤트가 열리는 레벨 · 시간의 새 판</summary>
+        LifeSession Opened(string id)
+        {
+            var e = data.StoryEvents.Single(x => x.Id == id);
+            return At(e.MinLevel, Array.IndexOf(Rules.Slots, e.Slots[0]));
+        }
 
         [Test] public void 대본_19개를_읽고_열리는_이벤트는_빠진_기능이_없다()
         {
@@ -42,7 +49,7 @@ namespace LifeRpg.Tests
             {
                 var e = data.StoryEvents.Single(x => x.Id == id);
                 Assert.IsEmpty(e.Missing, id);
-                foreach (var b in Flat(e.Steps.SelectMany(s => s.Beats).Concat(e.NextDay?.Beats ?? new()).Concat(e.EndBeats ?? new())))
+                foreach (var b in Flat(e.Steps.SelectMany(s => s.Beats).Concat(e.NextDay?.Beats ?? new()).Concat(e.EndBeats ?? new()).Concat(e.CatchBeats ?? new())))
                 {
                     if (b.Talk != null) Assert.That(b.Talk.First.Choices.Count, Is.InRange(2, 3), b.Talk.Id);
                     if (b.Line != null) Assert.IsNotEmpty(b.Who, b.Line);
@@ -53,7 +60,7 @@ namespace LifeRpg.Tests
 
         [Test] public void 레벨_4_아침이나_오후에_민준에게만_열린다()
         {
-            Assert.IsNull(At(3).StoryToStart());
+            Assert.IsNull(At(3).StoryToStart(), "유치원 레벨 3");
             Assert.AreEqual(Id, At(4).StoryToStart("minjun").Id);
             Assert.AreEqual(Id, At(4, 1).StoryToStart().Id);
             Assert.IsNull(At(4, 2).StoryToStart(), "저녁에는 안 열린다");
@@ -132,6 +139,71 @@ namespace LifeRpg.Tests
             Assert.IsNotNull(s.FinishAction(ActionKey.Intel, Grade.Good).StageEnd);
             Assert.IsFalse(s.Save.Diary.Any(d => d.Text.Contains("무너진 적이 있다")));
             Assert.AreEqual(1, s.Save.Diary.Count(d => d.Text.Contains("민준이 옆에 앉아 있었다")));
+        }
+
+        [Test] public void 열리는_이야기마다_끝까지_가고_보상과_다음_날_일기가_남는다()
+        {
+            foreach (var id in StoryEvent.Ready)
+            {
+                var s = Opened(id);
+                var e = s.StoryById(id);
+                Assert.AreEqual(e, s.StoryToStart(e.StartNpc), id);
+                double coins = s.Save.Coins, fatigue = s.C.Fatigue;
+                var before = (s.C.Xp, s.C.Turn);
+                s.StartStory(e);
+                foreach (var step in e.Steps)
+                {
+                    Assert.AreEqual(step.Id, s.ActiveStep.Id);
+                    foreach (var talk in Flat(step.Beats).Where(b => b.Talk != null))
+                        for (var run = s.StoryTalk(talk); !run.Done;) Assert.IsNotEmpty(run.Choose(0).Reply, talk.Talk.Id);
+                    s.AdvanceStory();
+                }
+                Assert.IsNull(s.ActiveStory, id);
+                Assert.AreEqual(coins + e.Coins, s.Save.Coins, id);
+                Assert.AreEqual((before, fatigue), ((s.C.Xp, s.C.Turn), s.C.Fatigue), id);
+                CollectionAssert.IsSubsetOf(e.Sets, s.Save.StorySets, id);
+                var next = At(e.MinLevel, (s.C.Turn / 3 + 1) * 3, SaveData.FromJson(s.Save.ToJson()));
+                Assert.AreEqual(e, next.StoryNextDay(), id);
+                int lines = next.Save.Diary.Count;
+                next.FinishNextDay(e);
+                Assert.AreEqual(lines + 1, next.Save.Diary.Count, id + " 다음 날 일기");
+            }
+        }
+
+        [Test] public void 아기는_저녁에_엄마에게_열리고_기억은_끊기지_않고_이어진다()
+        {
+            Assert.IsNull(At(2, 0).StoryToStart(), "아침에는 안 열린다");
+            Assert.AreEqual("baby-main", At(2, 2).StoryToStart("mom").Id);
+            var steps = data.StoryEvents.Single(e => e.Id == "baby-main").Steps;
+            for (int i = 1; i < steps.Count; i++) Assert.IsTrue(steps[i].ChainsAfter(steps[i - 1]), steps[i].Id);
+        }
+
+        [Test] public void 소리_빈칸은_아기_이야기부터_생기고_찾은_것만_채워진다()
+        {
+            var s = Opened("baby-main");
+            Assert.IsNull(s.SoundSlots());
+            s.StartStory(s.StoryToStart("mom"));
+            while (s.ActiveStory != null) s.AdvanceStory();
+            Assert.AreEqual(5, s.SoundSlots().Length);
+            Assert.IsFalse(s.SoundSlots().Any(x => x.Found));
+            s.Save.StorySets.Add("sound-step");
+            Assert.AreEqual("타닥, 탁", s.SoundSlots().Single(x => x.Found).Text);
+            // 못 보고 유치원에 가도 빈칸은 생긴다
+            var kinder = At(4);
+            kinder.SettleStories();
+            Assert.AreEqual(5, kinder.SoundSlots().Length);
+            Assert.IsTrue(kinder.Save.Diary.Any(d => d.Text.Contains("빈칸을 다섯 개")));
+        }
+
+        [Test] public void 장면_안의_조건은_끝낸_이야기와_들은_숨은_이야기를_본다()
+        {
+            var s = At(4);
+            var seen = new StoryBeat { IfKind = "seen", IfValue = "kinder-main" };
+            var told = new StoryBeat { IfKind = "story", IfValue = "coach:주장 완장" };
+            Assert.IsFalse(s.StoryIf(seen) || s.StoryIf(told));
+            s.Save.StorySeen["kinder-main"] = 1;
+            s.Save.Stories.Add("coach:주장 완장");
+            Assert.IsTrue(s.StoryIf(seen) && s.StoryIf(told));
         }
 
         [Test] public void 예전_저장에는_줄거리_칸이_없어도_열린다()

@@ -61,15 +61,55 @@ public class Sfx : MonoBehaviour
         }
     }
 
+    /// <summary>줄거리 소리는 처음 쓸 때 만든다</summary>
+    bool Has(string name)
+    {
+        if (clips.ContainsKey(name)) return true;
+        var c = StorySounds.Make(name);
+        if (c) clips[name] = c;
+        return c;
+    }
+
     public void Play(string name)
     {
-        if (clips.TryGetValue(name, out var c)) sfx.PlayOneShot(c, sfxVolume);
+        if (Has(name) && clips.TryGetValue(name, out var c)) sfx.PlayOneShot(c, sfxVolume);
     }
 
     /// <summary>크기를 정해서 (0~1, 부딪친 세기 등)</summary>
     public void Play(string name, float volume)
     {
-        if (clips.TryGetValue(name, out var c)) sfx.PlayOneShot(c, sfxVolume * Mathf.Clamp01(volume));
+        if (Has(name) && clips.TryGetValue(name, out var c)) sfx.PlayOneShot(c, sfxVolume * Mathf.Clamp01(volume));
+    }
+
+    // 되풀이해서 트는 소리 (빗소리 · 숨소리 …): 크기를 정하면 천천히 그 크기로 간다. 0 이면 꺼진다
+    readonly Dictionary<string, (AudioSource src, float goal)> loops = new();
+    public void Loop(string name, float volume)
+    {
+        if (!loops.TryGetValue(name, out var l))
+        {
+            if (volume <= 0 || !Has(name)) return;
+            var src = gameObject.AddComponent<AudioSource>();
+            src.clip = clips[name];
+            src.loop = true;
+            src.volume = 0;
+            src.Play();
+            l = (src, 0);
+        }
+        loops[name] = (l.src, Mathf.Clamp01(volume) * sfxVolume);
+    }
+
+    public void StopLoops() { foreach (var k in new List<string>(loops.Keys)) Loop(k, 0); }
+
+    void Update()
+    {
+        if (loops.Count == 0) return;
+        string gone = null;
+        foreach (var kv in loops)
+        {
+            kv.Value.src.volume = Mathf.MoveTowards(kv.Value.src.volume, kv.Value.goal, Time.deltaTime * 1.4f);
+            if (kv.Value.goal <= 0 && kv.Value.src.volume <= 0) gone = kv.Key;
+        }
+        if (gone != null) { Destroy(loops[gone].src); loops.Remove(gone); }
     }
 
     /// <summary>배경 음악을 멈추거나 다시 튼다 (줄거리 장면)</summary>
