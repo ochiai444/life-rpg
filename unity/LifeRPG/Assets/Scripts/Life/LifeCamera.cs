@@ -265,7 +265,7 @@ public class LifeCamera : MonoBehaviour
         eyeY = Mathf.Lerp(eyeY, y, k);
         eyeZ = Mathf.Lerp(eyeZ, z, k);
         float room = Mathf.Max(0, (cc ? cc.radius * scale : 0.15f) - S.nearClip * 1.6f);
-        return player.position + Vector3.up * (eyeY + (y - eyeY) * S.firstBob) + turn * Vector3.forward * Mathf.Clamp(eyeZ, 0, room);
+        return player.position + Vector3.up * (eyeY + (y - eyeY) * S.firstBob) + turn * Vector3.forward * Mathf.Lerp(Mathf.Clamp(eyeZ, 0, room), room, S.firstLean * Mathf.InverseLerp(0, 35, pitch));
     }
 
     /// <summary>2인칭: 바로 앞이 벽이면 옆으로 비켜서 얼굴이 보이는 자리를 찾는다</summary>

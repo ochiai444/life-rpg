@@ -20,6 +20,8 @@ MonoBehaviour:
   figurePivotHeight: 1.4
   figureDistance: 4.6
   figureVerticalArm: 0.3
+  firstMaxPitch: 64
+  firstLean: 0.8
   startPitch: 14
   minPitch: -25
   maxPitch: 55

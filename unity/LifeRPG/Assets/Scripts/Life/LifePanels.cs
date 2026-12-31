@@ -739,11 +739,14 @@ public partial class LifeGame
     }
 
     // ---------------- 메뉴 ----------------
+    /// <summary>긴 경로는 뒤쪽(폴더 이름과 파일 이름)만</summary>
+    static string ShortPath(string p) => "…" + Path.DirectorySeparatorChar + Path.Combine(Path.GetFileName(Path.GetDirectoryName(p)), Path.GetFileName(p));
+
     void ShowMenu()
     {
         OpenModal("☰ 메뉴", () =>
         {
-            Row($"💾 저장 위치: <size=22>{Store.PathMain}</size>", 80, null, ("지금 저장", () => { Persist(); Toast("💾", "저장했어요", "", "mint"); }, true));
+            Row($"💾 저장 위치: <size=22>{ShortPath(Store.PathMain)}</size>", 80, null, ("지금 저장", () => { Persist(); Toast("💾", "저장했어요", "", "mint"); }, true));
             Row("🎒 가방", 70, null, ("열기", () => { CloseModal(); ShowBag(); }, true));
             Row("📖 도감", 70, null, ("열기", () => { CloseModal(); ShowCollection(); }, true));
             Row("📝 성장 일기", 70, null, ("열기", () => { CloseModal(); ShowDiary(); }, true));
