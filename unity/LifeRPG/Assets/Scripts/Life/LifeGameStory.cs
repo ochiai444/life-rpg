@@ -236,7 +236,7 @@ public partial class LifeGame
             StorySet.Fill(!InHome && (storyLight ?? Session.C.Turn % Rules.Slots.Length) == 2 ? 1 : 0);
             if (Session.Stage.Key == StageKey.Kinder && step.Rewind != StorySet.InRewind) StorySet.Rewind(step.Rewind);
             if (step.Do == "touchBand") yield return Story.Press(step.Goal, step.Prop);
-            if (step.Do == "give") yield return Story.Press(step.Goal, step.Prop, "건네기");
+            if (step.Do == "give") yield return Story.Press(step.Goal, step.Prop == "bread" ? "buns" : step.Prop, "건네기");
             if (!Story.Aborted) yield return Story.Play(step.Beats, Session, step.Do == "minigame" ? done => StoryMinigame(step, done) : null);
             if (Story.Aborted) break;
             first = false;
@@ -257,7 +257,7 @@ public partial class LifeGame
         // 사람과 꾸밈의 자리가 바뀌는 순간은 잠깐 어둠으로 가린다
         if (!Story.Aborted && next == null && !InHome && Session.Stage.Key != StageKey.Kinder) { Story.Dark(1, 0.35f); yield return new WaitForSeconds(0.4f); }
         autoArmed = !Story.Aborted;
-        bool stay = next != null && !first;   // 다음 날 장면이 막 끝났으면 민준은 그대로 성 옆에
+        bool stay = next != null && !first && Session.ActiveStory is not { Quest: true };   // 다음 날 장면이 막 끝났으면 민준은 그대로 성 옆에
         CloseStoryScreen();
         RefreshStory(!stay);
         // 장면에서 뛰어간 자리에 남았으면 말 걸기 자리도 거기로

@@ -60,7 +60,8 @@ public partial class StoryStage
         if (id == "") return;
         questSet = Group(transform, "Quest " + id, Vector3.zero);
         if (id == "storage") BuildStorage(questSet);
-        if (id == "alley") BuildShutter(questSet);
+        if (id is "alley" or "alley-open") BuildShutter(questSet);
+        if (id == "alley-open") RollShutter(ShutterUp);   // 「열지 못한 상자」를 끝낸 뒤
     }
 
     void BuildStorage(Transform p)
@@ -83,14 +84,16 @@ public partial class StoryStage
     void BuildShutter(Transform p)
     {
         var s = Group(p, "Shutter", Shutter);
-        Box(s, new Vector3(0, 1.15f, 0.05f), new Vector3(2.5f, 2.3f, 0.06f), 0x6E7178).gameObject.AddComponent<BoxCollider>();
-        for (int i = 0; i < 12; i++) Box(s, new Vector3(0, 0.1f + i * 0.19f, 0), new Vector3(2.4f, 0.13f, 0.05f), i % 2 == 0 ? 0x8A8D94 : 0x80838B);
+        Box(s, new Vector3(0, 1.15f, 0.1f), new Vector3(2.5f, 2.3f, 0.02f), 0x120D0A).gameObject.AddComponent<BoxCollider>();   // 어두운 가게 안
+        Lit(Box(s, new Vector3(0.3f, 0.45f, 0.085f), new Vector3(0.5f, 0.4f, 0.01f), 0xFFC98A), 0xFFC98A, 0.35f);
+        shutterDoor = Group(s, "Door", Vector3.zero);
+        for (int i = 0; i < 12; i++) { Box(shutterDoor, new Vector3(0, 0.1f + i * 0.19f, 0.05f), new Vector3(2.5f, 0.2f, 0.05f), 0x6E7178); Box(shutterDoor, new Vector3(0, 0.1f + i * 0.19f, 0), new Vector3(2.4f, 0.13f, 0.05f), i % 2 == 0 ? 0x8A8D94 : 0x80838B); }
         foreach (int k in new[] { -1, 1 }) Box(s, new Vector3(k * 1.27f, 1.15f, 0), new Vector3(0.12f, 2.35f, 0.14f), 0x4B4E5E);
         Box(s, new Vector3(0, 2.36f, 0), new Vector3(2.66f, 0.16f, 0.2f), 0x4B4E5E);
         foreach (var (x, y, w, h) in new[] { (-0.9f, 0.3f, 0.5f, 0.22f), (0.75f, 0.24f, 0.7f, 0.16f), (0.95f, 1.5f, 0.28f, 0.4f), (-1.0f, 1.25f, 0.24f, 0.55f), (0.1f, 0.1f, 0.4f, 0.1f) })
-            Box(s, new Vector3(x, y, -0.03f), new Vector3(w, h, 0.012f), 0x9A5530);
+            Box(shutterDoor, new Vector3(x, y, -0.03f), new Vector3(w, h, 0.012f), 0x9A5530);
         for (int n = 0; n < 2; n++) foreach (int k in new[] { -1, 1 })
-            Lit(Box(s, new Vector3(-0.2f + n * 0.36f, 1.95f + k * 0.13f, -0.04f), new Vector3(0.4f, 0.1f, 0.012f), 0xF4F1E8), 0xF4F1E8, 0.35f).localRotation = Quaternion.Euler(0, 0, k * 42);
+            Lit(Box(shutterDoor, new Vector3(-0.2f + n * 0.36f, 1.95f + k * 0.13f, -0.04f), new Vector3(0.4f, 0.1f, 0.012f), 0xF4F1E8), 0xF4F1E8, 0.35f).localRotation = Quaternion.Euler(0, 0, k * 42);
     }
 
     static Transform OldPhone(Transform parent, Vector3 pos)

@@ -274,6 +274,7 @@ public partial class StoryStage
     void EndQuests()
     {
         EndHighQuests();
+        EndUniversityQuests();
         yellowAt = holder = bundled = oldUmbrella = heldThing = null;
         foreach (var id in new[] { "baker", "cafe" }) { var t = Who(id); if (t) t.gameObject.SetActive(true); }   // 되감기 동안 숨긴 주민
     }

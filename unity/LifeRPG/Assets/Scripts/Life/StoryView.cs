@@ -263,7 +263,8 @@ public partial class StoryView : MonoBehaviour
         ["whistle"] = "낡은 호루라기", ["rice"] = "식은 떡볶이", ["plain"] = "무늬 없는 밴드",
         ["needle"] = "뜨개바늘", ["letter"] = "밴드 안쪽의 글자", ["bread"] = "마지막 단팥빵", ["candy"] = "할머니의 사탕",
         ["cake"] = "옆으로 누운 케이크", ["forward-band"] = "직접 뜬 작은 밴드", ["towel"] = "마른 수건", ["dino-box"] = "공룡 스티커 상자", ["new-day"] = "새 내일 칸",
-        ["sock"] = "양말 한 짝", ["pencil"] = "연필", ["plan"] = "유나의 계획표", ["plan-half"] = "계획표 반쪽", ["memo"] = "유나의 쪽지", ["shoes"] = "끈이 꽁꽁 묶인 운동화", ["half-bread"] = "단팥빵 반쪽",
+        ["sock"] = "양말 한 짝", ["pencil"] = "연필", ["buns"] = "단팥빵", ["chest"] = "« 가 찍힌 나무 상자", ["chest-in"] = "상자 안", ["key"] = "가게 열쇠", ["yarn-ball"] = "짝 없는 주황 실뭉치", ["recipe"] = "단팥빵 레시피", ["dough"] = "반죽 열두 개", ["regulars"] = "미나의 단골 노트", ["last-bread"] = "남은 빵 하나",
+        ["plan"] = "유나의 계획표", ["plan-half"] = "계획표 반쪽", ["memo"] = "유나의 쪽지", ["shoes"] = "끈이 꽁꽁 묶인 운동화", ["half-bread"] = "단팥빵 반쪽",
         ["note"] = "은지의 수첩", ["phone"] = "옛 전화기의 수화기", ["tape"] = "오래된 테이프", ["cassette"] = "고장 난 카세트", ["cassette-back"] = "카세트 뒷면",
         ["duck"] = "오리 손잡이 우산", ["dots"] = "물방울무늬 우산", ["old"] = "살이 휜 노란 우산",
         ["blue"] = "파란 실", ["white"] = "하얀 실", ["orange"] = "실 세 가지", ["threads"] = "실 세 가지", ["tag"] = "이름표", ["bracelet"] = "» 팔찌", ["pair-bands"] = "« 와 »", ["bell"] = "오븐 종", ["bag"] = "따뜻한 빵 봉지",
@@ -448,6 +449,53 @@ public partial class StoryView : MonoBehaviour
                 break;
             case "half-bread":
                 Art(0xE8D2A8, 0, -64, 220, 70, 3); Art(0xB8743A, -12, 10, 140, 132, 6); Art(0xD9954E, -14, 24, 126, 96, 6); Art(0x4A1E1A, 60, 6, 26, 104, 6); Art(0x5E2822, 66, -22, 22, 40, 6);
+                break;
+            case "chest":
+                Art(0x8A5A3B, 0, -30, 240, 130); Art(0x9C6A42, 0, 50, 256, 50); Art(0x6B4A32, 0, 22, 256, 6);
+                foreach (int s in new[] { -1, 0, 1 }) { Art(0xE8DCC0, s * 82, -10, 14, 172); Art(0xE8DCC0, s * 82, 78, 30, 22, 45); }
+                UiKit.Label(card, "art", "«", 92, Palette.Sodium, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(42, -26), new Vector2(110, 110)).fontStyle = FontStyle.Bold;
+                break;
+            case "chest-in": case "key": case "yarn-ball":
+            {
+                void Key(float x, float y, float k) { Art(0xC9A23A, x - 50 * k, y, 70 * k, 70 * k); Art(0xC9A23A, x - 50 * k, y, 70 * k, 70 * k, 45); Art(0x151A22, x - 50 * k, y, 28 * k, 28 * k, 45); Art(0xC9A23A, x + 36 * k, y, 120 * k, 18 * k); Art(0xC9A23A, x + 60 * k, y - 20 * k, 16 * k, 30 * k); Art(0xC9A23A, x + 88 * k, y - 16 * k, 16 * k, 24 * k); }
+                void Yarn(float x, float y, float k) { Art(0xFF6B1A, x, y, 130 * k, 130 * k); Art(0xFF6B1A, x, y, 130 * k, 130 * k, 45); for (int i = 0; i < 4; i++) Art(0xD9530F, x + (i - 1.5f) * 26 * k, y, 7 * k, 126 * k, 24); Art(0xFF6B1A, x + 80 * k, y - 66 * k, 90 * k, 7 * k, -10); }
+                if (prop == "key") { Key(-14, 6, 1.1f); break; }
+                if (prop == "yarn-ball") { Yarn(-10, 10, 1.1f); break; }
+                Art(0x5A3A26, 0, 0, 290, 210); Art(0x2B1C12, 0, 0, 266, 186);
+                Key(-62, 48, 0.72f); Yarn(76, 30, 0.6f);
+                Art(0x4B4E5E, -52, -46, 130, 76); Art(0xF4F1E8, -52, -38, 104, 34); foreach (int s in new[] { -1, 1 }) Art(0x4B4E5E, -52 + s * 24, -40, 14, 14, 45);
+                break;
+            }
+            case "recipe":
+            {
+                Art(0xF0E6D2, 0, 0, 210, 230); Art(0xD9CDB2, 0, 0, 4, 230); Art(0xD9CDB2, 0, 38, 210, 4); Art(0xD9CDB2, 0, -38, 210, 4);
+                for (int i = 0; i < 6; i++) Art(0x6B4A32, -26 + i % 2 * 8, 90 - i * 24, 120 - i % 3 * 16, 5);
+                Art(0xFFFFFF, 52, -66, 46, 42); for (int i = 0; i < 4; i++) Art(0xFFFFFF, 34 + i * 13, -36 + (i is 1 or 2 ? 6 : 0), 9, 30);   // 밀가루 손자국
+                Art(0xFFFFFF, 80, -58, 9, 24, -50);
+                break;
+            }
+            case "dough":
+                Art(0x8A5A3B, 0, 0, 300, 220);
+                for (int i = 0; i < 12; i++)
+                {
+                    float x = -102 + i % 4 * 68, y = 66 - i / 4 * 66;
+                    if (i == 10) { Art(0xF2DDB4, x, y - 12, 62, 14); Art(0xF2DDB4, x + 2, y + 8, 34, 34, 6); Art(0xE0C590, x + 2, y - 3, 36, 6); continue; }   // 설명하기 어려운 하나
+                    Art(0xF2DDB4, x, y, 44, 44); Art(0xF2DDB4, x, y, 44, 44, 45); Art(0xFFF0D0, x - 7, y + 8, 14, 10);
+                }
+                break;
+            case "regulars":
+            {
+                Art(0x3F6E66, 0, 0, 250, 220); Art(0xF8F0E3, 6, 0, 226, 204);
+                for (int i = 0; i < 5; i++) Art(0xD9CDB2, 6, 48 - i * 32, 196, 3);
+                for (int i = 1; i < 5; i++) Art(0x9A8E78, -30 + i * 7, 60 - i * 32, 100 - i * 8, 6);
+                UiKit.Label(card, "art", "1. " + LifeGame.I.Session.C.Name, 30, Palette.Hex(0xD9530F), TextAnchor.MiddleLeft, new Vector2(0.5f, 0.5f), new Vector2(6, 68), new Vector2(190, 44)).fontStyle = FontStyle.Bold;
+                break;
+            }
+            case "last-bread":
+                Art(0xE6E0D0, 0, -40, 280, 34); Art(0xF8F4EA, 0, -26, 250, 16); Art(0xB8743A, 0, 16, 136, 78); Art(0xD9954E, 0, 28, 124, 58); Art(0xF0C080, -22, 42, 44, 12); Art(0x2B1C12, 0, 34, 18, 8);
+                break;
+            case "buns":
+                foreach (int s in new[] { -1, 1 }) { float x = s * 66, y = s * -10; Art(0xB8743A, x, y, 122, 84); Art(0xD9954E, x, y + 12, 110, 64); Art(0xF0C080, x - 20, y + 28, 40, 12); Art(0x2B1C12, x, y + 18, 18, 8); }
                 break;
             case "note":
             {

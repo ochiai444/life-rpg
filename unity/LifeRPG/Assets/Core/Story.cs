@@ -51,6 +51,7 @@ namespace LifeRpg.Core
         /// <summary>앞 단계가 끝나면 조작을 돌려주지 않고 이어지는 단계 (기억 속으로 들어가고 나올 때도 이어진다)</summary>
         public bool ChainsAfter(StoryStep prev) => Memory || prev.Memory || Corridor || prev.Corridor
             || (Do is "watch" or "touchBand" or "tomorrow" or "openDoor" && At.Same(prev.At))
+            || (At?.Near == "alley" && At.Same(prev.At))   // 셔터를 열고 가게 안으로 들어간 뒤로는 끝까지
             || (Do == "listen" && prev.Do == "touchBand" && At.Same(prev.At));   // 밴드를 대자마자 들리는 소리
     }
 
@@ -58,7 +59,7 @@ namespace LifeRpg.Core
     {
         /// <summary>게임에서 열리는 이벤트</summary>
         public static readonly string[] Ready = { "baby-main", "kinder-main", "elementary-main", "middle-main", "high-main", "university-main", "epilogue",
-            "baby-q1", "baby-q2", "kinder-q1", "kinder-q2", "elementary-q1", "elementary-q2", "middle-q1", "middle-q2", "high-q1", "high-q2" };
+            "baby-q1", "baby-q2", "kinder-q1", "kinder-q2", "elementary-q1", "elementary-q2", "middle-q1", "middle-q2", "high-q1", "high-q2", "university-q1", "university-q2" };
         static readonly string[] DoTypes = { "talk", "minigame", "pickup", "goto", "watch", "touchBand", "tomorrow", "beat", "followColor", "listen", "run", "openDoor", "fasten", "waitSound", "give", "action" };
 
         /// <summary>의뢰: 메인을 막지 않는다. 하던 중에 메인이나 다른 의뢰를 시작하면 잠깐 미뤄 두었다가 이어서 한다</summary>

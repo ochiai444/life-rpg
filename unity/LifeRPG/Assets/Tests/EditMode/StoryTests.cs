@@ -274,7 +274,7 @@ namespace LifeRpg.Tests
             s.FinishAction(ActionKey.Intel, Grade.Good);
             Assert.IsTrue(s.InUniversity);
             Assert.AreEqual(s.Day, s.Save.UniversityDay);
-            Assert.IsNull(s.StoryToStart("doyun"), "들어온 날에는 아직");
+            Assert.AreEqual("university-q1", s.StoryToStart("doyun").Id, "들어온 날에는 의뢰만 열리고 메인은 아직");
             s.DormSleep();
             s = new LifeSession(SaveData.FromJson(s.Save.ToJson()));
             var e = s.StoryToStart("doyun");

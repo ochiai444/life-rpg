@@ -233,7 +233,4 @@ public partial class StoryStage
             default: yield return PlayUniversityQuests(fx); break;
         }
     }
-
-    /// <summary>다음 시기의 의뢰 (아직 없다)</summary>
-    IEnumerator PlayUniversityQuests(string fx) { yield break; }
 }
