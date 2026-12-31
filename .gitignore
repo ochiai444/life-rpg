@@ -24,3 +24,7 @@ video_only.mp4
 # 개인 도구 설정 (Claude Code 스킬 등)
 .claude/
 skills-lock.json
+
+# Unity 본편 데이터 · 테스트 고정 자료는 위의 data/ · *.db 규칙에서 뺀다
+!unity/LifeRPG/Assets/Resources/Data/
+!unity/LifeRPG/Assets/Tests/EditMode/Fixtures/*.db

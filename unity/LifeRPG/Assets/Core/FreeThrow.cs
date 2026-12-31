@@ -2,7 +2,7 @@
 //   Space 를 누르는 동안 힘이 차고(무릎을 굽힌다), 떼면 그 힘으로 공을 던진다. 초록 칸 · 바늘 같은 표시는 없다.
 //   공의 궤적과 판정은 여기서 계산한다: 힘 → 공 속도, 고정 각도로 던져 중력 · 림 · 백보드 · 그물 · 바닥과 부딪친다.
 //   같은 설정 · 같은 시드 · 같은 입력(누른 프레임, 뗀 프레임)이면 결과가 늘 같다 (double, 고정 간격 적분).
-//   연습 공 1개 다음 5개를 던지고, 던질 때마다 거리가 조금씩 바뀐다. 5개의 점수로 PERFECT · GREAT · GOOD · BAD 를 낸다.
+//   연습 공 1개 다음 5개를 던지고, 던질 때마다 거리가 조금씩 바뀐다. 들어간 개수로 등급: 5 PERFECT · 4 GREAT · 2~3 GOOD · 0~1 BAD.
 // 숫자는 모두 Assets/Resources/Data/freethrow.json (FreeThrowConfig) 에 모여 있다.
 using System;
 using System.Collections.Generic;
@@ -53,8 +53,8 @@ namespace LifeRpg.Core
         public double PracticeDistance = 4.2;
         public double DistanceMin = 3.6, DistanceMax = 5.2, DistanceStep = 0.1, MinChange = 0.2;
         public int Shots = 5;
-        // 점수 (5개 합 / (Clean 점수 × 5) 로 등급)
-        public int PointsClean = 4, PointsRimIn = 3, PointsRimOut = 1, PointsMiss = 0;
+        // 등급: 본 게임에서 들어간 개수가 이만큼 이상이면 (깨끗하게 · 림 맞고 모두 1개)
+        public int GradePerfect = 5, GradeGreat = 4, GradeGood = 2;
         // 흐름
         public double ResetSeconds = 1.2;     // 공이 굴러 돌아오고 다음 자리로 옮기는 시간
         // 골대 (정식 규격)
@@ -89,11 +89,10 @@ namespace LifeRpg.Core
             c.DistanceStep = N(dist, "step", c.DistanceStep);
             c.MinChange = N(dist, "minChange", c.MinChange);
             c.Shots = J.Int(o, "shots", c.Shots);
-            var pts = J.Get(o, "points");
-            c.PointsClean = J.Int(pts, "clean", c.PointsClean);
-            c.PointsRimIn = J.Int(pts, "rimIn", c.PointsRimIn);
-            c.PointsRimOut = J.Int(pts, "rimOut", c.PointsRimOut);
-            c.PointsMiss = J.Int(pts, "miss", c.PointsMiss);
+            var grade = J.Get(o, "grade");
+            c.GradePerfect = J.Int(grade, "perfect", c.GradePerfect);
+            c.GradeGreat = J.Int(grade, "great", c.GradeGreat);
+            c.GradeGood = J.Int(grade, "good", c.GradeGood);
             c.ResetSeconds = N(o, "resetSeconds", c.ResetSeconds);
             var hoop = J.Get(o, "hoop");
             c.RimHeight = N(hoop, "rimHeight", c.RimHeight);
@@ -122,13 +121,8 @@ namespace LifeRpg.Core
         /// <summary>힘(0~1) → 공 속도</summary>
         public double SpeedFor(double power) => SpeedMin + (SpeedMax - SpeedMin) * Math.Max(0, Math.Min(1, power));
 
-        public int PointsFor(ShotOutcome o) => o switch
-        {
-            ShotOutcome.Clean => PointsClean,
-            ShotOutcome.RimIn => PointsRimIn,
-            ShotOutcome.RimOut => PointsRimOut,
-            _ => PointsMiss,
-        };
+        /// <summary>들어간 개수 → 등급</summary>
+        public Grade GradeFor(int made) => made >= GradePerfect ? Grade.Perfect : made >= GradeGreat ? Grade.Great : made >= GradeGood ? Grade.Good : Grade.Bad;
     }
 
     /// <summary>한 번 던진 공의 궤적 (던진 사람 발 기준 2D: X = 골대 쪽 앞 거리, Y = 높이)</summary>
@@ -310,8 +304,8 @@ namespace LifeRpg.Core
         public bool Holding => Phase == Phases.Charging;
         /// <summary>날아가는 중인(방금 던진) 공</summary>
         public ShotPath Current { get; private set; }
-        /// <summary>본 게임 점수 합</summary>
-        public int Points { get; private set; }
+        /// <summary>본 게임에서 들어간 개수</summary>
+        public int Made { get; private set; }
 
         public FreeThrowGame(Rng rng = null, FreeThrowConfig config = null)
         {
@@ -333,7 +327,9 @@ namespace LifeRpg.Core
             }
         }
 
-        public override double Ratio => Config.Shots == 0 ? 0 : (double)Points / (Config.PointsClean * Config.Shots);
+        /// <summary>들어간 비율 (등급은 Grade: 개수로 정한다)</summary>
+        public override double Ratio => Config.Shots == 0 ? 0 : (double)Made / Config.Shots;
+        public override Grade Grade => Config.GradeFor(Made);
 
         public override void Update(double dt)
         {
@@ -382,7 +378,7 @@ namespace LifeRpg.Core
         {
             Current = FreeThrowSim.Simulate(Config, Distance, Power);
             Results.Add(Current);
-            if (!IsPractice) Points += Config.PointsFor(Current.Outcome);
+            if (!IsPractice && Current.Made) Made++;
             Enter(Phases.Flight);
         }
 

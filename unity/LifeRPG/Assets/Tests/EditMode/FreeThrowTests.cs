@@ -165,16 +165,44 @@ namespace LifeRpg.Tests
             Assert.AreEqual(Grade.Perfect, g.Grade);
         }
 
-        [Test] public void 하나도_안_들어가면_BAD_점수에_따라_등급()
+        [Test] public void 등급은_들어간_개수로()
         {
             var bad = Play(new FreeThrowGame(JsRandom.Seeded(9), cfg), x => 0.02);
+            Assert.AreEqual(0, bad.Made);
             Assert.AreEqual(Grade.Bad, bad.Grade);
-            Assert.AreEqual(0, bad.Ratio);
-            var c = new FreeThrowConfig();
-            Assert.AreEqual(Grade.Perfect, Minigames.GradeFromRatio(20.0 / 20));
-            Assert.AreEqual(Grade.Great, Minigames.GradeFromRatio((4 + 4 + 3 + 3 + 1) / 20.0));
-            Assert.AreEqual(Grade.Good, Minigames.GradeFromRatio((4 + 3 + 1) / 20.0));
-            Assert.AreEqual(c.PointsClean * c.Shots, 20);
+            Grade[] want = { Grade.Bad, Grade.Bad, Grade.Good, Grade.Good, Grade.Great, Grade.Perfect };
+            for (int made = 0; made <= 5; made++)
+            {
+                Assert.AreEqual(want[made], cfg.GradeFor(made), $"{made}개");
+                // 실제로 앞의 made 개만 알맞게, 나머지는 짧게 던져도 같은 등급 (림 맞고 들어가도 1개)
+                int m = made;
+                var g = Play(new FreeThrowGame(JsRandom.Seeded(21), cfg), x => !x.IsPractice && x.Shot <= m ? HoldFor(x, FreeThrowSim.IdealPower(cfg, x.Distance) + 0.01) : 0.02);
+                Assert.AreEqual(made, g.Made);
+                Assert.AreEqual(want[made], g.Grade, $"{made}개 던짐");
+            }
+        }
+
+        [Test] public void 림_맞고_들어가도_1개()
+        {
+            // 림 맞고 들어간 공도 들어간 것(Made)으로 센다
+            var rimIn = Enumerable.Range(0, 2001).Select(i => i / 2000.0).First(p => FreeThrowSim.Simulate(cfg, 4.2, p).Outcome == ShotOutcome.RimIn);
+            Assert.IsTrue(FreeThrowSim.Simulate(cfg, 4.2, rimIn).Made);
+        }
+
+        [Test] public void 들어가는_구간은_어느_거리에서도_0초12_이상()
+        {
+            const int N = 2000;
+            for (double d = cfg.DistanceMin; d <= cfg.DistanceMax + 1e-9; d += 0.1)
+            {
+                int ideal = (int)System.Math.Round(FreeThrowSim.IdealPower(cfg, d) * N);
+                bool Made(int i) => FreeThrowSim.Simulate(cfg, d, i / (double)N).Made;
+                Assert.IsTrue(Made(ideal), $"{d:0.0} m");
+                int lo = ideal, hi = ideal;
+                while (lo > 0 && Made(lo - 1)) lo--;
+                while (hi < N && Made(hi + 1)) hi++;
+                double seconds = (hi - lo + 1) / (double)N * cfg.ChargeSeconds;
+                Assert.GreaterOrEqual(seconds, 0.12, $"{d:0.0} m: {seconds * 1000:0} ms");
+            }
         }
     }
 }

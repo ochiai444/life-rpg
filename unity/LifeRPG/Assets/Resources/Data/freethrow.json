@@ -1,14 +1,14 @@
 {
   "설명": "본편 농구 자유투 설정. 숫자만 바꾸면 된다 (단위: 초, m, m/s, 도). 시즌 모드 농구는 이 파일을 쓰지 않는다.",
   "charge": {
-    "seconds": 1.7,
+    "seconds": 2.1,
     "autoReleaseSeconds": 2.5,
     "설명": "seconds: Space 를 누르고 힘이 0 에서 최대까지 차는 시간. autoReleaseSeconds: 이만큼 누르고 있으면 저절로 던진다."
   },
   "ball": {
-    "speedMin": 5.9,
-    "speedMax": 9.3,
-    "angle": 55,
+    "speedMin": 6.1,
+    "speedMax": 8.8,
+    "angle": 58,
     "releaseHeight": 2.05,
     "releaseForward": 0.3,
     "설명": "힘 0 일 때 speedMin, 최대일 때 speedMax 로 angle 도 위로 던진다. 손을 떠나는 자리는 발에서 앞 releaseForward, 높이 releaseHeight."
@@ -22,12 +22,11 @@
     "설명": "발에서 림 가운데까지. 연습 공은 practice, 본 게임은 min~max 사이(step 단위)에서 앞 공과 minChange 이상 다르게 고른다."
   },
   "shots": 5,
-  "points": {
-    "clean": 4,
-    "rimIn": 3,
-    "rimOut": 1,
-    "miss": 0,
-    "설명": "본 게임 공마다 점수. 합 / (clean x shots) 가 0.95 이상 PERFECT, 0.7 GREAT, 0.4 GOOD, 그 아래 BAD."
+  "grade": {
+    "perfect": 5,
+    "great": 4,
+    "good": 2,
+    "설명": "본 게임 5개 중 들어간 개수(깨끗하게 · 림 맞고 모두)가 perfect 이상 PERFECT, great 이상 GREAT, good 이상 GOOD, 그 아래 BAD."
   },
   "resetSeconds": 1.2,
   "hoop": {
@@ -43,7 +42,7 @@
   },
   "physics": {
     "gravity": 9.81,
-    "rimBounce": 0.6,
+    "rimBounce": 0.55,
     "rimFriction": 0.85,
     "boardBounce": 0.8,
     "floorBounce": 0.65,

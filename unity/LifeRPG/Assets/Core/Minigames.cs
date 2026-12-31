@@ -19,7 +19,7 @@ namespace LifeRpg.Core
         public bool Done;
         public double Time;
         public abstract double Ratio { get; }
-        public Grade Grade => Minigames.GradeFromRatio(Ratio);
+        public virtual Grade Grade => Minigames.GradeFromRatio(Ratio);
 
         public virtual void Update(double dt) { Time += dt; }
         public abstract void Press(string key);
