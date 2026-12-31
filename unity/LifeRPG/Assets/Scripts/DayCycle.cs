@@ -30,7 +30,7 @@ public class DayCycle : MonoBehaviour
     {
         foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None))
         {
-            if (l.type != LightType.Point) continue;
+            if (l.type == LightType.Directional) continue;   // 가로등 · 간판 · 창문 불빛 (점 · 스폿)
             lamps.Add(l);
             lampBase.Add(l.intensity);
         }

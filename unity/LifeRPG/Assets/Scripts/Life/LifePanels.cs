@@ -357,6 +357,20 @@ public partial class LifeGame
         return row;
     }
 
+    /// <summary>화질 고르기: 지금 단계는 주황, 누르면 바로 바뀌고 저장된다</summary>
+    void GfxRow()
+    {
+        var row = Row("🖥 화질 <size=20>낮음: 내장 그래픽용 · 높음: 반사·그림자 전부</size>", 80);
+        float x = -14;
+        for (int i = 2; i >= 0; i--)
+        {
+            int k = i;
+            UiKit.Button(row, "Gfx" + i, LifeQuality.Names[i], new Vector2(1, 0.5f), new Vector2(x, 0), new Vector2(130, 62),
+                () => { LifeQuality.Set(k); CloseModal(); ShowMenu(); }, LifeQuality.Tier == i ? Palette.Sodium : UiKit.Fill, 24);
+            x -= 142;
+        }
+    }
+
     void Heading(string text)
     {
         var t = UiKit.Label(modalContent, "Heading", text, 32, Palette.Hazard, TextAnchor.MiddleLeft, C, Vector2.zero, new Vector2(1160, 52), true);
@@ -674,6 +688,7 @@ public partial class LifeGame
             Row("📝 성장 일기", 70, null, ("열기", () => { CloseModal(); ShowDiary(); }, true));
             Row("📥 다른 판의 기록 가져오기", 70, null, ("열기", () => { CloseModal(); ShowImport(); }, true));
             Row("🏀 시즌 모드 (7일 나이트 리그)", 70, null, ("하러 가기", OpenSeasonMode, true));
+            GfxRow();
             Row("🏠 타이틀로", 70, null, ("타이틀", () => { Persist(); Loaded = Store.Load(); CloseModal(); Session = null; UiKit.Clear(dynamicRoot); ShowTitle(); }, true));
         });
     }

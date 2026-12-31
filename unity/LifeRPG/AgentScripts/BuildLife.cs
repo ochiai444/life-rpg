@@ -37,6 +37,7 @@ public static class BuildLife
 
         var town = new GameObject("Town").transform;
         root = town;
+        GfxLevels();
         var placeSign = Town();
         var home = new GameObject("Home").transform;
         home.position = HomeOrigin;
@@ -50,6 +51,7 @@ public static class BuildLife
         var go = new GameObject("Life");
         go.AddComponent<Sfx>();
         var dc = go.AddComponent<DayCycle>();
+        go.AddComponent<LifeQuality>().cam = cam;
         dc.sun = sun;
         dc.cam = cam;
         var g = go.AddComponent<LifeGame>();
@@ -245,12 +247,34 @@ public static class BuildLife
         Ball(0x52A046, x + 0.5f * s, 2.9f * s, z + 0.2f * s, 0.85f * s);
     }
 
-    static void LampPost(float x, float z, bool light = true)
+    static void LampPost(float x, float z, bool light = true, bool sodium = false)
     {
         Cyl(0x2A2F37, x, 1.9f, z, 0.09f, 3.8f, true);
         Cube(0x2A2F37, x - 0.35f, 3.8f, z, 0.8f, 0.08f, 0.08f);
-        Cube(0xFFB066, x - 0.62f, 3.74f, z, 0.5f, 0.12f, 0.3f, false, 4f);
-        if (light) Lamp(x - 0.7f, 3.6f, z + 0.2f, 0xFF9A45, 14);
+        Cube(sodium ? 0xFF8A30 : 0xFFB066, x - 0.62f, 3.74f, z, 0.5f, 0.12f, 0.3f, false, sodium ? 6f : 4f);   // 나트륨: 주황이 하얗게 날아가지 않게
+        if (light && sodium) TierLight("Sodium Lamp", LightType.Spot, x - 0.62f, 3.6f, z, 0xFF8C3A, 16, 20f, 0, Quaternion.Euler(90, 0, 0), 128, 40);
+        else if (light) Lamp(x - 0.7f, 3.6f, z + 0.2f, 0xFF9A45, 14);
+    }
+
+    /// <summary>화질 단계가 붙은 조명 (minTier 0 = 낮음부터 켜짐). DayCycle 이 낮에는 끈다</summary>
+    static Light TierLight(string name, LightType type, float x, float y, float z, int color, float range, float intensity, int minTier,
+        Quaternion? rot = null, float outer = 0, float inner = 0, bool shadowsOnHigh = false)
+    {
+        var go = new GameObject(name);
+        go.transform.SetParent(root, false);
+        go.transform.localPosition = P(x, z, y);
+        if (rot.HasValue) go.transform.localRotation = rot.Value;
+        var l = go.AddComponent<Light>();
+        l.type = type;
+        l.color = Palette.Hex(color);
+        l.intensity = intensity;
+        l.range = range;
+        if (type == LightType.Spot) { l.spotAngle = outer; l.innerSpotAngle = inner; }
+        l.shadows = LightShadows.None;
+        var t = go.AddComponent<LifeTierObject>();
+        t.minTier = minTier;
+        t.shadowsOnHigh = shadowsOnHigh;
+        return l;
     }
 
     static void Bollard(float x, float z)
@@ -318,6 +342,7 @@ public static class BuildLife
         var r = new System.Random(7);
         poleTops.Clear();
         MakeTextures();
+        winR = new System.Random(11);
         double[] wb = Extras.WorldBounds; // 웹 좌표 [x0, z0, x1, z1]
         float wx0 = (float)wb[0], wz0 = (float)wb[1], wx1 = (float)wb[2], wz1 = (float)wb[3];
         // 바닥 · 포장 · 길
@@ -419,8 +444,9 @@ public static class BuildLife
         Cube(0x8B5E3C, 45, 0.55f, -20.8f, 5, 1.1f, 1.0f, true);
         Cyl(0xFFFFFF, 44, 1.25f, -20.8f, 0.14f, 0.3f);
         Spot("job", "카페 알바", 45, -18.6f, 2.4f, "work");
-        LampPost(38, -12.6f);
-        LampPost(24, -12.6f, false);
+        LampPost(38, -12.6f, true, true);
+        LampPost(24, -12.6f, true, true);
+        LampPost(52, -12.6f, true, true);
         Wires();
         foreach (var (x, z) in new[] { (52f, 4f), (22f, 6f), (36f, 6f) }) Tree(x, z);
 
@@ -644,6 +670,61 @@ public static class BuildLife
         a = ScriptableObject.CreateInstance<LifeCameraSettings>();
         AssetDatabase.CreateAsset(a, path);
         return a;
+    }
+
+    /// <summary>본편 화질 낮음 · 중간 · 높음: PC_RPAsset 을 복사한 URP 에셋과 품질 단계 "Life Low/Mid/High". 시즌 모드가 쓰는 PC 단계는 건드리지 않는다</summary>
+    static void GfxLevels()
+    {
+        const string dir = "Assets/Settings/Life";
+        if (!AssetDatabase.IsValidFolder(dir)) AssetDatabase.CreateFolder("Assets/Settings", "Life");
+        // 렌더 배율, 업스케일, 그림자 거리, 단계 수, 해상도, 부드러운 그림자 품질(0 끔), 보조 조명 그림자, 실시간 반사
+        var tiers = new[]
+        {
+            ("Low",  0.67f, UpscalingFilterSelection.FSR, 22f, 1, 1024, 0, false, false),
+            ("Mid",  0.85f, UpscalingFilterSelection.FSR, 40f, 2, 2048, 1, false, true),
+            ("High", 1.00f, UpscalingFilterSelection.Auto, 60f, 4, 4096, 3, true, true),
+        };
+        var qs = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/QualitySettings.asset")[0];
+        var so = new SerializedObject(qs);
+        var levels = so.FindProperty("m_QualitySettings");
+        foreach (var (name, scale, filter, dist, cascades, res, soft, addShadows, probes) in tiers)
+        {
+            string path = $"{dir}/LifeGfx_{name}.asset";
+            if (!File.Exists(path)) AssetDatabase.CopyAsset("Assets/Settings/PC_RPAsset.asset", path);
+            var a = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(path);
+            a.renderScale = scale;
+            a.upscalingFilter = filter;
+            a.shadowDistance = dist;
+            a.shadowCascadeCount = cascades;
+            a.msaaSampleCount = 1;
+            a.supportsHDR = true;
+            var ao = new SerializedObject(a);
+            ao.FindProperty("m_MainLightShadowmapResolution").intValue = res;
+            ao.FindProperty("m_SoftShadowsSupported").boolValue = soft > 0;
+            ao.FindProperty("m_SoftShadowQuality").intValue = Mathf.Max(1, soft);
+            ao.FindProperty("m_AdditionalLightShadowsSupported").boolValue = addShadows;
+            ao.FindProperty("m_AdditionalLightsShadowmapResolution").intValue = addShadows ? 2048 : 512;
+            ao.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(a);
+            // 품질 단계: 없으면 PC 단계를 복사해 끝에 붙인다 (기존 단계 번호는 그대로)
+            string level = "Life " + name;
+            SerializedProperty el = null;
+            for (int i = 0; i < levels.arraySize; i++) if (levels.GetArrayElementAtIndex(i).FindPropertyRelative("name").stringValue == level) el = levels.GetArrayElementAtIndex(i);
+            if (el == null)
+            {
+                int pc = 0;
+                for (int i = 0; i < levels.arraySize; i++) if (levels.GetArrayElementAtIndex(i).FindPropertyRelative("name").stringValue == "PC") pc = i;
+                levels.InsertArrayElementAtIndex(pc);   // PC 복사본이 바로 뒤에 생긴다
+                levels.MoveArrayElement(pc + 1, levels.arraySize - 1);
+                el = levels.GetArrayElementAtIndex(levels.arraySize - 1);
+                el.FindPropertyRelative("name").stringValue = level;
+            }
+            el.FindPropertyRelative("customRenderPipeline").objectReferenceValue = a;
+            el.FindPropertyRelative("realtimeReflectionProbes").boolValue = probes;
+            el.FindPropertyRelative("vSyncCount").intValue = 0;
+        }
+        so.ApplyModifiedPropertiesWithoutUndo();
+        AssetDatabase.SaveAssets();
     }
 
     static Light Sun()
@@ -928,6 +1009,8 @@ public static class BuildLife
             Cyl(0x2A2F37, px, 3.4f, z0 - 0.6f, 0.12f, 6.8f, true);
             Cube(0x2A2F37, px, 6.9f, z0 - 0.3f, 1.4f, 0.5f, 0.3f);
             Cube(0xFFF1D6, px, 6.85f, z0 - 0.12f, 1.2f, 0.36f, 0.05f, false, 6f);
+            var from = P(px, z0 - 0.12f, 6.7f); var to = P(cx, cz + 1, 0);
+            TierLight("Court Floodlight", LightType.Spot, px, 6.7f, z0 - 0.12f, 0xEEF2FF, 30, 90f, px < cx ? 0 : 1, Quaternion.LookRotation(to - from), 80, 45, true);
         }
         // 전봇대 두 개 (코트 동쪽 길가)
         UtilityPole(x1 + 1.6f, z0 - 1f);
@@ -936,6 +1019,7 @@ public static class BuildLife
         Cube(0x3B3550, x0 - 1.6f, 1.3f, cz - 2, 0.3f, 2.6f, 7, true);
         Neon(0xFF4FA3, x0 - 1.42f, 1.8f, cz - 3.5f, 0.04f, 0.12f, 2.6f, 2.5f);
         Neon(0x29E3FF, x0 - 1.42f, 1.2f, cz - 1.0f, 0.04f, 0.12f, 3.2f, 2.5f);
+        TierLight("Graffiti Neon Glow", LightType.Point, x0 - 0.8f, 1.6f, cz - 2, 0xB45CFF, 5, 1.6f, 1);
     }
 
     // ---------- 전봇대 · 전선 ----------
@@ -990,6 +1074,7 @@ public static class BuildLife
         float shopW = w - 1.6f;
         Cube(0x1C1F26, x, 1.45f, front + 0.06f, shopW + 0.3f, 2.4f, 0.1f);                       // 창틀
         Cube(0xFFC27A, x - 0.6f, 1.55f, front + 0.12f, shopW - 2.2f, 1.7f, 0.03f, false, 1.6f);  // 불 켜진 진열창
+        TierLight("Shop Window Glow", LightType.Spot, x - 0.6f, 2.3f, front + 0.4f, 0xFFB46A, 7, 5f, 1, Quaternion.Euler(55, 180, 0), 120, 70);
         for (float mx = x - 0.6f - (shopW - 2.2f) / 2 + 1.4f; mx < x - 0.6f + (shopW - 2.2f) / 2 - 0.3f; mx += 1.4f) Cube(0x1C1F26, mx, 1.55f, front + 0.14f, 0.07f, 1.7f, 0.03f);
         Cube(0x2B2F38, x + shopW / 2 - 0.65f, 1.15f, front + 0.12f, 1.0f, 2.2f, 0.04f);          // 문
         Cube(0xFFE2B0, x + shopW / 2 - 0.65f, 1.45f, front + 0.15f, 0.6f, 1.2f, 0.02f, false, 1.2f);
@@ -1009,7 +1094,7 @@ public static class BuildLife
             {
                 Cube(0x1C1F26, wx, y, front + 0.05f, 1.3f, 1.4f, 0.08f);
                 bool lit = r.NextDouble() < 0.7;
-                Cube(lit ? (r.NextDouble() < 0.7 ? 0xFFCF8A : 0xA8C8FF) : 0x2A3140, wx, y, front + 0.1f, 1.1f, 1.2f, 0.03f, false, lit ? 1.7f : 0);
+                Cube(lit ? (r.NextDouble() < 0.7 ? 0xFFCF8A : 0xA8C8FF) : 0x2A3140, wx, y, front + 0.1f, 1.1f, 1.2f, 0.03f, false, lit ? WinGlow[winR.Next(3)] : 0);
                 Cube(0x1C1F26, wx, y, front + 0.12f, 0.05f, 1.2f, 0.02f);
                 Cube(Darker(wall), wx, y - 0.78f, front + 0.12f, 1.45f, 0.1f, 0.22f);
                 if (r.NextDouble() < 0.25) { Cube(0xC9CCD2, wx + 0.35f, y - 1.08f, front + 0.32f, 0.8f, 0.5f, 0.45f); Cube(0x6B7078, wx + 0.35f, y - 1.08f, front + 0.56f, 0.5f, 0.38f, 0.02f); }
@@ -1043,8 +1128,11 @@ public static class BuildLife
             Neon(neon, nx - 0.1f, 5.0f, front + 0.5f, 0.03f, 2.5f, 0.08f);
             Neon(neon, nx, 6.35f, front + 0.5f, 0.24f, 0.06f, 0.6f);
             Neon(neon, nx, 3.65f, front + 0.5f, 0.24f, 0.06f, 0.6f);
+            TierLight("Neon Sign Glow", LightType.Point, nx, 4.2f, front + 1.1f, neon, 6, 2.2f, 1);
         }
     }
+    static readonly float[] WinGlow = { 1.2f, 1.7f, 2.4f };
+    static System.Random winR = new(11);
     static int Darker(int rgb) { int r = (rgb >> 16) & 255, g = (rgb >> 8) & 255, b = rgb & 255; return ((r * 7 / 10) << 16) | ((g * 7 / 10) << 8) | (b * 7 / 10); }
 
     // ---------- 상점가 바닥 · 거리 · 골목 ----------
@@ -1070,6 +1158,8 @@ public static class BuildLife
         Cyl(0x6B7078, 40.85f, 3.5f, -29f, 0.08f, 7f);
         Neon(0x29E3FF, 40.86f, 3.0f, -25.4f, 0.04f, 1.6f, 0.08f, 4f);            // 골목 안 네온 화살표
         Neon(0x29E3FF, 40.86f, 3.0f, -25.4f, 0.04f, 0.08f, 1.0f, 4f);
+        TierLight("Alley Neon Glow", LightType.Point, 40.2f, 2.8f, -25.4f, 0x29E3FF, 4.5f, 2f, 1);
+        TierLight("Alley String Lights", LightType.Point, 37.7f, 3.9f, -27.5f, 0xFFC880, 7, 1.8f, 2);
         // 골목 위 줄전구 (지그재그)
         for (int i = 0; i < 4; i++)
         {
