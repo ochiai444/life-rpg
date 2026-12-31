@@ -17,7 +17,7 @@ public partial class StoryStage
     public Vector3 Home = new(200, 0, 0);
 
     /// <summary>연출 표 전부. 앞부분이 같은 글이 두 표에 있으면 앞의 표가 이긴다</summary>
-    public static Dictionary<string, string>[] AllFx => allFx ??= new[] { Fx, FxBaby, FxElementary, FxMiddle, FxHigh };
+    public static Dictionary<string, string>[] AllFx => allFx ??= new[] { Fx, FxBaby, FxElementary, FxMiddle, FxHigh, FxUniversity };
     static Dictionary<string, string>[] allFx;   // 파일이 여럿이라 만들어지는 차례를 믿지 않고 처음 쓸 때 모은다
 
     IEnumerator PlayMore(string fx)
@@ -98,6 +98,48 @@ public partial class StoryStage
         if (!r) return;
         if (deg == 0) bows.Remove(r); else bows[r] = deg;
     }
+
+    // ---- 앉기 (피규어에 앉은 동작이 없어서 다리 뼈를 직접 접는다. BookView 와 같은 방식) ----
+    sealed class Seat { public Transform thighL, thighR, shinL, shinR, footL, footR; public Vector3 hips; }
+    readonly Dictionary<HeroRig, Seat> seats = new();
+    /// <summary>앉은 사람의 엉덩이 밑 높이 (키 1 배율일 때)</summary>
+    const float SeatTop = 0.27f;
+
+    static Transform Deep(Transform t, string name)
+    {
+        foreach (var x in t.GetComponentsInChildren<Transform>(true)) if (x.name == name) return x;
+        return null;
+    }
+
+    void Sit(Transform t, bool on)
+    {
+        var r = Rig(t);
+        if (!r || on == seats.ContainsKey(r)) return;
+        if (!on) { r.hips.localPosition = seats[r].hips; seats.Remove(r); return; }
+        Transform F(string n) => Deep(r.transform, n);
+        var s = new Seat { thighL = F("Thigh.L"), thighR = F("Thigh.R"), shinL = F("Shin.L"), shinR = F("Shin.R"), footL = F("Foot.L"), footR = F("Foot.R"), hips = r.hips.localPosition };
+        if (s.thighL && s.thighR && s.shinL && s.shinR) seats[r] = s;
+    }
+
+    void LateSeats()
+    {
+        foreach (var (r, s) in seats)
+        {
+            if (!r) continue;
+            void Leg(Transform thigh, Transform shin, Transform foot, float outZ)
+            {
+                thigh.localRotation = Quaternion.Euler(-86, 0, outZ);
+                shin.localRotation = Quaternion.Euler(86, 0, 0);
+                if (foot) foot.localRotation = Quaternion.Euler(0, 0, -outZ);
+            }
+            Leg(s.thighL, s.shinL, s.footL, -5);
+            Leg(s.thighR, s.shinR, s.footR, 5);
+            float drop = (s.shinL.position - s.thighL.position).magnitude * 0.93f, scale = r.hips.parent ? r.hips.parent.lossyScale.y : 1;
+            r.hips.localPosition = s.hips + Vector3.down * (drop / scale);
+        }
+    }
+
+    void EndSeats() { foreach (var (r, s) in seats) if (r) r.hips.localPosition = s.hips; seats.Clear(); }
 
     /// <summary>to 까지 걷거나 뛴다</summary>
     IEnumerator Go(Transform t, Vector3 to, float speed)
@@ -234,6 +276,7 @@ public partial class StoryStage
     // ---------------- 매 프레임 · 끝 ----------------
     void LateCast()
     {
+        LateSeats();
         foreach (var kv in bows) if (kv.Key && kv.Key.head) kv.Key.head.localRotation *= Quaternion.Euler(kv.Value, 0, 0);
         if (track && cam)
         {
@@ -244,6 +287,7 @@ public partial class StoryStage
         LateElementary();
         LateMiddle();
         LateHigh();
+        LateUniversity();
         foreach (var d in drops)
         {
             if (!d) continue;
@@ -259,6 +303,8 @@ public partial class StoryStage
         EndElementary();
         EndMiddle();
         EndHigh();
+        EndSeats();
+        EndUniversity();
         foreach (var (t, pos, rot) in borrowed) if (t) { Pace(t, 0); t.SetPositionAndRotation(pos, rot); }
         borrowed.Clear();
         if (temp) Destroy(temp.gameObject);

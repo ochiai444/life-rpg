@@ -155,7 +155,7 @@ public partial class LifeGame
                 if (d > StoryAuto + 1.5f) autoArmed = true;
                 if (step.Do == "goto" && !InHome && autoArmed && d < StoryAuto) StartCoroutine(RunStory());
             }
-            else if (Session.StoryToStart() is { } e) goal = $"{Session.StoryName(e.StartNpc)}에게 말 걸어 보기";
+            else if (Session.StoryToStart() is { } e) goal = e.StartRest ? "기숙사에서 쉬기" : $"{Session.StoryName(e.StartNpc)}에게 말 걸어 보기";
             show = goal != null;
             if (show && goalText.text != goal) goalText.text = goal;
         }
@@ -236,8 +236,9 @@ public partial class LifeGame
         RefreshStory(!stay);
         // 장면에서 뛰어간 자리에 남았으면 말 걸기 자리도 거기로
         if (stay && !InHome && friend && LifeSpot.All.FirstOrDefault(x => x.key == "friend" && x.npc == "stage") is { } talkSpot) talkSpot.transform.position = friend.position;
-        if (finished != null) Toast("📖", $"「{finished.Title}」", $"일기에 남겼어요 · 🪙 +{finished.Coins}", "pink");
+        if (finished != null) Toast("📖", $"「{finished.Title}」", finished.Coins > 0 ? $"일기에 남겼어요 · 🪙 +{finished.Coins}" : "일기에 남겼어요", "pink");
         RefreshHud();
+        if (finished != null && finished.Overnight) Night();   // 긴 저녁이 끝나고 다음 날 아침
     }
 
     /// <summary>장면이 시작될 때 주인공이 설 자리와 카메라</summary>

@@ -20,6 +20,7 @@ public partial class LifeGame
             case StageKey.Elementary: PlaceElementary(e, step); return;
             case StageKey.Middle: PlaceMiddle(e, step); return;
             case StageKey.High: PlaceHigh(e, step); break;
+            case StageKey.University: PlaceUniversity(e, step); return;
         }
         StorySet.Dress("");
         StorySet.DismissAll();
@@ -32,6 +33,8 @@ public partial class LifeGame
         if (step.At.Npc != null) return null;
         switch (Session.Stage.Key)
         {
+            // 병원 복도는 걸어서 갈 수 없다: 그 단계에서 그만뒀으면 벤치에서 다시 이어진다
+            case StageKey.University when step.At.Near is "bench" or "corridor": return StoryStage.Bench + new Vector3(0.4f, 0, -1.9f);
             case StageKey.Elementary: return step.At.District == "school" ? StoryStage.SchoolFriend + Vector3.left * 1.4f : StoryStage.PartyHero + Vector3.right * 0.9f + Vector3.back * 0.8f;
             case StageKey.High when step.At.Near == "crosswalk-west": return StoryStage.Crossing + new Vector3(0.7f, 0, 1.4f);
             case StageKey.High when step.At.Near == "bakery-door": return StoryStage.Eaves + new Vector3(-1.6f, 0, -1.2f);
@@ -50,6 +53,7 @@ public partial class LifeGame
             case StageKey.Elementary: return StandElementary(step, friend);
             case StageKey.Middle: return StandMiddle(step, friend);
             case StageKey.High: return StandHigh(step, friend);
+            case StageKey.University: return StandUniversity(step, friend);
         }
         return false;
     }
@@ -204,6 +208,47 @@ public partial class LifeGame
                 StorySet.FrameEaves();
                 return true;
             case "ask" or "tomorrow": SceneLight(2); return false;
+        }
+        return false;
+    }
+
+    // ---------------- 대학 「벤치에서 묻다」 ----------------
+    void PlaceUniversity(StoryEvent e, StoryStep step)
+    {
+        StorySet.DismissAll();
+        StorySet.DressBench();
+        // 해 질 무렵에 만나기로 한 뒤로는 저녁 (대학생의 하루에는 저녁이 따로 없다)
+        if (e != null && e.Id == "university-main" && e.StepIndex(step.Id) >= e.StepIndex("bench")) storyLight = 2;
+        PlaceFriend(null);
+        // 장면이 병원 복도나 벤치 위에서 끝나면 벤치 앞으로
+        var p = player.transform.position;
+        if (p.x > StorySet.Home.x - 20 || Flat(p - StoryStage.Bench) < 1.1f) StandAt(StoryStage.Bench + new Vector3(0.4f, 0.1f, -3), StoryStage.Bench);
+    }
+
+    bool StandUniversity(StoryStep step, Transform friend)
+    {
+        switch (step.Id)
+        {
+            case "bench":
+                SceneLight(2);
+                StorySet.BenchGrandma();
+                StandAt(StoryStage.Bench + new Vector3(-3.1f, 0.1f, -1.2f), StoryStage.Bench);
+                StorySet.FrameBench();
+                return true;
+            case "corridor" or "fit":
+                // 막다른 하얀 복도: 장소가 바뀌는 동안 어두워졌다 밝아진다
+                if (!StorySet.InCorridor) { Story.Dark(1, 0); Story.Dark(0, 1.4f); }
+                SceneLight(2);
+                StorySet.EnterCorridor();
+                StorySet.SeatPair(player);
+                return true;
+            case "letter" or "tomorrow":
+                if (StorySet.InCorridor) { Story.Dark(1, 0); Story.Dark(0, 1.4f); }
+                SceneLight(2);
+                StorySet.LeaveCorridor();
+                StorySet.BenchEvening(player, step.Id == "tomorrow");
+                StorySet.FrameBench();
+                return true;
         }
         return false;
     }

@@ -126,6 +126,7 @@ public partial class StoryView : MonoBehaviour
         {
             if (Aborted) yield break;
             if (b.IfKind != null) yield return Play(session.StoryIf(b) ? b.Then : b.Else, session, minigame);
+            else if (b.ByEnding != null) yield return Play(session.ForEnding(b), session);
             else if (b.ByGrade != null) yield return Play(b.ForGrade(grade), session);
             else if (b.Talk != null) yield return Talk(session.StoryTalk(b), session);
             else if (b.Line != null) { Say(b.Who, session.StoryName(b.Who), b.Line); yield return Read(b.Line); }
@@ -260,6 +261,7 @@ public partial class StoryView : MonoBehaviour
         ["snap"] = "끊어진 밴드", ["fray"] = "해진 실", ["yarn"] = "주황 실", ["unfold"] = "펴진 밴드", ["long"] = "길어진 밴드", ["forward"] = "카드 뒷면",
         ["form"] = "축제 신청서", ["form2"] = "축제 신청서", ["mic"] = "작년에 쓴 마이크",
         ["whistle"] = "낡은 호루라기", ["rice"] = "식은 떡볶이", ["plain"] = "무늬 없는 밴드",
+        ["needle"] = "뜨개바늘", ["letter"] = "밴드 안쪽의 글자", ["bread"] = "마지막 단팥빵", ["candy"] = "할머니의 사탕",
     };
 
     void ShowCard(string prop)
@@ -326,6 +328,27 @@ public partial class StoryView : MonoBehaviour
                 Art(0xC79A5A, 62, 76, 8, 110, -24);
                 break;
             case "plain": Art(0x1B2A5A, 0, 0, 290, 92); Art(0x2A3F85, 0, 38, 290, 10); break;
+            case "needle":
+                Art(0xC79A5A, -14, 4, 14, 250, 28); Art(0xE0B87A, -20, 4, 5, 230, 28); Art(0xC79A5A, 14, 4, 14, 250, -28); Art(0xE0B87A, 8, 4, 5, 230, -28);
+                Art(0x8A5A2E, -76, 116, 30, 30, 28); Art(0x8A5A2E, 76, 116, 30, 30, -28);
+                Art(0x1B2A5A, 0, -52, 150, 54); Art(0xFF6B1A, 0, -52, 150, 6);
+                break;
+            case "letter":
+            {
+                Art(0x3D5BD0, 0, 0, 330, 120); Art(0x1B2A5A, 0, 66, 330, 14); Art(0x1B2A5A, 0, -66, 330, 14);   // 접혀 있던 안쪽은 새것처럼 파랗다
+                var words = UiKit.Label(card, "art", "내일 보자", 62, Palette.Sodium, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0, 32), new Vector2(330, 110), true);
+                words.rectTransform.localRotation = Quaternion.Euler(0, 0, 2);
+                for (int i = 0; i < 9; i++) Art(0xFF8A3A, -130 + i * 32, -42 + i % 2 * 5, 20, 5, i % 2 * 14 - 7);
+                break;
+            }
+            case "bread":
+                Art(0xB8743A, -70, 0, 128, 132, 6); Art(0xD9954E, -72, 14, 116, 96, 6); Art(0xB8743A, 74, -6, 128, 132, -8); Art(0xD9954E, 76, 8, 116, 96, -8);
+                Art(0x4A1E1A, -8, -10, 26, 96, 8); Art(0x4A1E1A, 16, -16, 26, 90, -8); Art(0x5E2822, 2, -62, 60, 22);   // 삐져나온 팥
+                break;
+            case "candy":
+                Art(0xFFD23F, 0, 0, 110, 84); Art(0xFFF1B0, -18, 18, 40, 16, 20); Art(0xFF8FB0, -84, 0, 56, 56, 45); Art(0xFF8FB0, 84, 0, 56, 56, 45);
+                Art(0xFFD23F, -66, 0, 30, 30, 45); Art(0xFFD23F, 66, 0, 30, 30, 45);
+                break;
             case "slots":
                 Art(0xF4F1E8, 0, 0, 290, 210);
                 for (int i = 0; i < 5; i++) { Art(0xFF6B1A, -108 + i * 54, -40, 44, 60); Art(0xF4F1E8, -108 + i * 54, -40, 36, 52); }

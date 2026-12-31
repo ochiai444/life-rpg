@@ -1,6 +1,6 @@
 // 줄거리 진행 (LifeSession 의 한 부분): 언제 열리는지 → 단계 진행 → 보상 · 일기 → 다음 날 → 놓쳤을 때 · 시기가 끝날 때.
 // 저장은 단계가 끝날 때마다. 중간에 그만두면 그 단계 처음부터 다시 한다.
-// 이벤트는 경험치 · 피로 · 시간을 바꾸지 않는다 (이벤트 안의 미니게임도).
+// 이벤트는 경험치 · 피로 · 시간을 바꾸지 않는다 (이벤트 안의 미니게임도). 대학 메인과 에필로그만 끝나면 다음 날 아침이 된다.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -22,20 +22,31 @@ namespace LifeRpg.Core
         void MarkStory(StoryEvent e, string part) { if (!StoryDone(e.Id, part)) Save.StoryDone.Add(e.Id + "/" + part); }
 
         /// <summary>지금 열 수 있는 이벤트. npcKey 를 주면 그 사람에게 말을 걸어 시작하는 것만</summary>
-        public StoryEvent StoryToStart(string npcKey = null)
+        public StoryEvent StoryToStart(string npcKey = null) => OpenStories().FirstOrDefault(e => npcKey == null || e.StartNpc == npcKey);
+        /// <summary>쉬려고 할 때 열리는 이벤트 (에필로그)</summary>
+        public StoryEvent StoryAtRest() => OpenStories().FirstOrDefault(e => e.StartRest);
+
+        IEnumerable<StoryEvent> OpenStories()
         {
-            if (ActiveStory != null) return null;
-            return ReadyStories.FirstOrDefault(e =>
+            if (ActiveStory != null) return Enumerable.Empty<StoryEvent>();
+            return ReadyStories.Where(e =>
                 e.Stage == Stage.Key && !StorySeen(e.Id) && !StoryDone(e.Id, "missed")
                 && Rules.Level(C) >= e.MinLevel && Array.IndexOf(e.Slots, Slot) >= 0
                 && (e.HeartNpc == null || Hearts(e.HeartNpc) >= e.HeartMin)
                 && e.After.All(StorySeen)
-                && (npcKey == null || e.StartNpc == npcKey));
+                && (e.Nights == 0 || Day - Save.UniversityDay >= e.Nights)
+                && (e.NightsAfterEvent == null || (Save.StorySeen.TryGetValue(e.NightsAfterEvent, out var day) && Day - day >= e.NightsAfter))
+                && (e.Routes.Count == 0 || RouteOf(e) != null));
         }
+
+        /// <summary>이 이벤트를 연 길 (적힌 차례대로 먼저 채운 것, 없으면 null)</summary>
+        string RouteOf(StoryEvent e) => e.Routes.Where(r => Rules.Level(C) >= r.MinLevel && Save.Stories.Count >= r.Stories && r.Seen.All(StorySeen))
+            .Select(r => r.Route).FirstOrDefault();
 
         public void StartStory(StoryEvent e)
         {
-            if (StoryToStart(e.StartNpc) != e) throw new InvalidOperationException("지금은 열 수 없는 이야기예요.");
+            if (!OpenStories().Contains(e)) throw new InvalidOperationException("지금은 열 수 없는 이야기예요.");
+            if (RouteOf(e) is { } route) MarkStory(e, "route-" + route);
             Save.StoryActive = e.Id;
             Save.StoryStep = 0;
         }
@@ -51,8 +62,27 @@ namespace LifeRpg.Core
             Save.Coins += e.Coins;
             AddSets(e.Sets);
             if (!string.IsNullOrEmpty(e.Diary)) AddDiary("« " + e.Diary);
+            if (e.Overnight)
+            {
+                var c = C.Clone();
+                c.Turn += Rules.Slots.Length - c.Turn % Rules.Slots.Length;
+                Save.Character = c;
+            }
             AfterChange();
             return e;
+        }
+
+        /// <summary>끝낸 이야기가 며칠 뒤 일기에 남기는 한 줄 (아침마다, 성적으로 레벨이 오를 때마다 본다)</summary>
+        void WriteLaterDiary()
+        {
+            foreach (var e in ReadyStories.Where(e => e.LaterDiary != null && !StoryDone(e.Id, "later") && Save.StorySeen.ContainsKey(e.Id)).ToList())
+            {
+                // 레벨을 기다리는 줄은 그 레벨이 되기 전에 다른 길로 먼저 본 사람에게만
+                if (e.LaterLevel > 0 && StoryDone(e.Id, "route-grades")) continue;
+                if (e.LaterLevel > 0 ? Rules.Level(C) < e.LaterLevel : Day - Save.StorySeen[e.Id] < e.LaterNights) continue;
+                MarkStory(e, "later");
+                AddDiary("« " + e.LaterDiary);
+            }
         }
 
         void AddSets(IEnumerable<string> sets)
@@ -72,8 +102,17 @@ namespace LifeRpg.Core
             if (e.NextDiary.TryGetValue("all", out var text) || (Save.TalkMemory.TryGetValue(e.TomorrowMemory, out var v) && e.NextDiary.TryGetValue(v, out text))) AddDiary("« " + text);
         }
 
-        /// <summary>장면 안의 조건 (그 이벤트를 끝냈는지 · 숨은 이야기를 들었는지)</summary>
-        public bool StoryIf(StoryBeat b) => b.IfKind == "seen" ? StorySeen(b.IfValue) : Save.Stories.Contains(b.IfValue);
+        /// <summary>장면 안의 조건 (그 이벤트를 끝냈는지 · 숨은 이야기를 들었는지 · 어느 길로 열렸는지)</summary>
+        public bool StoryIf(StoryBeat b) => b.IfKind switch
+        {
+            "seen" => StorySeen(b.IfValue),
+            "route" => Save.StoryActive != null && StoryDone(Save.StoryActive, "route-" + b.IfValue),
+            _ => Save.Stories.Contains(b.IfValue),
+        };
+
+        /// <summary>진학할 때 받은 엔딩에 맞는 조각 (엔딩이 없는 저장이면 평범한 쪽)</summary>
+        public List<StoryBeat> ForEnding(StoryBeat b) =>
+            C.Ending != null && b.ByEnding.TryGetValue(C.Ending, out var beats) ? beats : b.ByEnding.TryGetValue("ordinary", out beats) ? beats : new List<StoryBeat>();
 
         /// <summary>소리를 못 찾은 채 대학생이 됐을 때, 이 주민이 들려줄 짧은 이야기 (없으면 null)</summary>
         public StoryEvent StoryCatchUp(string npcKey) => Stage.Key != StageKey.University || ActiveStory != null ? null : ReadyStories.FirstOrDefault(e =>
@@ -118,6 +157,7 @@ namespace LifeRpg.Core
             null or "narrator" => "",
             "hero" => C.Name,
             "voice" => "???",
+            "guardian" => "보호자",
             _ => Data.Friends.Values.FirstOrDefault(f => f.Id == who)?.Name ?? Data.ResidentById(who)?.Name ?? who,
         };
 

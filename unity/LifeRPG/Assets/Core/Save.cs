@@ -84,6 +84,8 @@ namespace LifeRpg.Core
         public string StoryActive;
         public int StoryStep;
         public List<string> StorySets = new(), StoryDone = new();
+        /// <summary>대학생이 된 날. 예전 저장에는 없으니 0 (버전은 그대로 2)</summary>
+        public int UniversityDay;
         public int Pets;
         public int PetDayDay, PetDayCount;
         public QuestState Quests = new();
@@ -167,6 +169,7 @@ namespace LifeRpg.Core
                 ["storyStep"] = StoryStep,
                 ["storySets"] = StorySets.Cast<object>().ToList(),
                 ["storyDone"] = StoryDone.Cast<object>().ToList(),
+                ["universityDay"] = UniversityDay,
                 ["pets"] = Pets,
                 ["petDay"] = new Dictionary<string, object> { ["day"] = PetDayDay, ["count"] = PetDayCount },
                 ["quests"] = new Dictionary<string, object>
@@ -299,6 +302,7 @@ namespace LifeRpg.Core
             s.StoryStep = Math.Max(0, J.Int(r, "storyStep"));
             s.StorySets = J.Strings(J.Get(r, "storySets"));
             s.StoryDone = J.Strings(J.Get(r, "storyDone"));
+            s.UniversityDay = Math.Max(0, J.Int(r, "universityDay", 0));
             s.Pets = J.Int(r, "pets");
             s.PetDayDay = J.Int(J.Get(r, "petDay"), "day");
             s.PetDayCount = J.Int(J.Get(r, "petDay"), "count");

@@ -99,6 +99,7 @@ namespace LifeRpg.Core
                 Save.PickedIds = new List<string>();
             }
             Weather = Extras.WeatherFor(day, Save.Seed);
+            WriteLaterDiary();
             if (announce) Notices.Add(new Notice(WeatherInfo.Icon, $"{day}일차 날씨: {WeatherInfo.Name}", WeatherInfo.Text, "mint"));
         }
 
@@ -305,6 +306,7 @@ namespace LifeRpg.Core
             if (result.StageChanged != null)
             {
                 var s = result.StageChanged;
+                if (s.Key == StageKey.University) Save.UniversityDay = Day;
                 o.StageEnd = CloseStage(Rules.StageOf(before).Key);
                 AddDiary($"{s.Icon} {s.Name}이(가) 되었다!");
                 if (s.Key != StageKey.University)
@@ -624,6 +626,7 @@ namespace LifeRpg.Core
                 Notices.Add(new Notice("🎓", "진급!", $"{ya}학년이 되었어요", "pink"));
                 AddDiary($"🎓 {ya}학년으로 진급했다!");
             }
+            WriteLaterDiary();
             CheckAchievements(null);
         }
 

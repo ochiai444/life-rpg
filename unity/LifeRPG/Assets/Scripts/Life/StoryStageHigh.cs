@@ -388,6 +388,7 @@ public partial class StoryStage
                 coach.rotation = look;
                 break;
             }
+            default: yield return PlayUniversity(fx); break;
         }
     }
 
