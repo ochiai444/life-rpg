@@ -1,0 +1,596 @@
+{
+  "_comment": "큰 줄거리 대본 (제작용, STORY.md 의 비밀이 들어 있다). talk 는 conversations.json 과 같은 형식에 말하는 사람 who 만 더했다: npc → choices → reply → (next). remember · recall 도 같다. who: 인물 id, hero(주인공), narrator(자막). beats 는 위에서부터 차례대로: cue(연출), line(대사), talk(고르기), byGrade(미니게임 등급별 대사). mode 가 rewind 면 되감기 장면이다. 보기만 하고 아무것도 바뀌지 않는다. 이벤트 안의 미니게임은 경험치 · 피로 · 시간을 바꾸지 않는다 (도중에 시기가 바뀌지 않게). 중간에 그만두면 그 step 처음부터 다시 한다. open.after 는 꼭 봐야 하는 앞 이벤트, ifMissed 는 시기를 놓쳤을 때다.",
+  "events": [
+    {
+      "id": "kinder-main",
+      "kind": "main",
+      "stage": "kinder",
+      "title": "무너진 블록 성",
+      "lesson": "보이지만 닿지 않는다",
+      "minutes": 4,
+      "open": {
+        "stage": "kinder",
+        "minLevel": 4,
+        "slots": [
+          "아침",
+          "오후"
+        ],
+        "hearts": 0,
+        "after": [],
+        "start": {
+          "talk": "minjun",
+          "at": {
+            "district": "plaza",
+            "spot": "friend"
+          }
+        }
+      },
+      "cast": [
+        "minjun"
+      ],
+      "props": [
+        {
+          "id": "castle",
+          "name": "블록 성",
+          "how": "색이 다른 상자 여러 개를 쌓는다"
+        },
+        {
+          "id": "flag",
+          "name": "종이 깃발",
+          "how": "그림 카드"
+        },
+        {
+          "id": "block",
+          "name": "빨간 블록",
+          "how": "그림 카드. 되감기 물건"
+        },
+        {
+          "id": "dolls",
+          "name": "인형 두 개",
+          "how": "그림 카드"
+        }
+      ],
+      "steps": [
+        {
+          "id": "call",
+          "goal": "중앙 광장에서 민준과 이야기하기",
+          "at": {
+            "district": "plaza",
+            "spot": "friend"
+          },
+          "do": {
+            "type": "talk",
+            "target": "minjun"
+          },
+          "beats": [
+            {
+              "cue": "민준이 제자리에서 폴짝폴짝 뛴다"
+            },
+            {
+              "who": "minjun",
+              "line": "왔다! 우리 성 있잖아,\n탑 하나만 더 쌓으면 끝이야!"
+            },
+            {
+              "talk": {
+                "id": "kinder-main-1",
+                "who": "minjun",
+                "npc": "꼭대기는 네가 쌓아 줘.\n손 안 떨 자신 있어?",
+                "choices": [
+                  {
+                    "tone": "씩씩하게",
+                    "text": "응! 하나도 안 떨어!",
+                    "reply": "좋아! 그럼\n유치원까지 달리기!"
+                  },
+                  {
+                    "tone": "솔직하게",
+                    "text": "조금 떨려. 그래도 할래.",
+                    "reply": "괜찮아! 내가\n밑에서 잡고 있을게!"
+                  },
+                  {
+                    "tone": "장난스럽게",
+                    "text": "손은 안 떨고 배는 고파!",
+                    "reply": "으하하! 다 쌓고\n간식 먹자!"
+                  }
+                ]
+              }
+            },
+            {
+              "cue": "민준이 먼저 유치원 쪽으로 달려간다"
+            }
+          ]
+        },
+        {
+          "id": "build",
+          "goal": "햇살 유치원 앞에서 탑 쌓기",
+          "at": {
+            "district": "school",
+            "spot": "intel"
+          },
+          "do": {
+            "type": "minigame",
+            "activity": "stack"
+          },
+          "beats": [
+            {
+              "cue": "알록달록한 블록 성이 보인다. 민준의 키만 하다"
+            },
+            {
+              "who": "minjun",
+              "line": "봐! 우리가\n사흘이나 쌓은 거야!"
+            },
+            {
+              "cue": "블록 쌓기 미니게임"
+            },
+            {
+              "byGrade": {
+                "PERFECT,GREAT": [
+                  {
+                    "who": "minjun",
+                    "line": "우아! 하나도 안 흔들려!\n너 진짜 잘한다!"
+                  }
+                ],
+                "GOOD,BAD": [
+                  {
+                    "who": "minjun",
+                    "line": "조금 삐뚤해도 괜찮아.\n우리 성이니까!"
+                  }
+                ]
+              }
+            },
+            {
+              "who": "minjun",
+              "line": "이제 깃발만 꽂으면 돼!\n아, 게시판 앞에 두고 왔다!"
+            },
+            {
+              "who": "hero",
+              "line": "내가 가져올게! 금방 올게!"
+            },
+            {
+              "who": "minjun",
+              "line": "응! 나는 여기서\n할 거 하나 있어. 비밀!"
+            }
+          ]
+        },
+        {
+          "id": "flag",
+          "goal": "게시판 앞에서 깃발 가져오기",
+          "at": {
+            "district": "plaza",
+            "spot": "board"
+          },
+          "do": {
+            "type": "pickup",
+            "prop": "flag",
+            "count": 1
+          },
+          "beats": [
+            {
+              "cue": "종이 깃발 카드가 뜬다. 바람 소리"
+            },
+            {
+              "who": "hero",
+              "line": "찾았다! 우리 깃발!"
+            }
+          ]
+        },
+        {
+          "id": "fall",
+          "goal": "민준에게 깃발 가져다주기",
+          "at": {
+            "district": "school",
+            "spot": "intel"
+          },
+          "do": {
+            "type": "goto"
+          },
+          "beats": [
+            {
+              "cue": "성 가까이 오면 조작이 멈춘다. 주인공이 깃발을 흔들며 신나게 뛴다"
+            },
+            {
+              "who": "hero",
+              "line": "민준아! 깃발 가져왔어!"
+            },
+            {
+              "cue": "발이 맨 아래 블록에 걸린다. 와르르 소리. 화면이 한 번 흔들린다"
+            },
+            {
+              "cue": "음악이 멎는다. 빨간 블록 하나가 발 앞으로 굴러온다"
+            },
+            {
+              "cue": "민준이 무너진 성을 보다가 고개를 숙이고 훌쩍인다"
+            },
+            {
+              "who": "minjun",
+              "line": "제일 높은 데가\n우리 방이었단 말이야…"
+            },
+            {
+              "who": "hero",
+              "line": "우리… 방?"
+            },
+            {
+              "cue": "민준은 대답하지 않는다"
+            }
+          ]
+        },
+        {
+          "id": "touch",
+          "goal": "발 앞의 빨간 블록 줍기",
+          "at": {
+            "district": "school",
+            "spot": "intel"
+          },
+          "do": {
+            "type": "pickup",
+            "prop": "block",
+            "count": 1
+          },
+          "beats": [
+            {
+              "cue": "블록이 소매 속 밴드에 닿는다"
+            },
+            {
+              "cue": "소매 틈으로 « 가 주황빛으로 깜빡인다. 테이프 감기는 소리"
+            },
+            {
+              "who": "hero",
+              "line": "어? 손목이 따뜻해."
+            }
+          ]
+        },
+        {
+          "id": "rewind1",
+          "mode": "rewind",
+          "goal": "다시 보이는 성 바라보기",
+          "at": {
+            "district": "school",
+            "spot": "intel"
+          },
+          "do": {
+            "type": "watch"
+          },
+          "beats": [
+            {
+              "cue": "화면이 흑백으로 바뀌고 어두워진다. 가장자리에 « 표시"
+            },
+            {
+              "cue": "성이 다시 서 있다. 사람은 모두 까만 그림자다"
+            },
+            {
+              "who": "hero",
+              "line": "성이다! 안 무너졌어!"
+            },
+            {
+              "cue": "멀리서 작은 그림자가 깃발을 들고 뛰어온다"
+            },
+            {
+              "talk": {
+                "id": "kinder-main-2",
+                "who": "narrator",
+                "npc": "저건 조금 전의 나예요.\n성으로 달려오고 있어요!",
+                "choices": [
+                  {
+                    "tone": "씩씩하게",
+                    "text": "멈춰! 뛰지 마!",
+                    "reply": "그림자는 듣지 못해요.\n와르르."
+                  },
+                  {
+                    "tone": "다정하게",
+                    "text": "(두 팔로 성을 꼭 안는다)",
+                    "reply": "팔이 성을 쓱 지나가요.\n와르르."
+                  },
+                  {
+                    "tone": "차분하게",
+                    "text": "(그림자 앞을 막아선다)",
+                    "reply": "그림자가 나를 지나가요.\n와르르."
+                  }
+                ]
+              }
+            },
+            {
+              "cue": "성 그림자가 소리 없이 흩어진다"
+            }
+          ]
+        },
+        {
+          "id": "rewind2",
+          "mode": "rewind",
+          "goal": "블록을 밴드에 다시 대기",
+          "at": {
+            "district": "school",
+            "spot": "intel"
+          },
+          "do": {
+            "type": "touchBand",
+            "prop": "block"
+          },
+          "beats": [
+            {
+              "cue": "테이프 감기는 소리. 성이 다시 선다"
+            },
+            {
+              "talk": {
+                "id": "kinder-main-3",
+                "who": "narrator",
+                "npc": "또 달려와요.\n이번에는 어떻게 할까요?",
+                "choices": [
+                  {
+                    "tone": "씩씩하게",
+                    "text": "블록을 꽉 잡을래!",
+                    "reply": "손에 아무것도 안 잡혀요.\n와르르."
+                  },
+                  {
+                    "tone": "솔직하게",
+                    "text": "(눈을 꼭 감는다)",
+                    "reply": "눈을 감아도 들려요.\n와르르."
+                  }
+                ]
+              }
+            },
+            {
+              "who": "hero",
+              "line": "보이는데… 안 잡혀."
+            }
+          ]
+        },
+        {
+          "id": "rewind3",
+          "mode": "rewind",
+          "goal": "한 번 더 대고, 이번에는 끝까지 보기",
+          "at": {
+            "district": "school",
+            "spot": "intel"
+          },
+          "do": {
+            "type": "touchBand",
+            "prop": "block"
+          },
+          "beats": [
+            {
+              "cue": "이번에는 주인공이 가만히 서 있다. 화면이 성 꼭대기로 천천히 다가간다"
+            },
+            {
+              "cue": "민준의 그림자가 까치발로 꼭대기에 인형 두 개를 나란히 세운다"
+            },
+            {
+              "who": "hero",
+              "line": "하나는 민준이.\n하나는… 나?"
+            },
+            {
+              "cue": "민준의 그림자가 인형 사이를 손가락으로 콕 짚는다. 깃발 꽂을 자리다"
+            },
+            {
+              "cue": "작은 그림자가 달려온다. 소리 없이 성이 무너진다"
+            },
+            {
+              "cue": "색이 천천히 돌아온다. 성은 무너진 그대로다"
+            }
+          ]
+        },
+        {
+          "id": "dolls",
+          "goal": "블록 사이에서 인형 두 개 찾기",
+          "at": {
+            "district": "school",
+            "spot": "intel"
+          },
+          "do": {
+            "type": "pickup",
+            "prop": "dolls",
+            "count": 2
+          },
+          "beats": [
+            {
+              "cue": "인형 두 개를 찾아 먼지를 턴다. 민준이 고개를 든다"
+            },
+            {
+              "talk": {
+                "id": "kinder-main-4",
+                "who": "minjun",
+                "npc": "…그거 찾았어?\n너 깜짝 놀라게 해 주려고 했는데.",
+                "choices": [
+                  {
+                    "tone": "솔직하게",
+                    "text": "미안해. 내가 뛰어서 그랬어.",
+                    "reply": "…응. 나도 조금\n속상했어."
+                  },
+                  {
+                    "tone": "다정하게",
+                    "text": "미안해. 우리 둘이 여기 있어.",
+                    "reply": "…둘 다 안 부러졌네.\n다행이다."
+                  },
+                  {
+                    "tone": "차분하게",
+                    "text": "미안해. 우리 방 내가 넘어뜨렸어.",
+                    "reply": "…일부러 그런 거\n아닌 거 알아."
+                  }
+                ],
+                "next": {
+                  "npc": "…그럼 내일은 더 크게 만들자.\n방도 두 개.",
+                  "choices": [
+                    {
+                      "tone": "솔직하게",
+                      "text": "내일은 걸어서 올게.",
+                      "reply": "응! 나도\n살살 걸을게."
+                    },
+                    {
+                      "tone": "다정하게",
+                      "text": "네 방 먼저 만들자.",
+                      "reply": "아니야, 같이!\n하나, 둘, 셋 하고!"
+                    },
+                    {
+                      "tone": "씩씩하게",
+                      "text": "좋아! 깃발도 두 개!",
+                      "reply": "우아! 그럼\n진짜 큰 성이다!"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "cue": "민준이 소매로 코를 쓱 닦고 웃는다"
+            }
+          ]
+        },
+        {
+          "id": "tomorrow",
+          "goal": "내일 할 일 하나 고르기",
+          "at": {
+            "district": "school",
+            "spot": "intel"
+          },
+          "do": {
+            "type": "tomorrow"
+          },
+          "beats": [
+            {
+              "cue": "일기장이 펼쳐진다. 어제 칸은 꽉 찼고, 내일 칸은 비어 있다"
+            },
+            {
+              "talk": {
+                "id": "kinder-main-5",
+                "who": "narrator",
+                "npc": "어제 칸은 못 바꿔요.\n내일 칸에는 뭘 넣을까요?",
+                "choices": [
+                  {
+                    "tone": "궁금하게",
+                    "text": "꼭대기 방에 누가 사는지 물어보기",
+                    "reply": "내일 칸에\n커다란 물음표를 그렸어요.",
+                    "remember": {
+                      "memory": "kinder-main-tomorrow",
+                      "value": "ask"
+                    }
+                  },
+                  {
+                    "tone": "차분하게",
+                    "text": "블록을 색깔대로 골라 두기",
+                    "reply": "내일 칸에\n네모를 색깔별로 그렸어요.",
+                    "remember": {
+                      "memory": "kinder-main-tomorrow",
+                      "value": "sort"
+                    }
+                  },
+                  {
+                    "tone": "다정하게",
+                    "text": "민준이 옆에 앉아 있기",
+                    "reply": "내일 칸에\n동그라미 두 개를 그렸어요.",
+                    "remember": {
+                      "memory": "kinder-main-tomorrow",
+                      "value": "stay"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "cue": "일기장이 덮인다. 음악이 다시 흐른다"
+            }
+          ]
+        }
+      ],
+      "after": {
+        "coins": 80,
+        "sets": [
+          "rewind-learned"
+        ],
+        "world": "무너진 블록은 그날 저녁까지 남아 있다. 다음 날 아침부터 유치원을 마칠 때까지 더 큰 성이 서 있다",
+        "diary": "민준이랑 쌓은 성이 무너졌다. 밴드로 세 번 봤는데 세 번 다 무너졌다. 그래도 인형 두 개를 봤다."
+      },
+      "nextDay": {
+        "when": "다음 날 아침이나 오후. 시기가 바뀌었으면 건너뛰고 일기만 남긴다",
+        "goal": "새로 쌓은 성 보러 가기",
+        "at": {
+          "district": "school",
+          "spot": "intel"
+        },
+        "beats": [
+          {
+            "cue": "어제보다 큰 성이 서 있다. 꼭대기에 방이 두 개다"
+          },
+          {
+            "talk": {
+              "id": "kinder-main-6",
+              "who": "minjun",
+              "npc": "봐! 어제보다 더 크지?\n방도 두 개야!",
+              "recall": {
+                "memory": "kinder-main-tomorrow",
+                "lines": {
+                  "ask": "꼭대기 방? 너랑 나랑 살지!\n공룡은 지하실이야.",
+                  "sort": "색깔 다 골라 놨네!\n빨간 데부터 쌓자!",
+                  "stay": "오늘도 옆에 있을 거야?\n그럼 여기, 네 자리!"
+                }
+              },
+              "choices": [
+                {
+                  "tone": "차분하게",
+                  "text": "깃발은 천천히 꽂을게.",
+                  "reply": "살살… 살살…\n우아, 꽂았다!"
+                },
+                {
+                  "tone": "장난스럽게",
+                  "text": "성문 열어 주세요! 똑똑!",
+                  "reply": "암호를 대라!\n…너는 그냥 들어와!"
+                }
+              ]
+            }
+          },
+          {
+            "cue": "성 꼭대기에서 깃발이 흔들린다"
+          }
+        ],
+        "diary": {
+          "ask": "꼭대기 방에는 나랑 민준이가 산다. 공룡은 지하실이다. 물어보길 잘했다.",
+          "sort": "빨간 블록은 빨간 데, 파란 블록은 파란 데. 성이 어제보다 빨리 컸다.",
+          "stay": "민준이 옆에 앉아 있었다. 별말 안 했는데 성이 다 됐다."
+        }
+      },
+      "ifMissed": {
+        "when": "이벤트를 보지 못하고 초등학생이 됐을 때",
+        "sets": [
+          "rewind-learned"
+        ],
+        "diary": "민준이랑 쌓은 성이 무너진 적이 있다. 밴드로 다시 봤는데 손이 닿지 않았다. 볼 수만 있었다."
+      },
+      "stageEnd": {
+        "when": "초등학생이 되는 순간. 이벤트를 봤든 못 봤든 나온다",
+        "beats": [
+          {
+            "cue": "성장 화면이 뜨기 전, 광장. 저녁 조명"
+          },
+          {
+            "who": "minjun",
+            "line": "나 이사 간대.\n엄청 먼 데로."
+          },
+          {
+            "talk": {
+              "id": "kinder-main-7",
+              "who": "minjun",
+              "npc": "우리 어른 돼도 친구 하자!\n약속!",
+              "choices": [
+                {
+                  "tone": "씩씩하게",
+                  "text": "약속! 도장도 꾹!",
+                  "reply": "꾹! 이제\n진짜 약속이다!"
+                },
+                {
+                  "tone": "다정하게",
+                  "text": "나 너 안 까먹을게.",
+                  "reply": "나도! 백 밤 자도\n안 까먹을게!"
+                },
+                {
+                  "tone": "솔직하게",
+                  "text": "가지 마…",
+                  "reply": "…나도 가기 싫어.\n그래도 약속은 하자."
+                }
+              ]
+            }
+          },
+          {
+            "cue": "새끼손가락을 건다. 민준이 돌아보며 손을 흔든다"
+          }
+        ],
+        "diary": "민준이가 이사를 갔다. 어른이 돼도 친구 하기로 했다."
+      }
+    }
+  ]
+}
