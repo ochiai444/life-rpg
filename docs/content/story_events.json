@@ -3565,6 +3565,1238 @@
         "sets": [],
         "diary": "서연이가 뭘 만드는지 끝까지 못 들었다. 색종이에 화살표 같은 게 있었다."
       }
+    },
+    {
+      "id": "middle-main",
+      "kind": "main",
+      "stage": "middle",
+      "title": "멈춘 노래",
+      "lesson": "되감기는 다시 듣는 것",
+      "minutes": 5,
+      "open": {
+        "stage": "middle",
+        "minLevel": 10,
+        "slots": [
+          "아침",
+          "오후"
+        ],
+        "hearts": 0,
+        "after": [],
+        "start": {
+          "talk": "jiho",
+          "at": {
+            "district": "plaza",
+            "spot": "friend"
+          }
+        }
+      },
+      "cast": [
+        "jiho",
+        "mom"
+      ],
+      "props": [
+        {
+          "id": "form",
+          "name": "축제 신청서",
+          "how": "그림 카드"
+        },
+        {
+          "id": "mic",
+          "name": "작년에 쓴 마이크",
+          "how": "그림 카드. 되감기 물건"
+        }
+      ],
+      "light": "mom",
+      "steps": [
+        {
+          "id": "form",
+          "goal": "지호와 이야기하기",
+          "at": {
+            "district": "plaza",
+            "spot": "friend"
+          },
+          "do": {
+            "type": "talk",
+            "target": "jiho"
+          },
+          "beats": [
+            {
+              "cue": "지호가 콧노래를 하다가 주인공을 보고 뚝 멈춘다"
+            },
+            {
+              "who": "jiho",
+              "line": "…들었어?"
+            },
+            {
+              "talk": {
+                "id": "middle-main-1",
+                "who": "jiho",
+                "npc": "창고에서 찾은 테이프에\n있던 거야. 자꾸 입에 붙어서.",
+                "choices": [
+                  {
+                    "tone": "장난스럽게",
+                    "text": "앙코르. 이천 원 낼게.",
+                    "reply": "…비싸게\n안 받아도 돼."
+                  },
+                  {
+                    "tone": "다정하게",
+                    "text": "좋던데. 계속해 봐.",
+                    "reply": "…네가\n다른 데 보면."
+                  },
+                  {
+                    "tone": "궁금하게",
+                    "text": "제목이 뭐야?",
+                    "reply": "몰라. 테이프에\n글씨가 다 지워졌어."
+                  }
+                ]
+              }
+            },
+            {
+              "cue": "지호가 축제 신청서를 꺼낸다. 이름 위에 줄이 두 번 그어져 있다"
+            },
+            {
+              "who": "jiho",
+              "line": "너한테만 말하는 건데,\n나 고민 있어."
+            },
+            {
+              "who": "jiho",
+              "line": "작년에 첫 소절에서\n얼어붙었거든."
+            },
+            {
+              "who": "jiho",
+              "line": "다 웃었어.\n아직도 들려."
+            }
+          ]
+        },
+        {
+          "id": "mic",
+          "goal": "지호와 빈 무대에 가 보기",
+          "at": {
+            "district": "culture",
+            "spot": "sense"
+          },
+          "do": {
+            "type": "goto"
+          },
+          "beats": [
+            {
+              "cue": "빈 무대. 의자들이 거꾸로 쌓여 있다. 지호가 마이크를 건넨다"
+            },
+            {
+              "who": "jiho",
+              "line": "작년 그 마이크야.\n잡으면 손이 먼저 얼어."
+            },
+            {
+              "talk": {
+                "id": "middle-main-2",
+                "who": "jiho",
+                "npc": "한번\n잡아 볼래?",
+                "choices": [
+                  {
+                    "tone": "장난스럽게",
+                    "text": "아아, 오늘 급식은 제육입니다.",
+                    "reply": "…두 번\n말해 줘."
+                  },
+                  {
+                    "tone": "솔직하게",
+                    "text": "나도 떨린다. 빈 무대인데.",
+                    "reply": "…그럼\n둘이네."
+                  },
+                  {
+                    "tone": "차분하게",
+                    "text": "(말없이 두 손으로 받는다)",
+                    "reply": "…무겁지.\n그거 되게 무거워."
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "listen",
+          "mode": "rewind",
+          "look": "voice",
+          "goal": "소리를 하나씩 줄이며 웃음소리 찾기",
+          "at": {
+            "district": "culture",
+            "spot": "sense"
+          },
+          "do": {
+            "type": "listen"
+          },
+          "beats": [
+            {
+              "cue": "마이크를 소매 속 밴드에 댄다. 눈앞이 캄캄해지고 소리만 남는다"
+            },
+            {
+              "cue": "자막이 소리 나는 자리에 뜬다. 스피커 잡음. 의자. 기침. 숨소리"
+            },
+            {
+              "cue": "스피커 잡음을 줄인다. 의자 끄는 소리를 줄인다"
+            },
+            {
+              "cue": "무대 위의 숨소리가 남는다. 하나, 둘. 노래는 나오지 않는다"
+            },
+            {
+              "talk": {
+                "id": "middle-main-3",
+                "who": "narrator",
+                "npc": "웃음소리는\n어느 쪽에서 났을까.",
+                "choices": [
+                  {
+                    "tone": "궁금하게",
+                    "text": "(맨 뒷줄에 귀를 댄다)",
+                    "reply": "누가 아주 작게 말한다.\n\"괜찮아. 천천히.\""
+                  },
+                  {
+                    "tone": "차분하게",
+                    "text": "(왼쪽 객석에 귀를 댄다)",
+                    "reply": "누가 침을 삼킨다.\n그게 다다."
+                  },
+                  {
+                    "tone": "솔직하게",
+                    "text": "(무대 바로 앞에 귀를 댄다)",
+                    "reply": "운동화가 꼼지락댄다.\n아무도 안 나간다."
+                  }
+                ]
+              }
+            },
+            {
+              "cue": "다른 소리를 모두 줄인다. 긴 침묵이 남는다"
+            },
+            {
+              "cue": "짝. …짝짝. 아주 작은 박수. 어두워서 누군지는 안 보인다"
+            },
+            {
+              "cue": "빛이 돌아온다. 지호는 신발 끝만 보고 있다"
+            }
+          ]
+        },
+        {
+          "id": "tell",
+          "goal": "들은 대로 지호에게 말해 주기",
+          "at": {
+            "district": "culture",
+            "spot": "sense"
+          },
+          "do": {
+            "type": "talk",
+            "target": "jiho"
+          },
+          "beats": [
+            {
+              "who": "jiho",
+              "line": "…왜 그렇게\n오래 들고 있어."
+            },
+            {
+              "talk": {
+                "id": "middle-main-4",
+                "who": "jiho",
+                "npc": "뭐가 들리기라도 해?",
+                "choices": [
+                  {
+                    "tone": "솔직하게",
+                    "text": "웃음소리가 없어. 하나도.",
+                    "reply": "…거짓말."
+                  },
+                  {
+                    "tone": "차분하게",
+                    "text": "박수가 있었어. 아주 작게.",
+                    "reply": "…박수?"
+                  },
+                  {
+                    "tone": "다정하게",
+                    "text": "다들 안 나가고 기다렸어.",
+                    "reply": "…나를?"
+                  }
+                ]
+              }
+            },
+            {
+              "cue": "지호가 마이크를 도로 가져간다. 한참 귀에 대 본다"
+            },
+            {
+              "who": "jiho",
+              "line": "나는 아무것도 안 들리는데.\n…근데 한 번 더 말해 줘."
+            },
+            {
+              "cue": "지호가 신청서를 편다. 이름 위의 줄은 지우지 않고 옆에 다시 쓴다"
+            }
+          ]
+        },
+        {
+          "id": "mom",
+          "goal": "축제 날, 객석의 엄마에게 인사하기",
+          "at": {
+            "district": "culture",
+            "spot": "sense"
+          },
+          "do": {
+            "type": "talk",
+            "target": "mom"
+          },
+          "beats": [
+            {
+              "cue": "조명이 저녁으로 바뀐다. 축제 무대. 엄마가 맨 앞줄에 앉아 있다"
+            },
+            {
+              "who": "mom",
+              "line": "여기야, 여기!\n엄마 소리 질러도 돼?"
+            },
+            {
+              "talk": {
+                "id": "middle-main-5",
+                "who": "mom",
+                "npc": "플래카드도 만들어 왔는데.\n펴도 될까?",
+                "choices": [
+                  {
+                    "tone": "솔직하게",
+                    "text": "제발. 딱 한 번만요.",
+                    "reply": "알았어, 한 번!\n…두 번은?"
+                  },
+                  {
+                    "tone": "장난스럽게",
+                    "text": "제 이름 틀린 거 아니죠?",
+                    "reply": "어머.\n…받침이 하나 많네."
+                  },
+                  {
+                    "tone": "다정하게",
+                    "text": "지호 이름도 써 줬어요?",
+                    "reply": "그럼! 뒷면에.\n뒤집기만 하면 돼."
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "stage",
+          "goal": "지호와 무대에 서기",
+          "at": {
+            "district": "culture",
+            "spot": "sense"
+          },
+          "do": {
+            "type": "minigame",
+            "activity": "drums"
+          },
+          "beats": [
+            {
+              "cue": "밴드 동아리 미니게임"
+            },
+            {
+              "byGrade": {
+                "PERFECT,GREAT": [
+                  {
+                    "who": "jiho",
+                    "line": "…오늘 박자 좋다.\n계속 이대로."
+                  }
+                ],
+                "GOOD,BAD": [
+                  {
+                    "who": "jiho",
+                    "line": "…틀려도 돼.\n계속 쳐 줘."
+                  }
+                ]
+              }
+            },
+            {
+              "cue": "지호의 첫 소절 차례. 입이 열리다 멈춘다. 객석이 조용해진다"
+            },
+            {
+              "cue": "주인공이 드럼 스틱을 든다. 딱, 딱, 딱, 딱. 네 박자"
+            },
+            {
+              "talk": {
+                "id": "middle-main-6",
+                "who": "narrator",
+                "npc": "지호가\n이쪽을 돌아본다.",
+                "choices": [
+                  {
+                    "tone": "다정하게",
+                    "text": "(네 박자를 한 번 더 친다)",
+                    "reply": "지호의 발끝이\n박자를 따라온다."
+                  },
+                  {
+                    "tone": "차분하게",
+                    "text": "(스틱을 멈추고 기다린다)",
+                    "reply": "아무도 나가지 않는다.\n지호가 그걸 본다."
+                  },
+                  {
+                    "tone": "장난스럽게",
+                    "text": "(스틱을 돌리다 떨어뜨린다)",
+                    "reply": "지호가 웃는다.\n웃느라 숨이 트인다."
+                  }
+                ]
+              }
+            },
+            {
+              "cue": "지호가 눈을 감고 콧노래로 시작한다. 테이프에서 들은 그 멜로디다"
+            },
+            {
+              "cue": "객석의 엄마가 손으로 입을 막는다. 플래카드가 무릎에서 흘러내린다"
+            },
+            {
+              "cue": "노래가 마지막 음까지 간다. 박수. 이번에는 크다"
+            }
+          ]
+        },
+        {
+          "id": "back",
+          "goal": "무대 뒤에서 지호와 이야기하기",
+          "at": {
+            "district": "culture",
+            "spot": "sense"
+          },
+          "do": {
+            "type": "talk",
+            "target": "jiho"
+          },
+          "beats": [
+            {
+              "who": "jiho",
+              "line": "작년 게\n없어지는 건 아니네."
+            },
+            {
+              "who": "hero",
+              "line": "응. 근데\n오늘은 오늘 거잖아."
+            },
+            {
+              "cue": "엄마가 플래카드를 거꾸로 안고 온다. 눈가가 젖어 있다"
+            },
+            {
+              "who": "mom",
+              "line": "저 노래야.\n그날 복도에서 들은 노래."
+            },
+            {
+              "who": "hero",
+              "line": "…복도요?"
+            },
+            {
+              "cue": "엄마가 끊기던 곳부터 끝까지 천천히 흥얼거린다. 처음으로"
+            }
+          ]
+        },
+        {
+          "id": "tomorrow",
+          "goal": "내일 할 일 하나 고르기",
+          "at": {
+            "district": "culture",
+            "spot": "sense"
+          },
+          "do": {
+            "type": "tomorrow"
+          },
+          "beats": [
+            {
+              "cue": "일기장. 어제 칸에 마이크 줄이 구불구불 그려져 있다"
+            },
+            {
+              "talk": {
+                "id": "middle-main-7",
+                "who": "narrator",
+                "npc": "내일 칸은\n오선지처럼 비어 있다.",
+                "choices": [
+                  {
+                    "tone": "궁금하게",
+                    "text": "누가 박수 쳤는지 물어보기",
+                    "reply": "물음표 옆에\n손바닥 두 개를 그렸다.",
+                    "remember": {
+                      "memory": "middle-main-tomorrow",
+                      "value": "ask"
+                    }
+                  },
+                  {
+                    "tone": "차분하게",
+                    "text": "지호 노래를 새 테이프에 녹음하기",
+                    "reply": "네모 두 개를 그리고\n테이프라고 우겼다.",
+                    "remember": {
+                      "memory": "middle-main-tomorrow",
+                      "value": "record"
+                    }
+                  },
+                  {
+                    "tone": "다정하게",
+                    "text": "아무 말 없이 같이 집까지 걷기",
+                    "reply": "발자국만\n여덟 개 그렸다.",
+                    "remember": {
+                      "memory": "middle-main-tomorrow",
+                      "value": "walk"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "after": {
+        "coins": 80,
+        "sets": [
+          "jiho-song"
+        ],
+        "world": "지호의 노래 테이프가 생긴다",
+        "diary": "지호가 멈췄다가 다시 불렀다. 엄마는 받침이 틀린 내 이름을 끝까지 들고 있었다."
+      },
+      "nextDay": {
+        "when": "다음 날 아침이나 오후. 시기가 바뀌었으면 건너뛰고 일기만 남긴다",
+        "goal": "지호와 이야기하기",
+        "at": {
+          "district": "plaza",
+          "spot": "friend"
+        },
+        "beats": [
+          {
+            "talk": {
+              "id": "middle-main-8",
+              "who": "jiho",
+              "npc": "…어제\n잠은 잤어?",
+              "recall": {
+                "memory": "middle-main-tomorrow",
+                "lines": {
+                  "ask": "맨 뒷줄 애 찾았어.\n…나랑 같은 반이더라.",
+                  "record": "새 테이프 샀어.\n앞에 네 박자부터 넣자.",
+                  "walk": "어제 한마디도 안 한 거.\n…그거 좋았어."
+                }
+              },
+              "choices": [
+                {
+                  "tone": "솔직하게",
+                  "text": "귀에서 아직 박수 소리 나.",
+                  "reply": "…나도.\n작년 거랑 올해 거, 둘 다."
+                },
+                {
+                  "tone": "장난스럽게",
+                  "text": "사인 하나 해 줘. 공책에.",
+                  "reply": "…숙제 공책이잖아.\n이름만 쓴다."
+                }
+              ]
+            }
+          },
+          {
+            "cue": "지호가 콧노래를 한다. 이번에는 주인공을 보고도 안 멈춘다"
+          }
+        ],
+        "diary": {
+          "ask": "작년에 박수 친 애를 찾았다. 자기가 친 줄도 까먹고 있었다. 지호는 안 까먹기로 했다.",
+          "record": "지호 노래를 녹음했다. 중간에 엄마가 과일 먹으라고 한 것도 들어갔다. 안 지웠다.",
+          "walk": "지호랑 집까지 걸었다. 떡꼬치를 하나씩 다 먹을 때까지 아무 말도 안 했다."
+        }
+      },
+      "ifMissed": {
+        "when": "이벤트를 끝내지 못하고 다음 시기가 됐을 때",
+        "sets": [],
+        "diary": "지호가 축제에서 노래를 불렀다고 한다. 한 번 멈췄다가 다시 불렀다고 한다."
+      }
+    },
+    {
+      "id": "middle-q1",
+      "kind": "quest",
+      "stage": "middle",
+      "title": "«가 찍힌 편지",
+      "lesson": "끝까지 말한 목소리",
+      "minutes": 4,
+      "open": {
+        "stage": "middle",
+        "minLevel": 8,
+        "slots": [
+          "아침",
+          "오후"
+        ],
+        "hearts": {
+          "npc": "librarian",
+          "min": 1
+        },
+        "after": [],
+        "start": {
+          "talk": "librarian",
+          "at": {
+            "district": "culture",
+            "spot": "friend",
+            "npc": "librarian"
+          }
+        }
+      },
+      "cast": [
+        "librarian"
+      ],
+      "props": [
+        {
+          "id": "note",
+          "name": "은지의 수첩",
+          "how": "그림 카드"
+        },
+        {
+          "id": "phone",
+          "name": "옛 전화기의 수화기",
+          "how": "그림 카드. 되감기 물건"
+        }
+      ],
+      "light": "phone",
+      "steps": [
+        {
+          "id": "note",
+          "goal": "은지와 이야기하기",
+          "at": {
+            "district": "culture",
+            "spot": "friend",
+            "npc": "librarian"
+          },
+          "do": {
+            "type": "talk",
+            "target": "librarian"
+          },
+          "beats": [
+            {
+              "cue": "은지가 사다리에서 수첩을 떨어뜨린다. 펼쳐진 쪽에 « 가 그려져 있다"
+            },
+            {
+              "who": "hero",
+              "line": "어? 이거…"
+            },
+            {
+              "who": "librarian",
+              "line": "앗, 보, 보지 마세요!\n…벌써 봤네요."
+            },
+            {
+              "talk": {
+                "id": "middle-q1-1",
+                "who": "librarian",
+                "npc": "어디서\n본 적 있어요?",
+                "choices": [
+                  {
+                    "tone": "차분하게",
+                    "text": "(소매를 걷어 보여 준다)",
+                    "reply": "…똑같네요.\n끝이 살짝 올라간 것까지."
+                  },
+                  {
+                    "tone": "솔직하게",
+                    "text": "제 손목에 있어요.",
+                    "reply": "손목이요?\n…정말이네요."
+                  },
+                  {
+                    "tone": "장난스럽게",
+                    "text": "제 손목이 원조인데요.",
+                    "reply": "후후. 이 그림이\n나이는 더 많을걸요."
+                  }
+                ]
+              }
+            },
+            {
+              "cue": "은지가 말을 꺼내려다 바닥에 쏟아진 카드를 본다"
+            },
+            {
+              "who": "librarian",
+              "line": "…카드부터 주울까요.\n짝이 다 섞였네요."
+            }
+          ]
+        },
+        {
+          "id": "cards",
+          "goal": "흩어진 카드 짝 맞추기",
+          "at": {
+            "district": "culture",
+            "spot": "intel"
+          },
+          "do": {
+            "type": "minigame",
+            "activity": "memory"
+          },
+          "beats": [
+            {
+              "cue": "도서관 기억력 카드 미니게임"
+            },
+            {
+              "byGrade": {
+                "PERFECT,GREAT": [
+                  {
+                    "who": "librarian",
+                    "line": "저보다 빨라요.\n사서 자리가 위험하네요."
+                  }
+                ],
+                "GOOD,BAD": [
+                  {
+                    "who": "librarian",
+                    "line": "괜찮아요. 저는 어제\n제 안경도 못 찾았어요."
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "desk",
+          "goal": "열람 책상에서 이야기 듣기",
+          "at": {
+            "district": "culture",
+            "near": "library-desk"
+          },
+          "do": {
+            "type": "talk",
+            "target": "librarian"
+          },
+          "beats": [
+            {
+              "who": "librarian",
+              "line": "오래전 편지 봉투 뒤에\n찍혀 있던 표시예요."
+            },
+            {
+              "who": "hero",
+              "line": "누구 편지인데요?"
+            },
+            {
+              "who": "librarian",
+              "line": "편지 주인은 말해 줄 수 없어요.\n그건 그분 이야기니까요."
+            },
+            {
+              "cue": "은지가 공원 쪽을 잠깐 본다. 그리고 책상 위 먼지를 닦는다"
+            }
+          ]
+        },
+        {
+          "id": "phone",
+          "goal": "책상 위 옛 전화기 살펴보기",
+          "at": {
+            "district": "culture",
+            "near": "library-desk"
+          },
+          "do": {
+            "type": "touchBand",
+            "prop": "phone"
+          },
+          "beats": [
+            {
+              "cue": "줄이 배배 꼬인 전화기. 수화기만 유난히 반들반들하다"
+            },
+            {
+              "talk": {
+                "id": "middle-q1-2",
+                "who": "librarian",
+                "npc": "그거 이제 안 돼요.\n…걸어 볼 데 있어요?",
+                "choices": [
+                  {
+                    "tone": "장난스럽게",
+                    "text": "여보세요? 떡볶이 2인분이요.",
+                    "reply": "죄송하지만 저희는\n대출만 됩니다."
+                  },
+                  {
+                    "tone": "궁금하게",
+                    "text": "안 되는데 왜 안 버려요?",
+                    "reply": "버리려고 하면\n꼭 전화가 올 것 같아서요."
+                  }
+                ]
+              }
+            },
+            {
+              "cue": "수화기를 들다가 소매 속 밴드에 닿는다. 불이 하나씩 꺼진다"
+            }
+          ]
+        },
+        {
+          "id": "voice",
+          "mode": "rewind",
+          "look": "voice",
+          "goal": "수화기 속 목소리 듣기",
+          "at": {
+            "district": "culture",
+            "near": "library-desk"
+          },
+          "do": {
+            "type": "listen"
+          },
+          "beats": [
+            {
+              "cue": "캄캄하다. 수화기 안쪽에서만 소리가 난다. 빗소리"
+            },
+            {
+              "cue": "드르륵. 번호판이 세 번 돌아간다. 누가 받는다"
+            },
+            {
+              "who": "voice",
+              "line": "여, 여기요."
+            },
+            {
+              "who": "voice",
+              "line": "여기, 상, 상점가예요.\n아, 아기가…"
+            },
+            {
+              "cue": "말이 끊긴다. 전화선을 손가락에 감는 소리"
+            },
+            {
+              "talk": {
+                "id": "middle-q1-3",
+                "who": "narrator",
+                "npc": "숨소리만\n들린다.",
+                "choices": [
+                  {
+                    "tone": "다정하게",
+                    "text": "괜찮아요. 천천히요.",
+                    "reply": "이 말은 닿지 않는다.\n숨소리가 하나, 둘 지나간다."
+                  },
+                  {
+                    "tone": "차분하게",
+                    "text": "(수화기를 두 손으로 쥐고 기다린다)",
+                    "reply": "시계 소리가\n다섯 번 지나간다."
+                  }
+                ]
+              }
+            },
+            {
+              "who": "voice",
+              "line": "끊지 마세요.\n저, 끝까지 말할게요."
+            },
+            {
+              "cue": "떨리는 목소리가 길 이름을 끝까지 읽는다. 철컥"
+            },
+            {
+              "cue": "불이 켜진다. 수화기에서는 아무 소리도 나지 않는다"
+            }
+          ]
+        },
+        {
+          "id": "line",
+          "goal": "은지에게 물어보기",
+          "at": {
+            "district": "culture",
+            "near": "library-desk"
+          },
+          "do": {
+            "type": "talk",
+            "target": "librarian"
+          },
+          "beats": [
+            {
+              "cue": "은지가 꼬인 전화선을 손가락으로 하나씩 펴고 있다"
+            },
+            {
+              "who": "hero",
+              "line": "이 전화,\n누가 썼어요?"
+            },
+            {
+              "who": "librarian",
+              "line": "전화는… 맞아요, 저예요.\n그날 처음으로 끝까지 말했어요."
+            },
+            {
+              "talk": {
+                "id": "middle-q1-4",
+                "who": "librarian",
+                "npc": "많이\n떨렸을 거예요, 그 목소리.",
+                "choices": [
+                  {
+                    "tone": "솔직하게",
+                    "text": "떨렸을 것 같아요. 그래도 끝까지.",
+                    "reply": "…네.\n끝까지요."
+                  },
+                  {
+                    "tone": "다정하게",
+                    "text": "저라면 그 목소리가 반가웠을 거예요.",
+                    "reply": "…그 말,\n수첩에 적어도 돼요?"
+                  },
+                  {
+                    "tone": "궁금하게",
+                    "text": "왜 전화했어요?",
+                    "reply": "비가 왔거든요.\n나머지는 조금 더 있다가요."
+                  }
+                ]
+              }
+            },
+            {
+              "cue": "은지가 수첩의 « 옆에 오늘 날짜를 적는다. 또박또박"
+            }
+          ]
+        }
+      ],
+      "after": {
+        "coins": 40,
+        "hearts": {
+          "npc": "librarian",
+          "add": 2
+        },
+        "sets": [
+          "sound-voice"
+        ],
+        "world": "일기장의 소리 빈칸에 「여, 여기요」가 채워진다",
+        "diary": "안 되는 전화기에서 목소리를 들었다. 떨면서도 끊지 않았다. 떡볶이는 못 시켰다."
+      },
+      "ifMissed": {
+        "when": "이벤트를 끝내지 못하고 다음 시기가 됐을 때",
+        "sets": [],
+        "diary": "사서 선생님 수첩에 내 밴드랑 같은 그림이 있다. 물어보려다 종이 울렸다."
+      },
+      "catchUp": {
+        "when": "소리를 못 찾은 채 대학생이 됐을 때, 이 주민에게 말을 걸면. 큰 줄거리에는 없어도 된다",
+        "stage": "university",
+        "npc": "librarian",
+        "at": {
+          "district": "culture",
+          "spot": "friend",
+          "npc": "librarian"
+        },
+        "beats": [
+          {
+            "cue": "은지가 옛 전화기의 꼬인 줄을 펴고 있다"
+          },
+          {
+            "who": "librarian",
+            "line": "이 전화로 119를 불렀어요.\n전화가 제일 무섭던 때였어요."
+          },
+          {
+            "talk": {
+              "id": "middle-q1-5",
+              "who": "librarian",
+              "npc": "첫마디가 뭐였는지\n알아요?",
+              "choices": [
+                {
+                  "tone": "장난스럽게",
+                  "text": "여, 여기요?",
+                  "reply": "…후후. 네.\n지금도 그 부분은 떨려요."
+                },
+                {
+                  "tone": "다정하게",
+                  "text": "뭐였든 끝까지 하셨잖아요.",
+                  "reply": "네. '여, 여기요'부터\n끝까지요."
+                }
+              ]
+            }
+          }
+        ],
+        "sets": [
+          "sound-voice"
+        ]
+      }
+    },
+    {
+      "id": "middle-q2",
+      "kind": "quest",
+      "stage": "middle",
+      "title": "창고의 카세트",
+      "lesson": "다시 듣는 단추",
+      "minutes": 4,
+      "open": {
+        "stage": "middle",
+        "minLevel": 8,
+        "slots": [
+          "아침",
+          "오후"
+        ],
+        "hearts": {
+          "npc": "jiho",
+          "min": 2
+        },
+        "after": [],
+        "start": {
+          "talk": "jiho",
+          "at": {
+            "district": "plaza",
+            "spot": "friend"
+          }
+        }
+      },
+      "cast": [
+        "jiho",
+        "baker"
+      ],
+      "props": [
+        {
+          "id": "cassette",
+          "name": "고장 난 카세트",
+          "how": "그림 카드"
+        },
+        {
+          "id": "tape",
+          "name": "오래된 테이프",
+          "how": "그림 카드"
+        }
+      ],
+      "light": "pencil",
+      "steps": [
+        {
+          "id": "pencil",
+          "goal": "지호와 이야기하기",
+          "at": {
+            "district": "plaza",
+            "spot": "friend"
+          },
+          "do": {
+            "type": "talk",
+            "target": "jiho"
+          },
+          "beats": [
+            {
+              "cue": "지호가 테이프 구멍에 연필을 끼워 빙빙 돌리고 있다"
+            },
+            {
+              "who": "jiho",
+              "line": "테이프는 연필로\n감는 거래."
+            },
+            {
+              "cue": "뚝. 연필심이 부러져 지호의 안경에 맞는다"
+            },
+            {
+              "who": "jiho",
+              "line": "…괜찮아.\n안경은 이러려고 쓰는 거야."
+            },
+            {
+              "talk": {
+                "id": "middle-q2-1",
+                "who": "jiho",
+                "npc": "이거 나온 상자에\n뭐가 더 있을 것 같은데.",
+                "choices": [
+                  {
+                    "tone": "씩씩하게",
+                    "text": "가자. 지금 바로.",
+                    "reply": "…점심은?\n아, 벌써 갔네."
+                  },
+                  {
+                    "tone": "궁금하게",
+                    "text": "창고? 거미 있어?",
+                    "reply": "있어.\n이름은 베이스야."
+                  },
+                  {
+                    "tone": "차분하게",
+                    "text": "손전등 챙겨 갈게.",
+                    "reply": "…역시.\n나는 연필 챙길게."
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "storage",
+          "goal": "창고 상자에서 카세트 찾기",
+          "at": {
+            "district": "school",
+            "near": "storage"
+          },
+          "do": {
+            "type": "pickup",
+            "prop": "cassette",
+            "count": 1
+          },
+          "beats": [
+            {
+              "cue": "상자를 연다. 찢어진 탬버린, 짝 없는 실로폰 채, 거미 한 마리"
+            },
+            {
+              "who": "jiho",
+              "line": "베이스,\n잠깐만 비켜 줘."
+            },
+            {
+              "cue": "맨 밑에서 낡은 카세트가 나온다. 단추 하나에 주황색 « 가 있다"
+            },
+            {
+              "cue": "단추를 누른다. 딸깍. 아무 소리도 안 난다"
+            },
+            {
+              "who": "jiho",
+              "line": "네 손목에 있는 거,\n이거였네. 되감기."
+            },
+            {
+              "cue": "뒷면 스티커. '고장 나면 다시소리사. 상점가 골목'"
+            },
+            {
+              "talk": {
+                "id": "middle-q2-2",
+                "who": "jiho",
+                "npc": "고장 났는데.\n가 볼까?",
+                "choices": [
+                  {
+                    "tone": "씩씩하게",
+                    "text": "가 보자. 아직 있을지도 몰라.",
+                    "reply": "…있으면\n영수증도 달라고 하자."
+                  },
+                  {
+                    "tone": "장난스럽게",
+                    "text": "이십 년 무상 수리면 좋겠다.",
+                    "reply": "…보증서를\n거미가 먹었어."
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "alley",
+          "goal": "골목 안쪽의 가게 찾아가기",
+          "at": {
+            "district": "shops",
+            "near": "alley"
+          },
+          "do": {
+            "type": "goto"
+          },
+          "beats": [
+            {
+              "cue": "빵집과 카페 사이 막다른 골목. 내려진 셔터에 녹이 슬었다"
+            },
+            {
+              "cue": "간판이 있던 자리만 하얗다. « 모양으로"
+            },
+            {
+              "talk": {
+                "id": "middle-q2-3",
+                "who": "narrator",
+                "npc": "셔터에 귀를 대 본다.\n조용하다.",
+                "choices": [
+                  {
+                    "tone": "다정하게",
+                    "text": "(똑똑 두드려 본다)",
+                    "reply": "녹가루가 떨어진다.\n대답은 없다."
+                  },
+                  {
+                    "tone": "차분하게",
+                    "text": "(하얀 자리에 손을 대 본다)",
+                    "reply": "손바닥보다 조금 크다.\n볕에 데워져 따뜻하다."
+                  }
+                ]
+              }
+            },
+            {
+              "cue": "김 사장님이 밀가루 자루를 메고 지나가다 멈춘다"
+            },
+            {
+              "who": "baker",
+              "line": "그 가게? 주인 양반이\n떠난 지 오래됐단다."
+            },
+            {
+              "who": "baker",
+              "line": "네가 갓난아기였을 때니까."
+            },
+            {
+              "talk": {
+                "id": "middle-q2-4",
+                "who": "baker",
+                "npc": "뭐 고칠 게\n있었니?",
+                "choices": [
+                  {
+                    "tone": "궁금하게",
+                    "text": "어떤 분이셨어요?",
+                    "reply": "라디오를 고치면 말이다,\n꼭 한 곡 다 듣고서야 줬지."
+                  },
+                  {
+                    "tone": "솔직하게",
+                    "text": "그냥, 소리를 듣고 싶었어요.",
+                    "reply": "그 양반이 들으면\n좋아했겠구나."
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "tape",
+          "goal": "음악실 기기로 테이프 틀어 보기",
+          "at": {
+            "district": "culture",
+            "spot": "sense"
+          },
+          "do": {
+            "type": "minigame",
+            "activity": "drums"
+          },
+          "beats": [
+            {
+              "cue": "밴드 동아리 미니게임. 기기 자리를 얻으려고 한 곡 연습한다"
+            },
+            {
+              "byGrade": {
+                "PERFECT,GREAT": [
+                  {
+                    "who": "jiho",
+                    "line": "…방금 거\n녹음할걸."
+                  }
+                ],
+                "GOOD,BAD": [
+                  {
+                    "who": "jiho",
+                    "line": "…방금 거\n녹음 안 해서 다행이다."
+                  }
+                ]
+              }
+            },
+            {
+              "cue": "지호가 테이프를 기기에 넣는다. 화면이 어두워지고 자막만 남는다"
+            },
+            {
+              "cue": "지직. 피아노도 기타도 없이 누가 콧노래를 부른다"
+            },
+            {
+              "if": {
+                "seen": "baby-q1"
+              },
+              "then": [
+                {
+                  "cue": "엄마가 늘 끊던 곳. 노래는 멈추지 않고 마지막 음까지 간다"
+                }
+              ],
+              "else": [
+                {
+                  "cue": "어디서 들어 본 멜로디다. 마지막 음까지 천천히 간다"
+                }
+              ]
+            },
+            {
+              "who": "voice",
+              "line": "어이쿠, 이거 지금\n돌아가는 거요?"
+            },
+            {
+              "cue": "웃음 섞인 할아버지 목소리. 무언가 떨어뜨리는 소리"
+            },
+            {
+              "who": "voice",
+              "line": "되감기는 고치는 단추가 아니야.\n다시 듣는 단추지."
+            },
+            {
+              "cue": "딸깍. 테이프가 끝난다. 둘 다 정지 단추를 누르지 않는다"
+            },
+            {
+              "talk": {
+                "id": "middle-q2-5",
+                "who": "jiho",
+                "npc": "…다시 듣는\n단추래.",
+                "choices": [
+                  {
+                    "tone": "솔직하게",
+                    "text": "나는 고치는 단추인 줄 알았어.",
+                    "reply": "…나도.\n그래서 자꾸 눌렀나 봐."
+                  },
+                  {
+                    "tone": "차분하게",
+                    "text": "한 번 더 듣자.",
+                    "reply": "응.\n이번엔 네가 눌러."
+                  },
+                  {
+                    "tone": "장난스럽게",
+                    "text": "할아버지, 뭐 떨어뜨리셨을까?",
+                    "reply": "…드라이버.\n소리가 십자야."
+                  }
+                ]
+              }
+            },
+            {
+              "cue": "딸깍. 되감기는 소리. 콧노래가 처음부터 다시 흐른다"
+            }
+          ]
+        }
+      ],
+      "after": {
+        "coins": 40,
+        "hearts": {
+          "npc": "jiho",
+          "add": 2
+        },
+        "sets": [
+          "cassette"
+        ],
+        "world": "소리 안 나는 카세트가 생긴다",
+        "diary": "카세트에 내 밴드랑 같은 표시가 있다. 테이프 속 노래를 엄마도 안다. 거미 이름은 베이스다."
+      },
+      "ifMissed": {
+        "when": "이벤트를 끝내지 못하고 다음 시기가 됐을 때",
+        "sets": [],
+        "diary": "지호가 창고에서 옛날 테이프를 찾았다고 한다. 나는 아직 못 들어 봤다."
+      }
     }
   ]
 }
