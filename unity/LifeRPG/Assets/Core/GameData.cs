@@ -238,10 +238,13 @@ namespace LifeRpg.Core
             try { convs = read("conversations"); } catch (Exception) { }   // 없으면 일상 대사만
             if (!string.IsNullOrEmpty(convs)) AddConversations(d, MiniJson.Parse(convs));
 
+            // 도서관 책: books.json 뒤에 books_more.json(같은 형식, 15권 더)을 이어 붙인다. 같은 id 는 한 번만
+            foreach (var file in new[] { "books", "books_more" })
+            {
             string books = null;
-            try { books = read("books"); } catch (Exception) { }
+            try { books = read(file); } catch (Exception) { }
             if (!string.IsNullOrEmpty(books))
-                foreach (var b in J.Arr(J.Get(MiniJson.Parse(books), "books")) ?? new List<object>())
+                foreach (var b in (J.Arr(J.Get(MiniJson.Parse(books), "books")) ?? new List<object>()).Where(b => d.Books.All(x => x.Id != J.Str(b, "id"))))
                     d.Books.Add(new Book
                     {
                         Id = J.Str(b, "id"),
@@ -257,6 +260,7 @@ namespace LifeRpg.Core
                             Why = J.Str(q, "why", ""),
                         }).ToList(),
                     });
+            }
 
             var shop = MiniJson.Parse(read("shop"));
             foreach (var i in J.Arr(J.Get(shop, "items")) ?? new List<object>())

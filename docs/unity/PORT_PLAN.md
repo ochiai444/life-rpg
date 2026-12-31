@@ -197,7 +197,7 @@
 - [x] 도서관 자리에서 E: 「책 읽기」와 「기억력 카드」 중에서 고른다(둘 다 지능 행동, 보상 같음, 기억력 카드 퀘스트는 기억력 카드만).
 - [x] 책 읽기: 주인공이 도서관 책상 의자에 앉아(의자는 피규어 다리 길이에 맞춰 실행할 때 만들고, 작은 아이는 높은 의자) 책을 펴고, 화면 가까이 큰 책(밝은 종이 · 어두운 글자, 본문 42~52px, 줄 간격 1.45)이 펼쳐진다.
 - [x] → 를 누르는 만큼 책장이 휘며 넘어가고(짧게 누르면 한 장, 반 전에 떼면 되돌아감, 계속 누르면 이어서), ← 는 앞 장. 마우스로 책장 끝을 끌어도 된다. 종이 소리(사락 · 넘길 때 툭)는 실행할 때 만든다. 휘는 책장은 `PageLeaf`(UI 메시).
-- [x] `docs/content/books.json` → `Assets/Resources/Data/books.json` (10권). 지금 시기 책 중 방금 읽은 책이 아닌 것, 없으면 한 시기 아래 책(`BookGame.Pick`). 방금 읽은 책은 저장하지 않는다.
+- [x] `docs/content/books.json` → `Assets/Resources/Data/books.json` (10권) + `books_more.json` (15권 더, 같은 형식으로 이어 붙임 · 모두 25권, 시기마다 2~5권). 지금 시기 책 중 방금 읽은 책이 아닌 것, 없으면 한 시기 아래 책(`BookGame.Pick`). 방금 읽은 책은 저장하지 않는다.
 - [x] 다 읽으면 질문 2개(1 · 2 · 3 또는 클릭), 앞 장으로 돌아가 찾아봐도 되고 시간 제한 없음. 2개 PERFECT · 1개 GOOD · 0개 BAD, 답한 뒤 정답과 도움말을 보여 주고 Space 로 마친다.
 - [x] 테스트 `BookGameTests` 6개. 바로 해 보기: Play 모드에서 `unity command script run --file AgentScripts/TryBook.cs --entry TryBook.Go` (`--args '["high"]'` 로 시기).
 
