@@ -31,6 +31,7 @@ public partial class LifeGame : MonoBehaviour
     public LoadResult Loaded { get; private set; }
     public MinigameView Minigame { get; private set; }
     public FreeThrowView FreeThrow { get; private set; }
+    public BookView BookRead { get; private set; }
     public bool InHome => Session != null && Session.Stage.Key == StageKey.Baby;
 
     static readonly Dictionary<StageKey, string> Places = new()
@@ -369,6 +370,7 @@ public partial class LifeGame : MonoBehaviour
             case "grades": ShowGrades(); return;
             case "rest" when Session.InUniversity: DormSleep(); return;
         }
+        if (s.variant == "memory") { ShowLibrary(); return; }   // 도서관: 책 읽기와 기억력 카드 중에서
         if (IsActionKey(s.key, out var k)) DoAction(k, s.variant);
     }
 
@@ -437,6 +439,18 @@ public partial class LifeGame : MonoBehaviour
             // 농구: 농구장 골대 앞에서 피규어가 직접 자유투를 던진다 (2D 화면 대신)
             labelRoot.gameObject.SetActive(false);
             FreeThrow.Begin(ft, player, title, act.Help, g =>
+            {
+                labelRoot.gameObject.SetActive(true);
+                hudRoot.gameObject.SetActive(true);
+                Finish(key, g, variant, true);
+            });
+            return;
+        }
+        if (act.Game is BookGame bg && BookRead)
+        {
+            // 책 읽기: 도서관 책상에 앉아 큰 책을 넘기며 읽는다
+            labelRoot.gameObject.SetActive(false);
+            BookRead.Begin(bg, player, title, g =>
             {
                 labelRoot.gameObject.SetActive(true);
                 hudRoot.gameObject.SetActive(true);

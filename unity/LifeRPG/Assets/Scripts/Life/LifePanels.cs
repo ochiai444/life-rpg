@@ -48,6 +48,8 @@ public partial class LifeGame
         Minigame = gameObject.AddComponent<MinigameView>();
         Minigame.Build(mg.transform);
         FreeThrow = gameObject.AddComponent<FreeThrowView>();
+        BookRead = gameObject.AddComponent<BookView>();
+        BookRead.Build(mg.transform);
         FreeThrow.Build(mg.transform);
         var fc = UiKit.Canvas("FadeUI", 30);
         fade = UiKit.Img(fc.transform, "Fade", Color.black, C, Vector2.zero, Vector2.zero);
@@ -448,6 +450,19 @@ public partial class LifeGame
             a();
         }
         else if (afterModal != null && State != Mode.Modal && State != Mode.Play) afterModal = null;
+    }
+
+    // ---------------- 도서관 ----------------
+    /// <summary>도서관 자리: 책 읽기와 기억력 카드 중에서 고른다 (둘 다 지능 행동, 보상 같음)</summary>
+    void ShowLibrary()
+    {
+        OpenModal("📚 동네 도서관", () =>
+        {
+            Row($"무엇을 할까요?   (지능 행동 · {Session.Slot} 1턴)", 70);
+            Row("📖 책 읽기   책상에 앉아 책장을 넘기며 읽고, 질문 2개에 답해요", 90, null, ("책 읽기", () => { CloseModal(); DoAction(ActionKey.Intel, "book"); }, true));
+            Row("🃏 기억력 카드   카드를 뒤집어 같은 그림 짝을 찾아요", 90, null, ("기억력 카드", () => { CloseModal(); DoAction(ActionKey.Intel, "memory"); }, true));
+            Row("다음에 할래요", 70, null, ("닫기", CloseModal, true));
+        });
     }
 
     // ---------------- 게시판 ----------------

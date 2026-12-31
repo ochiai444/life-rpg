@@ -240,10 +240,14 @@ namespace LifeRpg.Core
         public Activity StartAction(ActionKey key, string variant = null, Rng rng = null)
         {
             if (ActionFor(key) == null) return null;
-            return Activities.Make(Stage.Key, key, variant, rng ?? JsRandom.FromSystem(random), Data);
+            var act = Activities.Make(Stage.Key, key, variant, rng ?? JsRandom.FromSystem(random), Data, LastBook);
+            if (act.Game is BookGame bg) LastBook = bg.Book.Id;
+            return act;
         }
 
-        public string ActionTitle(ActionKey key, string variant = null) => variant == "memory" ? "도서관 공부" : ActionFor(key)?.Name ?? "";
+        public string ActionTitle(ActionKey key, string variant = null) => variant == "memory" ? "도서관 공부" : variant == "book" ? "도서관 책 읽기" : ActionFor(key)?.Name ?? "";
+        /// <summary>책 읽기에서 방금 읽은 책 (저장하지 않는다)</summary>
+        public string LastBook { get; private set; }
 
         /// <summary>동네 사람들과 쌓은 하트 합, 알바 횟수 (엔딩에 쓰인다)</summary>
         public LifeContext Context() => new LifeContext(Data.Residents.Sum(r => Save.Hearts.TryGetValue(r.Id, out var h) ? h : 0), Save.Jobs);

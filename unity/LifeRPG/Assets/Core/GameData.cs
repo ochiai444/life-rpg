@@ -46,6 +46,17 @@ namespace LifeRpg.Core
         public string Q;
         public string[] Choices;
         public int Answer;
+        /// <summary>해설 (책 읽기 질문)</summary>
+        public string Why = "";
+    }
+
+    /// <summary>도서관 책 읽기 (books.json, docs/content 에서 옮김): 한 쪽에 두세 줄, 다 읽으면 질문 2개</summary>
+    public sealed class Book
+    {
+        public string Id, Title, Hook;
+        public StageKey Stage;
+        public string[] Pages;
+        public List<Question> Questions = new();
     }
 
     public sealed class ResidentStory
@@ -89,6 +100,7 @@ namespace LifeRpg.Core
         public Dictionary<StageKey, Friend> Friends = new();
         public List<Talk> Talks = new();
         public List<Question> Spelling = new();
+        public List<Book> Books = new();
         public Dictionary<StageKey, string> StageTexts = new();
         public List<string> WaveMine = new(), WaveReplies = new(), CatLines = new();
         public Dictionary<string, string> WaveResidents = new();
@@ -188,6 +200,26 @@ namespace LifeRpg.Core
             string daily = null;
             try { daily = read("daily_talk"); } catch (Exception) { }   // 없으면 원래 대사만
             if (!string.IsNullOrEmpty(daily)) AddDailyTalk(d, MiniJson.Parse(daily));
+
+            string books = null;
+            try { books = read("books"); } catch (Exception) { }
+            if (!string.IsNullOrEmpty(books))
+                foreach (var b in J.Arr(J.Get(MiniJson.Parse(books), "books")) ?? new List<object>())
+                    d.Books.Add(new Book
+                    {
+                        Id = J.Str(b, "id"),
+                        Title = J.Str(b, "title"),
+                        Hook = J.Str(b, "hook", ""),
+                        Stage = Rules.ParseStage(J.Str(b, "stage")),
+                        Pages = J.Strings(J.Get(b, "pages")).ToArray(),
+                        Questions = (J.Arr(J.Get(b, "questions")) ?? new List<object>()).Select(q => new Question
+                        {
+                            Q = J.Str(q, "q"),
+                            Choices = J.Strings(J.Get(q, "choices")).ToArray(),
+                            Answer = J.Int(q, "answer"),
+                            Why = J.Str(q, "why", ""),
+                        }).ToList(),
+                    });
 
             var shop = MiniJson.Parse(read("shop"));
             foreach (var i in J.Arr(J.Get(shop, "items")) ?? new List<object>())

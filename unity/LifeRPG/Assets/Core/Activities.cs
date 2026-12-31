@@ -1,5 +1,6 @@
 // 행동마다 "진짜 그 행동"을 하는 미니게임 표: 단계 × 행동 → 장면 이름과 미니게임. 웹판 activities.ts 와 같다.
-// 다른 점 하나: 농구(basketball)는 Unity 본편에서 자유투(FreeThrowGame, Core/FreeThrow.cs)로 바꿨다.
+// 다른 점: 농구(basketball)는 Unity 본편에서 자유투(FreeThrowGame, Core/FreeThrow.cs)로 바꿨고,
+// 도서관에서 기억력 카드(memory) 대신 고를 수 있는 책 읽기(book, Core/BookGame.cs)를 더했다.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -50,6 +51,7 @@ namespace LifeRpg.Core
             { "dance", "화살표가 판정선에 닿을 때 ← ↓ → 로 춤 동작을 맞춰요" },
             { "volunteer", "방향키(WASD)로 공원을 돌아다니며 쓰레기를 모두 주워요" },
             { "memory", "1~8 (또는 클릭)으로 카드를 뒤집어 같은 그림 짝을 찾아요" },
+            { "book", "→ 를 누르는 만큼 책장이 넘어가고 ← 로 앞 장에 돌아가요. 마우스로 책장을 끌어도 돼요. 다 읽으면 질문 2개!" },
             { "cafe", "손님 주문을 기억했다가 1~4로 같은 순서대로 쟁반에 담아요" },
             { "sleep", "푹 자는 중… 피로가 풀려요" },
         };
@@ -85,21 +87,24 @@ namespace LifeRpg.Core
             }
         }
 
-        /// <summary>variant "memory": 도서관 기억력 카드</summary>
+        /// <summary>variant "memory": 도서관 기억력 카드, "book": 도서관 책 읽기</summary>
         public static string ActivityId(StageKey stage, ActionKey key, string variant = null)
         {
             if (key == ActionKey.Job) return "cafe";
             if (key == ActionKey.Rest) return "sleep";
             if (variant == "memory") return "memory";
+            if (variant == "book") return "book";
             var row = Table[stage == StageKey.University ? StageKey.High : stage];
             return row[(int)key];
         }
 
-        public static Activity Make(StageKey stage, ActionKey key, string variant = null, Rng rng = null, GameData data = null)
+        /// <summary>lastBook: 책 읽기에서 방금 읽은 책 (같은 책이 연달아 나오지 않게)</summary>
+        public static Activity Make(StageKey stage, ActionKey key, string variant = null, Rng rng = null, GameData data = null, string lastBook = null)
         {
             rng ??= JsRandom.FromSystem();
             string id = ActivityId(stage, key, variant);
-            return new Activity { Id = id, Game = GameFor(id, rng, data), Help = HelpText[id] };
+            var game = id == "book" ? new BookGame(BookGame.Pick((data ?? GameData.Require()).Books, stage, lastBook, rng)) : GameFor(id, rng, data);
+            return new Activity { Id = id, Game = game, Help = HelpText[id] };
         }
     }
 }
