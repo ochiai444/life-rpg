@@ -474,6 +474,7 @@ public partial class LifeGame : MonoBehaviour
     void Finish(ActionKey key, Grade grade, string variant, bool hadGame)
     {
         var o = Session.FinishAction(key, grade, variant, hadGame);
+        StoryActionDone(key);
         var r = o.Result;
         if (o.Lucky != "") Toast("🍀", "행운 부적", o.Lucky, "mint");
         string extra = (o.Coins > 0 ? $"  🪙 +{o.Coins}" : "") + (o.Pay > 0 ? $"  💰 알바비 +{o.Pay}" : "");

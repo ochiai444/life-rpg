@@ -263,7 +263,8 @@ public partial class StoryView : MonoBehaviour
         ["whistle"] = "낡은 호루라기", ["rice"] = "식은 떡볶이", ["plain"] = "무늬 없는 밴드",
         ["needle"] = "뜨개바늘", ["letter"] = "밴드 안쪽의 글자", ["bread"] = "마지막 단팥빵", ["candy"] = "할머니의 사탕",
         ["cake"] = "옆으로 누운 케이크", ["forward-band"] = "직접 뜬 작은 밴드", ["towel"] = "마른 수건", ["dino-box"] = "공룡 스티커 상자", ["new-day"] = "새 내일 칸",
-        ["sock"] = "양말 한 짝", ["pencil"] = "연필", ["note"] = "은지의 수첩", ["phone"] = "옛 전화기의 수화기", ["tape"] = "오래된 테이프", ["cassette"] = "고장 난 카세트", ["cassette-back"] = "카세트 뒷면",
+        ["sock"] = "양말 한 짝", ["pencil"] = "연필", ["plan"] = "유나의 계획표", ["plan-half"] = "계획표 반쪽", ["memo"] = "유나의 쪽지", ["shoes"] = "끈이 꽁꽁 묶인 운동화", ["half-bread"] = "단팥빵 반쪽",
+        ["note"] = "은지의 수첩", ["phone"] = "옛 전화기의 수화기", ["tape"] = "오래된 테이프", ["cassette"] = "고장 난 카세트", ["cassette-back"] = "카세트 뒷면",
         ["duck"] = "오리 손잡이 우산", ["dots"] = "물방울무늬 우산", ["old"] = "살이 휜 노란 우산",
         ["blue"] = "파란 실", ["white"] = "하얀 실", ["orange"] = "실 세 가지", ["threads"] = "실 세 가지", ["tag"] = "이름표", ["bracelet"] = "» 팔찌", ["pair-bands"] = "« 와 »", ["bell"] = "오븐 종", ["bag"] = "따뜻한 빵 봉지",
         ["sticker"] = "공룡 스티커", ["sticker-green"] = "목 긴 공룡", ["sticker-blue"] = "물 마시는 공룡", ["sticker-horn"] = "뿔 세 개짜리 공룡", ["stickers"] = "공룡 스티커 세 장",
@@ -324,8 +325,11 @@ public partial class StoryView : MonoBehaviour
                 Art(0xF4F1E8, 18, -34, 44, 18, 24);
                 break;
             case "whistle":
-                Art(0xC9A23A, 34, -12, 120, 120); Art(0xC9A23A, -52, 26, 130, 44); Art(0x8A6B1E, 34, -12, 62, 62); Art(0x2B211C, -2, 34, 34, 16);
-                Art(0xE8D08A, 40, 40, 80, 8); Art(0xE8343A, 104, 40, 10, 130, 24);
+                // 둥근 몸통(팔각) · 위로 붙은 납작한 부리 · 소리 구멍 · 고리와 해진 끈
+                Art(0xC9A23A, 26, -34, 128, 128); Art(0xC9A23A, 26, -34, 128, 128, 45); Art(0xC9A23A, -50, 14, 150, 34); Art(0xE8D08A, -50, 28, 150, 6);
+                Art(0xA8842A, 26, -34, 88, 88); Art(0xA8842A, 26, -34, 88, 88, 45); Art(0x5A4312, 26, -44, 34, 34, 45); Art(0x2B211C, -12, 24, 30, 16);
+                Art(0x8D909A, 104, 18, 30, 30, 45); Art(0x2A2F37, 104, 18, 14, 14, 45);
+                Art(0xE8343A, 112, 52, 8, 54, -10); Art(0xE8343A, 92, 92, 8, 56, 50); Art(0xE8343A, 40, 104, 70, 8, -6); Art(0xE8343A, 0, 98, 26, 5, 24); Art(0xE8343A, 2, 108, 24, 4, -18);
                 break;
             case "rice":
                 Art(0xF4F1E8, 0, -50, 250, 60); Art(0xC8331E, 0, -14, 230, 60);
@@ -416,6 +420,35 @@ public partial class StoryView : MonoBehaviour
                 Art(0xF2A65A, 70, y + 34, 60, 3, 30);   // 고양이 털 한 가닥
                 break;
             }
+            case "plan":
+                Art(0xF4F1E8, 0, 0, 200, 230); Art(0x4DABF7, 0, 104, 200, 22);
+                for (int i = 0; i < 14; i++) { Art(0x2A2F37, -10 + i % 3 * 6, 80 - i * 13, 150 - i % 4 * 14, 8, i % 2 == 0 ? 2 : -2); Art(0x2A2F37, i % 2 * 20 - 20, 76 - i * 13, 120, 4, -4); }
+                Art(0x3D5BD0, 112, -70, 12, 110, -30); Art(0xE8506A, 118, -30, 12, 110, -52);
+                break;
+            case "plan-half":
+            {
+                Art(0xF4F1E8, 0, 0, 170, 210); for (int i = 0; i < 9; i++) Art(0x1F242D, 88, 96 - i * 24, 22, 22, 45);   // 찢은 자국
+                for (int i = 0; i < 4; i++) Art(0xBFB49E, -10, 20 - i * 30, 120, 5);
+                Art(0xBFB49E, -10, 50, 120, 5);
+                break;
+            }
+            case "memo":
+            {
+                Art(0x2A2F37, 0, 0, 170, 250); Art(0xDDEBFF, 0, 4, 150, 210); Art(0xFFFFFF, 0, 26, 134, 100);
+                UiKit.Label(card, "art", "벤치로 와.\n뛰지 말고", 24, Palette.Hex(0x2A2F37), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0, 26), new Vector2(134, 96)).fontStyle = FontStyle.Bold;
+                break;
+            }
+            case "shoes":
+                foreach (int s in new[] { -1, 1 })
+                {
+                    float x = s * 62, y = s * -8;
+                    Art(0xF4F1E8, x, y - 46, 116, 22); Art(0xE8506A, x, y - 14, 106, 46); Art(0xE8506A, x - 26, y + 18, 54, 34); Art(0x9A2A44, x - 26, y + 36, 46, 8);
+                    for (int i = 0; i < 5; i++) Art(0xFFFFFF, x + 8 + i % 2 * 12 - 6, y + 12 + i * 15, 18, 18, 45);   // 매듭 다섯 개
+                }
+                break;
+            case "half-bread":
+                Art(0xE8D2A8, 0, -64, 220, 70, 3); Art(0xB8743A, -12, 10, 140, 132, 6); Art(0xD9954E, -14, 24, 126, 96, 6); Art(0x4A1E1A, 60, 6, 26, 104, 6); Art(0x5E2822, 66, -22, 22, 40, 6);
+                break;
             case "note":
             {
                 Art(0x8A5A3B, 0, 0, 250, 190); Art(0xF8F0E3, -60, 4, 112, 168); Art(0xF8F0E3, 60, 4, 112, 168); Art(0xC9BBA0, 0, 4, 6, 168);

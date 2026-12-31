@@ -275,7 +275,4 @@ public partial class StoryStage
             default: yield return PlayHighQuests(fx); break;
         }
     }
-
-    /// <summary>다음 시기의 의뢰 (아직 없다)</summary>
-    IEnumerator PlayHighQuests(string fx) { yield break; }
 }

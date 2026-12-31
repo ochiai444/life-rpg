@@ -132,6 +132,8 @@ public partial class LifeGame
         var step = StoryNow;
         int i = step == null ? -1 : NearMark();
         if (i < 0) return false;
+        // 평소 행동을 하는 단계: 아직 안 했으면 그 행동부터
+        if (step.Do == "action" && actionDone != step.Id && IsActionKey(step.At.Spot, out var act)) { DoAction(act); return true; }
         if (step.Do == "pickup")
         {
             Destroy(marks[i].gameObject);
@@ -165,6 +167,7 @@ public partial class LifeGame
                 if (d > StoryAuto + 1.5f) autoArmed = true;
                 // 의뢰를 하는 중에도 메인은 열린다
                 if (Session.ActiveStory is { Quest: true } && Session.StoryToStart() is { Quest: false } main) goal += $"\n<size=22><color=#FF8A3A>«</color> {StartGoal(main)}</size>";
+                if (step.Do == "action" && actionDone == step.Id && autoArmed) { StartCoroutine(RunStory()); return; }
                 if (step.Do == "goto" && !InHome && autoArmed && d < StoryAuto) StartCoroutine(RunStory());
             }
             else if (Session.StoryToStart() is { } e) goal = StartGoal(e);

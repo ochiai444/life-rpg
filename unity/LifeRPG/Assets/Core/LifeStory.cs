@@ -206,6 +206,7 @@ namespace LifeRpg.Core
             null or "narrator" => "",
             "hero" => C.Name,
             "voice" => "???",
+            "junior" => "후배",
             "guardian" => "보호자",
             _ => Data.Friends.Values.FirstOrDefault(f => f.Id == who)?.Name ?? Data.ResidentById(who)?.Name ?? who,
         };

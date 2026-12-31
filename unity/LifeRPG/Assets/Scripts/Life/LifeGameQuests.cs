@@ -1,5 +1,6 @@
 // 의뢰의 자리 (LifeGame 의 한 부분): 의뢰 단계를 하러 갈 곳, 걸어 다닐 때 같이 다니는 사람, 끝낸 의뢰가 남긴 것.
 // 장면 안의 자리와 카메라는 StoryStage 의 ...Quests.cs 에 있다.
+using System.Linq;
 using LifeRpg.Core;
 using UnityEngine;
 
@@ -19,9 +20,24 @@ public partial class LifeGame
         "library-desk" => StoryStage.LibraryDesk + new Vector3(-0.6f, 0, -0.7f),
         "storage" => StoryStage.Storage + new Vector3(-0.3f, 0, -0.5f),
         "alley" => StoryStage.Shutter + new Vector3(-0.3f, 0, -2.0f),
+        "court-bench" => StoryStage.CourtBench + new Vector3(-0.6f, 0, -1.6f),
+        null when step.Do == "action" => LifeSpot.All.FirstOrDefault(s => s.key == step.At.Spot) is { } spot && spot ? spot.transform.position : null,
         "pond" => StoryStage.Pond + new Vector3(0.6f, 0, 0.9f),
         _ => null,
     };
+
+    /// <summary>평소 행동(쉬기)을 해야 하는 의뢰 단계: 그 행동을 막 끝낸 단계의 id. 행동은 그대로 하고, 끝난 뒤에 장면이 이어진다</summary>
+    string actionDone;
+
+    bool ActionStep(ActionKey key) => StoryNow is { Do: "action" } step && IsActionKey(step.At.Spot, out var k) && k == key;
+
+    /// <summary>행동을 끝냈을 때 (LifeGame.Finish). 장면은 결과 · 카드 · 다음 날 아침이 다 지나간 뒤 UpdateStory 가 연다</summary>
+    void StoryActionDone(ActionKey key)
+    {
+        if (!ActionStep(key)) return;
+        actionDone = StoryNow.Id;
+        autoArmed = true;
+    }
 
     /// <summary>의뢰 장면의 자리를 잡았으면 true</summary>
     bool StandQuest(StoryStep step, Transform friend)
@@ -34,6 +50,7 @@ public partial class LifeGame
             StageKey.Kinder => StorySet.StandKinderQuest(q.Id, step.Id, player),
             StageKey.Elementary => StorySet.StandElementaryQuest(q.Id, step.Id, player),
             StageKey.Middle => StorySet.StandMiddleQuest(q.Id, step.Id, player),
+            StageKey.High => StorySet.StandHighQuest(q.Id, step.Id, player),
             _ => false,
         };
     }
@@ -52,6 +69,7 @@ public partial class LifeGame
             case ("middle-q2", "storage"): PlaceFriend(StoryStage.Storage + new Vector3(1.3f, 0, -0.4f), StoryStage.Storage + new Vector3(0, 0, -3)); break;
             case ("middle-q2", "alley"): PlaceFriend(StoryStage.Shutter + new Vector3(1.0f, 0, -1.7f), StoryStage.Shutter + new Vector3(0, 0, -6)); break;
             case ("middle-q2", "tape"): PlaceFriend(StoryStage.MusicFront + new Vector3(1.6f, 0, -0.3f), StoryStage.MusicFront + new Vector3(0, 0, -4)); break;
+            case ("high-q1", "bench" or "sweep" or "half"): PlaceFriend(StoryStage.CourtBench + new Vector3(1.0f, 0, -0.9f), StoryStage.CourtBench + new Vector3(0, 0, -5)); break;
             case ("kinder-q2", "pond"): PlaceFriend(StoryStage.Pond + new Vector3(1.9f, 0, 0.5f), StoryStage.Pond); break;
         }
     }
