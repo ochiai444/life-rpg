@@ -193,7 +193,7 @@ export const FRIENDS: Record<StageKey, Friend> = {
     ["벌써 이렇게 컸네!", "엄마는 항상 네 편이야."],
     ["세상에서 제일 소중한 우리 아기 ❤", "사랑해, 아주 많이."],
   ] },
-  kinder: { id: "minjun", name: "민준", look: "male-a", lines: [
+  kinder: { id: "minjun", name: "민준", look: "male-f", lines: [
     ["안녕! 너도 미끄럼틀 좋아해?", "나 오늘 공룡 스티커 받았다!"],
     ["우리 내일도 같이 놀자!", "블록으로 성 만들자!"],
     ["넌 내 제일 친한 친구야!", "선생님한테 칭찬받았어, 헤헤."],

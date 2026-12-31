@@ -24,7 +24,7 @@ EXTRA = {   # 웹 버전에서 상점·동네를 꾸미는 데 쓰는 소품 (1.
 
 
 def copy_models():
-    for kind in ("city", "furniture", "people"):
+    for kind in ("city", "furniture"):
         dst = OUT / "models" / kind
         if dst.exists():
             shutil.rmtree(dst)

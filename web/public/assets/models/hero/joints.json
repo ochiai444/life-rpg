@@ -1,0 +1,8 @@
+{
+  "baby": { "flip": true, "sit": true, "hip": 0.14, "legX": 0.13, "knee": 0.12, "foot": 0.24, "ankle": 0.08, "shoulderY": 0.42, "shoulderX": 0.15, "elbow": [0.2, 0.32], "wrist": [0.16, 0.2], "hand": 0.12, "neck": 0.47, "headTop": 1.0 },
+  "kinder": { "flip": true, "hip": 0.33, "legX": 0.07, "knee": 0.17, "ankle": 0.07, "shoulderY": 0.52, "shoulderX": 0.14, "elbow": [0.19, 0.43], "wrist": [0.21, 0.35], "hand": 0.3, "neck": 0.68, "headTop": 1.0 },
+  "elementary": { "flip": true, "hip": 0.38, "legX": 0.065, "knee": 0.19, "ankle": 0.08, "shoulderY": 0.6, "shoulderX": 0.13, "elbow": [0.16, 0.48], "wrist": [0.195, 0.41], "hand": 0.36, "neck": 0.71, "headTop": 1.0 },
+  "middle": { "flip": true, "hip": 0.4, "legX": 0.06, "knee": 0.2, "ankle": 0.07, "shoulderY": 0.62, "shoulderX": 0.12, "elbow": [0.17, 0.48], "wrist": [0.2, 0.41], "hand": 0.36, "neck": 0.76, "headTop": 1.0 },
+  "high": { "hip": 0.42, "legX": 0.055, "knee": 0.2, "ankle": 0.06, "shoulderY": 0.66, "shoulderX": 0.12, "elbow": [0.175, 0.53], "wrist": [0.19, 0.41], "hand": 0.34, "neck": 0.75, "headTop": 1.0 },
+  "university": { "flip": true, "hip": 0.42, "legX": 0.06, "knee": 0.21, "ankle": 0.07, "shoulderY": 0.64, "shoulderX": 0.125, "elbow": [0.17, 0.5], "wrist": [0.195, 0.43], "hand": 0.38, "neck": 0.77, "headTop": 1.0 }
+}

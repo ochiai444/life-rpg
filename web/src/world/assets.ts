@@ -1,16 +1,14 @@
 // GLTF 모델 불러오기 (한 번 읽은 모델은 캐시해서 복제해 쓴다)
 import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 
 const BASE = import.meta.env.BASE_URL + "assets/";
 const loader = new GLTFLoader();
 const cache = new Map<string, Promise<GLTF>>();
 
-export const LOOKS = ["female-b", "male-a", "female-c", "male-e", "female-f", "male-f", "female-e", "male-d", "female-d", "male-c", "female-a", "male-b"];
+export const LOOKS = ["male-a", "female-b", "female-c", "male-e", "female-f", "male-f", "female-e", "male-d", "female-d", "male-c", "female-a", "male-b"];
 
 function path(kind: string, name: string): string {
-  if (kind === "people") return `${BASE}models/people/character-${name}.glb`;
   return `${BASE}models/${kind}/${name}.gltf`;
 }
 
@@ -45,11 +43,6 @@ export async function model(kind: "city" | "furniture", name: string): Promise<T
 }
 
 /** 사람 모델 복제본과 애니메이션 */
-export async function person(look: string): Promise<{ scene: THREE.Object3D; clips: THREE.AnimationClip[] }> {
-  const g = await loadGltf("people", LOOKS.includes(look) ? look : LOOKS[0]);
-  return { scene: cloneSkinned(g.scene), clips: g.animations };
-}
-
 /** 미리 읽어 두기 (로딩 화면 진행률) */
 export async function preload(list: [string, string][], onProgress: (done: number, total: number) => void): Promise<void> {
   let done = 0;

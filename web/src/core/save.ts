@@ -55,7 +55,7 @@ export interface SaveData {
 export const SAVE_KEY = "life-rpg-save-v1";
 export const MAX_CREDITS = 30;
 
-export function freshRun(name = "모험가", look = "female-b", keep?: SaveData): SaveData {
+export function freshRun(name = "모험가", look = "male-a", keep?: SaveData): SaveData {
   return {
     version: 1,
     seed: Math.random().toString(36).slice(2, 10),

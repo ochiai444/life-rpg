@@ -62,18 +62,18 @@ function fence(b: Builder, x0: number, z: number, x1: number): void {
 function lampPost(b: Builder, x: number, z: number, light = true): void {
   b.prop("city", "streetlight", x, z, { scale: CITY, pad: 0.1 });
   // 나트륨 등: 빛나는 전구 (블룸) + 실제 조명
-  b.shape(new THREE.BoxGeometry(0.5, 0.12, 0.3), 0xffb066, [x - 0.62, 3.78, z], false, { emissive: 0xff8a2a, emissiveIntensity: 4 });
+  b.glow(b.shape(new THREE.BoxGeometry(0.5, 0.12, 0.3), 0xffb066, [x - 0.62, 3.78, z], false, { emissive: 0xff8a2a, emissiveIntensity: 4 }), 0.05);
   if (light) b.lamp(x - 0.7, 3.6, z + 0.2, 0xff9a45, 14);
 }
 
 /** 볼라드: 광장 가장자리의 주황 불빛 기둥 */
 function bollard(b: Builder, x: number, z: number): void {
   b.shape(new THREE.CylinderGeometry(0.16, 0.18, 0.9, 10), 0x2a2f37, [x, 0.45, z], true);
-  b.shape(new THREE.CylinderGeometry(0.165, 0.165, 0.12, 10), 0xff8a2a, [x, 0.78, z], false, { emissive: 0xff7a1a, emissiveIntensity: 3 });
+  b.glow(b.shape(new THREE.CylinderGeometry(0.165, 0.165, 0.12, 10), 0xff8a2a, [x, 0.78, z], false, { emissive: 0xff7a1a, emissiveIntensity: 3 }), 0.1);
 }
 
-function npc(b: Builder, look: string, stage: StageKey, x: number, z: number, rotY: number): Person {
-  const p = new Person(look, stage);
+function npc(b: Builder, look: string, stage: StageKey, x: number, z: number, rotY: number, role: string | null = null): Person {
+  const p = new Person(look, stage, "idle", role);
   p.root.position.set(x, 0, z);
   p.root.rotation.y = rotY;
   b.root.add(p.root);
@@ -91,9 +91,9 @@ export async function buildTown(c: Character, playerLook = ""): Promise<World> {
   const [wx0, wz0, wx1, wz1] = WORLD_BOUNDS;
 
   // ---------------- 바닥 ----------------
-  b.ground(0x2f5a2e, wx1 - wx0 + 30, wz1 - wz0 + 30, true);
-  b.tile(0x4a505b, 0, 5.5, 26, 33, "paving"); // 광장 포장
-  b.tile(0x5a3a3a, 34.5, -16, 43, 22, "brick", 0.012); // 상점가 보도
+  b.ground(0x3f7a36, wx1 - wx0 + 30, wz1 - wz0 + 30, true);
+  b.tile(0x5d636e, 0, 5.5, 26, 33, "paving"); // 광장 포장
+  b.tile(0x7a4a44, 34.5, -16, 43, 22, "brick", 0.012); // 상점가 보도
   b.tile(0x4b4560, 40, 17, 16, 12, "paving", 0.013); // 도서관 바닥
   b.tile(0x474a52, 0, -20, 44, 14, "paving", 0.012); // 학교 앞마당
   for (const x of [-12.4, 12.4]) for (let z = -9; z <= 20; z += 4.5) bollard(b, x, z);
@@ -283,7 +283,7 @@ export async function buildTown(c: Character, playerLook = ""): Promise<World> {
   const npcs: Record<string, Person> = { stage: friend };
   for (const r of RESIDENTS) {
     const [x, z] = r.id === "cafe" ? [48.5, -19] : r.id === "baker" ? [30, -20.5] : r.pos;
-    const p = npc(b, r.look, "university", x, z, r.id === "grandma" ? 0.6 : 0.2);
+    const p = npc(b, r.look, "university", x, z, r.id === "grandma" ? 0.6 : 0.2, r.id);
     npcs[r.id] = p;
     b.station("friend", r.name, r.face, x, z, 2.4, p.height + 0.9, { npc: r.id });
   }

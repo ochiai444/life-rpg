@@ -16,19 +16,30 @@ interface Look {
   fog: number;
 }
 const SLOT_LOOK: Record<Slot, Look> = {
-  // 나이트 리그: 새벽은 차가운 파랑, 오후는 노을빛 황금, 저녁은 보랏빛 하늘과 나트륨 가로등
-  아침: { top: 0x2c3a78, bottom: 0xb07a8a, sun: 0xffd2a8, sunI: 1.7, hemiI: 0.75, ground: 0x4a4048, lamps: 0.7, dir: [-12, 12, 10], fog: 0x5a5f86 },
-  오후: { top: 0x2a3480, bottom: 0xd8784e, sun: 0xffc488, sunI: 1.9, hemiI: 0.7, ground: 0x4a3a3c, lamps: 1.0, dir: [14, 9, 6], fog: 0x7e5a70 },
+  // 낮은 환하게 (맑은 파란 하늘, 강한 햇빛, 가로등 꺼짐), 밤은 나이트 리그 분위기 그대로 (보랏빛 하늘 + 나트륨 가로등)
+  아침: { top: 0x4f9ff5, bottom: 0xcfe6ff, sun: 0xfff3e0, sunI: 2.9, hemiI: 1.25, ground: 0x7a8a62, lamps: 0, dir: [-12, 14, 10], fog: 0xc6dcf2 },
+  오후: { top: 0x3f8ae8, bottom: 0xffe6c2, sun: 0xffe7c4, sunI: 2.8, hemiI: 1.15, ground: 0x7a7458, lamps: 0.1, dir: [14, 11, 6], fog: 0xe6dcc8 },
   저녁: { top: 0x1c1640, bottom: 0xff6f3c, sun: 0xff8a50, sunI: 1.1, hemiI: 0.55, ground: 0x3d3050, lamps: 2.8, dir: [16, 6, 6], fog: 0x5a3e66 },
 };
 
+/** 밤에만 밝게 빛나는 재질 (창문·네온 띠). 낮 세기 → 밤 세기 */
+export const NIGHT_GLOW: { mat: THREE.MeshStandardMaterial; day: number; night: number }[] = [];
+
 export class Engine {
+  /** 0 = 한낮, 1 = 밤 */
+  nightness = 0;
+  /** 미니게임 무대 카메라 (null이면 보통 따라가기 카메라) */
+  cine: { pos: THREE.Vector3; look: THREE.Vector3 } | null = null;
+  private cinePos = new THREE.Vector3();
+  private cineLook = new THREE.Vector3();
+  private cineOn = false;
   renderer: THREE.WebGLRenderer;
   scene = new THREE.Scene();
   camera = new THREE.PerspectiveCamera(42, 1, 0.1, 400);
   sun = new THREE.DirectionalLight(0xffffff, 2.5);
   hemi = new THREE.HemisphereLight(0xffffff, 0x888866, 1.2);
   private skyMat: THREE.ShaderMaterial;
+  private sky!: THREE.Mesh;
   private bloom: UnrealBloomPass;
   private look: Look = SLOT_LOOK["아침"];
   private target: Look = SLOT_LOOK["아침"];
@@ -64,6 +75,7 @@ export class Engine {
     const sky = new THREE.Mesh(new THREE.SphereGeometry(300, 24, 16), this.skyMat);
     sky.renderOrder = -1;
     this.scene.add(sky);
+    this.sky = sky;
     this.scene.fog = new THREE.Fog(0xdfeaf2, 45, 120);
 
     this.sun.castShadow = true;
@@ -101,7 +113,7 @@ export class Engine {
   }
 
   private makeClouds(): void {
-    const mat = new THREE.MeshStandardMaterial({ color: 0xb8a8c8, roughness: 1, emissive: 0x6a4a70, emissiveIntensity: 0.3, flatShading: true });
+    const mat = this.cloudMat;
     for (let i = 0; i < 9; i++) {
       const c = new THREE.Group();
       for (let j = 0; j < 4; j++) {
@@ -121,20 +133,30 @@ export class Engine {
   }
 
   private applyLook(l: Look): void {
-    // 실내에서는 창밖 하늘 대신 어두운 아스팔트 톤 (Unity판처럼 밤 방)
-    (this.skyMat.uniforms.top.value as THREE.Color).setHex(this.indoor ? 0x14171d : l.top);
-    (this.skyMat.uniforms.bottom.value as THREE.Color).setHex(this.indoor ? 0x262c36 : l.bottom);
+    // 밤 정도 (가로등 밝기로 판단: 낮 0 → 밤 1)
+    const night = Math.min(1, l.lamps / 2.8);
+    this.nightness = night;
+    const dark = (day: number, nightHex: number) => new THREE.Color(day).lerp(new THREE.Color(nightHex), night).getHex();
+    // 실내: 낮에는 밝은 벽 톤, 밤에는 어두운 아스팔트 톤
+    (this.skyMat.uniforms.top.value as THREE.Color).setHex(this.indoor ? dark(0xdfe6ee, 0x14171d) : l.top);
+    (this.skyMat.uniforms.bottom.value as THREE.Color).setHex(this.indoor ? dark(0xf3ead8, 0x262c36) : l.bottom);
+    this.cloudMat.color.setHex(dark(0xffffff, 0xb8a8c8));
+    this.cloudMat.emissiveIntensity = 0.05 + night * 0.25;
+    for (const m of NIGHT_GLOW) m.mat.emissiveIntensity = m.day + (m.night - m.day) * night;
     this.sun.color.setHex(l.sun);
     this.sun.intensity = l.sunI;
     this.hemi.intensity = l.hemiI;
     this.hemi.color.setHex(l.top).lerp(new THREE.Color(0xffffff), 0.6);
     this.hemi.groundColor.setHex(l.ground);
-    (this.scene.fog as THREE.Fog).color.setHex(this.indoor ? 0x1e232b : l.fog);
+    (this.scene.fog as THREE.Fog).color.setHex(this.indoor ? dark(0xe8e2d6, 0x1e232b) : l.fog);
+    this.renderer.toneMappingExposure = 1.0 + (1 - night) * 0.12;
     for (const lamp of this.lamps) lamp.intensity = l.lamps * 12;
     this.look = l;
     this.dir.set(...l.dir).normalize();
   }
   private dir = new THREE.Vector3(1, 2, 1).normalize();
+  /** 구름: 낮에는 흰 구름, 밤에는 보랏빛 */
+  private cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, emissive: 0x6a4a70, emissiveIntensity: 0.3, flatShading: true });
 
   private lerpLook(a: Look, b: Look, t: number): Look {
     const c = (x: number, y: number) => new THREE.Color(x).lerp(new THREE.Color(y), t).getHex();
@@ -165,17 +187,37 @@ export class Engine {
       this.blend = Math.min(1, this.blend + dt * 0.8);
       this.applyLook(this.lerpLook(from, this.target, this.blend < 1 ? dt * 2.5 : 1));
     }
-    this.focus.lerp(follow, Math.min(1, dt * 6));
-    const off = new THREE.Vector3(Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), Math.cos(this.yaw) * Math.cos(this.pitch)).multiplyScalar(this.distance);
-    this.camera.position.copy(this.focus).add(off);
+    if (this.cine) {
+      // 미니게임 무대: 정해 둔 자리에서 행동을 가까이 보여 준다
+      if (!this.cineOn) {
+        this.cinePos.copy(this.cine.pos);
+        this.cineLook.copy(this.cine.look);
+        this.cineOn = true;
+      }
+      const k = Math.min(1, dt * 4);
+      this.cinePos.lerp(this.cine.pos, k);
+      this.cineLook.lerp(this.cine.look, k);
+      this.focus.copy(this.cineLook);
+      this.camera.position.copy(this.cinePos);
+    } else {
+      if (this.cineOn) {
+        this.cineOn = false;
+        this.focus.copy(follow);
+      }
+      this.focus.lerp(follow, Math.min(1, dt * 6));
+      const off = new THREE.Vector3(Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), Math.cos(this.yaw) * Math.cos(this.pitch)).multiplyScalar(this.distance);
+      this.camera.position.copy(this.focus).add(off);
+    }
     if (this.shake > 0) {
       this.shake = Math.max(0, this.shake - dt * 1.5);
       this.camera.position.x += (Math.random() - 0.5) * this.shake;
       this.camera.position.y += (Math.random() - 0.5) * this.shake;
     }
-    this.camera.lookAt(this.focus.x, this.focus.y + 1, this.focus.z);
+    if (this.cine) this.camera.lookAt(this.cineLook);
+    else this.camera.lookAt(this.focus.x, this.focus.y + 1, this.focus.z);
     this.sun.position.copy(this.focus).addScaledVector(this.dir, 40);
     this.sun.target.position.copy(this.focus);
+    this.sky.position.copy(this.camera.position); // 하늘은 카메라를 따라온다 (멀리 있는 미니게임 무대에서도)
     for (const c of this.clouds.children) {
       c.position.x += dt * 0.8;
       if (c.position.x > 100) c.position.x = -100;

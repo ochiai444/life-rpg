@@ -12,6 +12,7 @@ const DIAL: Record<R.Slot, number> = { 아침: 200, 오후: 320, 저녁: 80 };
 export class Hud {
   root = document.getElementById("hud")!;
   minimap = false;
+  private drawn = false;
   constructor(private actions: { open: (what: string) => void; goTo: (x: number, z: number) => void }) {}
 
   show(on: boolean): void {
@@ -28,7 +29,11 @@ export class Hud {
     const maxStat = Math.max(100, ...R.STAT_KEYS.map((k) => c.stats[k]));
     const fatigueWarn = c.fatigue >= R.TIRED_FATIGUE;
     const isUni = stage.key === "university";
+    // 들어오는 애니메이션은 처음 한 번만 (다시 그릴 때마다 패널이 튀어나오지 않게)
+    this.root.classList.toggle("hud-static", this.drawn);
+    this.drawn = true;
     this.root.innerHTML = `
+      <div class="leftcol">
       <div class="pcard panel">
         <div class="pcard-top">
           <div class="ovr"><b>${R.overall(c)}</b><small>OVR</small></div>
@@ -43,6 +48,9 @@ export class Hud {
           <div class="stat fatigue ${fatigueWarn ? "warn" : ""}" data-stat="fatigue"><span class="sn">피로</span>${bar(c.fatigue / R.FATIGUE_MAX)}<span class="num">${c.fatigue}</span></div>
         </div>
       </div>
+      <div class="goal">🎯 <b>${esc(R.goalText(c))}</b></div>
+      </div>
+      <div class="rightcol">
       <div class="clock panel">
         <div class="dial"><i style="transform:rotate(${DIAL[R.slot(c)]}deg)"></i></div>
         <div><div class="day">DAY ${String(R.day(c)).padStart(2, "0")}</div><div class="slot">${isUni ? "대학 생활" : R.slot(c)} · ${esc(place)}</div></div>
@@ -64,7 +72,7 @@ export class Hud {
         ${quests.map((q) => `<div class="quest ${q.progress >= q.goal ? "done" : ""}"><div class="chk">${q.progress >= q.goal ? "✔" : ""}</div><span>${esc(q.text)}</span><span class="prog">${Math.min(q.progress, q.goal)}/${q.goal}</span></div>`).join("")}
         ${save.luck ? `<div class="quest"><div class="chk">🍀</div><span>행운 부적 발동 대기 중</span><span></span></div>` : ""}
       </div>
-      <div class="goal">🎯 <b>${esc(R.goalText(c))}</b></div>
+      </div>
       ${this.minimap ? `<div class="minimap panel"><canvas width="420" height="344"></canvas><div class="mm-title"></div></div>` : ""}
       <div class="controls">
         <span><span class="key">WASD</span> 이동</span><span><span class="key">Shift</span> 달리기</span>

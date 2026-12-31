@@ -3,12 +3,15 @@ import * as THREE from "three";
 import { Engine } from "./world/engine";
 import { buildWorld, type Station, type World, Cat } from "./world/scenes";
 import { Person } from "./world/person";
-import { preload } from "./world/assets";
+import { LOOKS, preload } from "./world/assets";
 import { audio, type Bgm } from "./audio";
 import * as R from "./core/rules";
 import * as X from "./core/extras";
 import { freshRun, load, store, type SaveData } from "./core/save";
-import { hashString, makeMinigame, MemoryGame, OrderGame, seeded, type Minigame } from "./core/minigames";
+import { hashString, seeded } from "./core/minigames";
+import { makeActivity } from "./core/activities";
+import { ActivityStage } from "./world/activity";
+import { preloadHeroes } from "./world/hero";
 import { Hud, Labels } from "./ui/hud";
 import { MinigameView, resultBanner } from "./ui/minigame-view";
 import * as P from "./ui/panels";
@@ -73,9 +76,8 @@ export class Game {
   async boot(onProgress: (r: number) => void): Promise<void> {
     const list: [string, string][] = [
       ...["road_straight", "streetlight", "bush", "building_A", "building_B", "building_C", "building_D", "building_F", "building_H", "bench"].map((n) => ["city", n] as [string, string]),
-      ...["female-b", "male-a", "female-f", "male-e"].map((n) => ["people", n] as [string, string]),
     ];
-    await preload(list, (d, t) => onProgress(d / t));
+    await Promise.all([preload(list, (d, t) => onProgress(d / t)), preloadHeroes()]);
     await this.showTitle();
   }
 
@@ -158,7 +160,7 @@ export class Game {
     }
     this.pickups = [];
     this.walkTarget = null;
-    const world = await buildWorld(c, this.save.character ? this.save.look : "female-b");
+    const world = await buildWorld(c, this.save.character ? this.save.look : LOOKS[0]);
     this.world = world;
     this.engine.scene.add(world.root);
     this.engine.lamps = world.lamps;
@@ -166,7 +168,7 @@ export class Game {
     this.hud.minimap = world.outdoor;
     this.district = null;
     const stage = R.stageOf(c).key;
-    const look = this.save.character ? this.save.look : "female-b";
+    const look = this.save.character ? this.save.look : LOOKS[0];
     this.player = new Person(look, stage);
     this.player.root.position.copy(world.spawn);
     this.player.root.rotation.y = 0;
@@ -323,6 +325,7 @@ export class Game {
       }
       if (this.mode === "minigame" && this.minigame) {
         if (!e.repeat && this.minigame.key(e.key)) e.preventDefault();
+        else if (e.repeat && e.key.length === 1) e.preventDefault();
         return;
       }
       if (this.modalKey) {
@@ -350,8 +353,14 @@ export class Game {
       }
       if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) this.walkTarget = null;
     });
-    window.addEventListener("keyup", (e) => this.keys.delete(e.key.toLowerCase()));
-    window.addEventListener("blur", () => this.keys.clear());
+    window.addEventListener("keyup", (e) => {
+      this.keys.delete(e.key.toLowerCase());
+      if (this.mode === "minigame" && this.minigame) this.minigame.keyUp(e.key);
+    });
+    window.addEventListener("blur", () => {
+      this.keys.clear();
+      this.minigame?.cancelInput();
+    });
 
     // 마우스: 드래그 = 카메라 회전, 클릭 = 그곳으로 걸어가기, 휠 = 확대/축소
     let down: { x: number; y: number; yaw: number; pitch: number } | null = null;
@@ -378,6 +387,8 @@ export class Game {
     canvas.addEventListener("pointerup", (e) => {
       canvas.classList.remove("dragging");
       if (down && !dragged && this.mode === "play") this.clickWorld(e.clientX, e.clientY);
+      if (down && !dragged && this.mode === "minigame" && this.minigame)
+        this.minigame.click(new THREE.Vector2((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1));
       down = null;
     });
     canvas.addEventListener(
@@ -484,7 +495,7 @@ export class Game {
     }
     if (this.player) {
       if (this.mode === "play") this.movePlayer(dt);
-      else this.player.update(dt, false);
+      else if (this.mode !== "minigame") this.player.update(dt, false); // 미니게임 중에는 무대가 움직인다
     }
     if (this.mode === "minigame") this.minigame?.update(dt);
     if (this.mode === "title") {
@@ -679,30 +690,31 @@ export class Game {
     this.afterChange();
   }
 
+  /** 행동하기: 3D 무대로 옮겨 가서 진짜로 그 행동을 하는 미니게임 (휴식은 잠깐 자는 모습) */
   doAction(key: R.ActionKey, variant?: "memory"): void {
     const stage = R.stageOf(this.c);
     const action = key === "job" ? (R.canWork(this.c) ? R.JOB_ACTION : undefined) : stage.actions.find((a) => a.key === key);
-    if (!action) return;
-    if (action.stat === null) {
-      this.player!.emote("interact-right");
-      audio.play("sleep");
-      this.perform(key, "GOOD");
-      return;
-    }
+    if (!action || !this.player || this.mode === "minigame") return;
+    const act = makeActivity(stage.key, key, variant);
+    const title = variant === "memory" ? "도서관 공부" : action.name;
     this.mode = "minigame";
+    this.keys.clear();
     this.labels.hideAll(true);
-    audio.playMusic("bgm_minigame");
-    this.player!.emote("interact-right");
-    let game: Minigame;
-    let title = action.name;
-    if (key === "job") game = new OrderGame();
-    else if (variant === "memory") {
-      game = new MemoryGame();
-      title = "도서관 공부";
-    } else game = makeMinigame(action.stat);
-    this.minigame = new MinigameView(game, title, (grade) => {
+    this.hud.show(false);
+    if (act.game) audio.playMusic("bgm_minigame");
+    else audio.play("sleep");
+    const friendLook = this.world?.friend.look ?? LOOKS[1];
+    const scene = new ActivityStage(this.engine, this.player, act.id, act.game, stage.key, friendLook);
+    this.minigame = new MinigameView(act.game, title, act.help, scene, (grade) => {
       this.minigame = null;
+      scene.dispose();
+      this.hud.show(true);
       this.labels.hideAll(false);
+      if (!act.game) {
+        this.mode = "play";
+        this.perform(key, "GOOD");
+        return;
+      }
       let g = grade;
       let lucky = "";
       if (this.save.luck && g !== "PERFECT") {

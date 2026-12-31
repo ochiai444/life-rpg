@@ -161,5 +161,91 @@ if (scenario === "world") {
   await wait(2600);
   await shot("27-order");
 }
+if (scenario === "acts") {
+  // 미니게임 무대를 하나씩 열어서 찍는다 (환경 변수 ONLY=read,soccer 로 골라 찍기)
+  const only = process.env.ONLY ? process.env.ONLY.split(",") : null;
+  await page.click("[data-act=new]");
+  await wait(2000);
+  await page.fill(".name-input", "하늘");
+  await page.click("[data-go]");
+  await wait(3000);
+  await page.click(".story button").catch(() => {});
+  const list = [
+    [0, "intel", null, "read"], [0, "strength", null, "drink"], [0, "sense", null, "sing"], [0, "social", null, "peekaboo"], [0, "rest", null, "sleep"],
+    [200, "intel", null, "stack"], [200, "strength", null, "run"], [200, "sense", null, "draw"], [200, "social", null, "house"],
+    [400, "intel", null, "dictation"], [400, "strength", null, "taekwondo"], [400, "sense", null, "piano"], [400, "social", null, "party"], [400, "intel", "memory", "memory"],
+    [700, "intel", null, "study"], [700, "strength", null, "soccer"], [700, "sense", null, "drums"], [700, "social", null, "council"], [700, "job", null, "cafe"],
+    [1000, "intel", null, "night_study"], [1000, "strength", null, "basketball"], [1000, "sense", null, "dance"], [1000, "social", null, "volunteer"],
+  ];
+  let lastXp = -1;
+  for (const [xp, key, variant, name] of list) {
+    if (only && !only.includes(name)) continue;
+    if (xp !== lastXp) {
+      lastXp = xp;
+      await g(([xp]) => {
+        const s = window.game.save;
+        s.character = { ...s.character, xp, fatigue: 0 };
+        window.game.persist();
+      }, [xp]);
+      await g(() => window.game.enterPlay());
+      await wait(4000);
+      await g(() => document.querySelectorAll(".story button").forEach((b) => b.click()));
+      await wait(600);
+    }
+    await g(([key, variant]) => window.game.doAction(key, variant ?? undefined), [key, variant]);
+    // 헤드리스는 느려서 벽시계 대신 게임 시간으로 기다린다
+    const gameWait = async (sec) => {
+      const t0 = await g(() => window.game.minigame?.t ?? 0);
+      await page.waitForFunction((t) => !window.game.minigame || window.game.minigame.t >= t, t0 + sec, { timeout: 60000 }).catch(() => {});
+    };
+    await page.waitForFunction(() => !window.game.minigame || window.game.minigame.countdown <= 0, null, { timeout: 60000 }).catch(() => {});
+    await gameWait(0.6);
+    if (name === "basketball") await shot("act-basketball-0"); // 드리블
+    // 조금 해 보기: 힘 모으기는 누른 채로, 나머지는 몇 번 누르기
+    if (["basketball", "soccer", "taekwondo"].includes(name)) await page.keyboard.down("Space");
+    else if (name === "run") for (let i = 0; i < 10; i++) await page.keyboard.press(i % 2 ? "ArrowRight" : "ArrowLeft");
+    else if (name === "drink") for (let i = 0; i < 10; i++) await page.keyboard.press("Space");
+    else if (name === "volunteer") await page.keyboard.down("ArrowRight");
+    else if (name === "stack") {
+      await page.keyboard.press("Space");
+      await gameWait(0.9);
+      await page.keyboard.press("Space");
+    } else if (name === "memory") {
+      await page.keyboard.press("1");
+      await page.keyboard.press("2");
+    }
+    await gameWait(0.7);
+    await shot(`act-${name}`);
+    if (["basketball", "soccer", "taekwondo"].includes(name)) {
+      // 놓은 직후 (공을 던지는/차는 순간)
+      await page.keyboard.up("Space");
+      await gameWait(name === "soccer" ? 0.42 : name === "basketball" ? 0.45 : 0.2);
+      await shot(`act-${name}-2`);
+    }
+    if (process.env.HOLD) await wait(+process.env.HOLD);
+    await page.keyboard.up("Space");
+    await page.keyboard.up("ArrowRight");
+    await g(() => {
+      const v = window.game.minigame;
+      if (v) {
+        v.stage.dispose();
+        v.el.remove();
+      }
+      window.game.minigame = null;
+      window.game.mode = "play";
+      window.game.hud.show(true);
+      window.game.labels.hideAll(false);
+    });
+    await wait(300);
+  }
+  await g(() => window.game.enterPlay());
+  await wait(3500);
+  await shot("act-town-day");
+  await g(() => (window.game.engine.distance = 6));
+  await page.keyboard.down("w");
+  await wait(700);
+  await shot("act-town-walk");
+  await page.keyboard.up("w");
+}
 console.log("errors:", errors.length ? errors.join("\n") : "none");
 await browser.close();

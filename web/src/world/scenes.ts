@@ -8,8 +8,11 @@ import { LOOKS } from "./assets";
 import { STAGES, type ActionKey, type Character, type StageKey, stageOf } from "../core/rules";
 import { FRIENDS } from "../core/extras";
 import { seeded, type Rng } from "../core/minigames";
+import { NIGHT_GLOW } from "./engine";
 
 export const CITY = 4;
+/** 가구 축척 (식탁 높이 0.72m) */
+export const FURN = 0.72;
 export const PLACES: Record<StageKey, string> = {
   baby: "우리 집",
   kinder: "햇살 유치원",
@@ -177,9 +180,11 @@ export class Builder {
     const { rot = 0, scale = 1, y = 0, solid = true, pad = 0 } = opts;
     this.pending.push(
       model(kind, name).then((m) => {
-        m.position.set(x, y, z);
+        // 가구는 사람 키(대학생 1.8m)에 맞게 줄인다 (원본 모델이 1.4배쯤 크다)
+        const k = kind === "furniture" ? FURN : 1;
+        m.position.set(x, y * k, z);
         m.rotation.y = THREE.MathUtils.degToRad(rot);
-        m.scale.setScalar(scale);
+        m.scale.setScalar(scale * k);
         this.root.add(m);
         if (solid) this.solid(m, pad);
       }),
@@ -201,6 +206,12 @@ export class Builder {
     mesh.receiveShadow = true;
     this.root.add(mesh);
     if (solid) this.solid(mesh);
+    return mesh;
+  }
+  /** 밤에만 환하게 빛나게 (낮에는 day 세기) */
+  glow(mesh: THREE.Mesh, day = 0.15): THREE.Mesh {
+    const m = mesh.material as THREE.MeshStandardMaterial;
+    NIGHT_GLOW.push({ mat: m, day: m.emissiveIntensity * day, night: m.emissiveIntensity });
     return mesh;
   }
   cube(color: number, pos: [number, number, number], size: [number, number, number], solid = false, opts = {}): THREE.Mesh {
@@ -420,9 +431,11 @@ async function buildHome(): Promise<World> {
   b.cube(wall, [-7.1, 0.6, 0], [0.25, 1.2, 12.4], true);
   b.cube(wall, [7.1, 0.6, 0], [0.25, 1.2, 12.4], true);
   b.cube(trim, [0, 0.12, -5.95], [14, 0.25, 0.1]);
-  b.cube(0xff6b1a, [0, 2.65, -5.96], [14, 0.08, 0.05], false, { emissive: 0xff6b1a, emissiveIntensity: 2 }); // 주황 네온 띠
+  b.glow(b.cube(0xff6b1a, [0, 2.65, -5.96], [14, 0.08, 0.05], false, { emissive: 0xff6b1a, emissiveIntensity: 2 }), 0.3); // 주황 네온 띠
   for (const x of [-3.5, 3.5]) {
-    b.cube(0x2a3a7a, [x, 1.7, -5.97], [2.0, 1.2, 0.05], false, { emissive: 0x3d5bd0 }); // 밤 창문
+    // 창문: 낮에는 밝은 하늘색, 밤에는 어두운 남색
+    const win = b.cube(0x9fd4ff, [x, 1.7, -5.97], [2.0, 1.2, 0.05], false, { emissive: 0x9fd4ff, emissiveIntensity: 0.9 });
+    NIGHT_GLOW.push({ mat: win.material as THREE.MeshStandardMaterial, day: 0.9, night: 0.05 });
     b.cube(0xffffff, [x, 1.7, -5.94], [0.08, 1.2, 0.04]);
     b.cube(0xffffff, [x, 1.7, -5.94], [2.0, 0.08, 0.04]);
   }
@@ -433,8 +446,8 @@ async function buildHome(): Promise<World> {
   b.station("intel", n.intel, ICON.intel, -4.6, -4.4, 2.0);
   // 체력: 낮은 상과 우유병
   b.prop("furniture", "table_low", -4.8, 2.4, { scale: 0.9 });
-  b.shape(new THREE.CylinderGeometry(0.16, 0.16, 0.5, 16), 0xffffff, [-4.8, 0.7, 2.4]);
-  b.shape(new THREE.SphereGeometry(0.11, 12, 8), 0xffb4be, [-4.8, 1.0, 2.4]);
+  b.shape(new THREE.CylinderGeometry(0.12, 0.12, 0.36, 16), 0xffffff, [-4.8, 0.5, 2.4]);
+  b.shape(new THREE.SphereGeometry(0.08, 12, 8), 0xffb4be, [-4.8, 0.72, 2.4]);
   b.station("strength", n.strength, ICON.strength, -4.8, 2.4, 2.2);
   // 감성: 장난감 실로폰 + 액자
   const bars = [0xff5a5a, 0xffa23a, 0xffe14d, 0x7ddc4c, 0x4cb4ff, 0xa86cff];
@@ -461,7 +474,7 @@ async function buildHome(): Promise<World> {
   b.lamp(0, 2.6, 0, 0xffe2b0, 14);
   // 사회성: 엄마
   const friend = FRIENDS.baby;
-  const mom = new Person(friend.look, "university");
+  const mom = new Person(friend.look, "university", "idle", "mom");
   mom.root.position.set(3.2, 0, 2.0);
   mom.root.rotation.y = -0.7;
   b.root.add(mom.root);
@@ -482,7 +495,7 @@ async function buildHome(): Promise<World> {
 }
 
 export function addWanderers(world: World, b: Builder, stage: StageKey, rng: Rng, count: number, area: Box = [-18, -1, 18, 15], exclude: string[] = []): void {
-  const looks = LOOKS.filter((l) => l !== FRIENDS[stage].look && !exclude.includes(l));
+  const looks = LOOKS.filter((l) => l !== FRIENDS[stage].look && l !== LOOKS[0] && !exclude.includes(l)); // 주인공 모습은 빼고
   for (let i = 0; i < count; i++) {
     let x = 0;
     let z = 0;
@@ -500,6 +513,7 @@ export function addWanderers(world: World, b: Builder, stage: StageKey, rng: Rng
 
 export async function buildWorld(c: Character, playerLook = ""): Promise<World> {
   const key = stageOf(c).key;
+  NIGHT_GLOW.length = 0;
   if (key === "baby") return buildHome();
   const { buildTown } = await import("./town");
   return buildTown(c, playerLook);

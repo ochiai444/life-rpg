@@ -57,7 +57,7 @@ export const STAGES: Stage[] = [
   { key: "kinder", name: "유치원생", icon: "🧒", minLevel: 3, actions: actions("블록 쌓기", "놀이터 뛰어놀기", "크레파스 그림", "소꿉놀이", "낮잠 자기") },
   { key: "elementary", name: "초등학생", icon: "🎒", minLevel: 5, actions: actions("받아쓰기 공부", "태권도 학원", "피아노 학원", "친구 생일파티", "푹 쉬기") },
   { key: "middle", name: "중학생", icon: "📘", minLevel: 8, actions: actions("시험 공부", "축구 하기", "밴드 동아리", "학생회 활동", "푹 쉬기") },
-  { key: "high", name: "고등학생", icon: "📝", minLevel: 11, actions: actions("야간 자율학습", "체육대회 연습", "예체능 실기", "봉사활동", "푹 쉬기") },
+  { key: "high", name: "고등학생", icon: "📝", minLevel: 11, actions: actions("야간 자율학습", "농구 슛 연습", "댄스 실기", "봉사활동", "푹 쉬기") },
   { key: "university", name: "대학생", icon: "🎓", minLevel: 14, actions: [] },
 ];
 export const UNIVERSITY_LEVEL = 14;

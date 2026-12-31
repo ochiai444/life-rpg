@@ -1,0 +1,14 @@
+<!doctype html><html><body style="margin:0">
+<script type="module">
+import * as THREE from "three";
+import { preloadHeroes, HeroRig } from "/src/world/hero.ts";
+const r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(1600, 700); r.outputColorSpace = THREE.SRGBColorSpace; r.setClearColor(0x6d86a8); document.body.appendChild(r.domElement);
+const s = new THREE.Scene(); s.add(new THREE.HemisphereLight(0xffffff, 0x556677, 2.0)); const d = new THREE.DirectionalLight(0xffffff, 2.2); d.position.set(2, 4, 5); s.add(d);
+await preloadHeroes();
+const H = { baby: 0.8, kinder: 1.04, elementary: 1.27, middle: 1.49, high: 1.68, university: 1.81 };
+const stages = Object.keys(H);
+const back = new URLSearchParams(location.search).get("back");
+stages.forEach((st, i) => { const rig = new HeroRig(st, H[st]); rig.root.position.x = (i - 2.5) * 0.75; if (back) rig.root.rotation.y = Math.PI; s.add(rig.root); });
+const cam = new THREE.PerspectiveCamera(28, 16 / 7, 0.1, 50); cam.position.set(0, 1.0, 5.6); cam.lookAt(0, 0.85, 0);
+r.render(s, cam); window.done = true; window.info = { n: stages.length };
+</script></body></html>
