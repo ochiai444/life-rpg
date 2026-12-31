@@ -1,0 +1,471 @@
+// 본편: 아기 → 유치원 → 초등 → 중등 → 고등 → 대학생. 규칙은 LifeRpg.Core 의 LifeSession (웹판 game.ts 와 같은 규칙),
+// 이 파일은 장면(아기 방 / 동네)과 플레이어 · 주민 · 고양이 · 줍기 아이템, 하루 흐름, 저장을 맡는다. 화면은 LifePanels.cs.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using LifeRpg.Core;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+public partial class LifeGame : MonoBehaviour
+{
+    public static LifeGame I { get; private set; }
+
+    public enum Mode { Title, Play, Minigame, Modal, Card, Busy }
+    public Mode State { get; private set; } = Mode.Title;
+
+    [Header("장면 (BuildLife 가 채운다)")]
+    public PlayerController player;
+    public CameraRig cameraRig;
+    public DayCycle dayCycle;
+    public Transform homeRoot, townRoot;
+    public UnityEngine.UI.Text placeSign;
+    /// <summary>아기 방은 동네와 겹치지 않게 떨어진 곳에 있다</summary>
+    public Vector3 homeOrigin = new(200, 0, 0);
+
+    public LifeSession Session { get; private set; }
+    public SaveStore Store { get; private set; }
+    public LoadResult Loaded { get; private set; }
+    public MinigameView Minigame { get; private set; }
+    public bool InHome => Session != null && Session.Stage.Key == StageKey.Baby;
+
+    static readonly Dictionary<StageKey, string> Places = new()
+    {
+        [StageKey.Baby] = "우리 집", [StageKey.Kinder] = "햇살 유치원", [StageKey.Elementary] = "푸른 초등학교",
+        [StageKey.Middle] = "한마음 중학교", [StageKey.High] = "새벽 고등학교", [StageKey.University] = "대학 캠퍼스",
+    };
+    public string Place => Session == null ? "" : Places[Session.Stage.Key];
+
+    Transform dynamicRoot;
+    readonly List<(Pickup p, Transform t)> pickups = new();
+    readonly List<CatBot> cats = new();
+    readonly Dictionary<string, Transform> npcFigures = new();
+    StageKey shownStage = (StageKey)(-1);
+    int shownSlot = -1;
+
+    sealed class CatBot
+    {
+        public Transform t;
+        public Vector3 target, min, max;
+        public float wait, purr;
+    }
+
+    // ---------------- 시작 ----------------
+    void Awake()
+    {
+        I = this;
+        UiKit.Init();
+        GameData.Current = GameData.FromJson(name => Resources.Load<TextAsset>("Data/" + name).text);
+        Store = new SaveStore(Application.persistentDataPath);
+        Loaded = Store.Load();
+        PlayerController.MoveGate = () => State == Mode.Play;
+        PlayerController.UseOverride = Interact;
+        BuildUi();
+    }
+
+    void OnDestroy()
+    {
+        if (I == this) I = null;
+        PlayerController.MoveGate = null;
+        PlayerController.UseOverride = null;
+    }
+
+    void Start()
+    {
+        dynamicRoot = new GameObject("Dynamic").transform;
+        ShowTitle();
+    }
+
+    /// <summary>저장(또는 새 판)으로 게임을 시작한다</summary>
+    public void Begin(SaveData save)
+    {
+        Session = new LifeSession(save, GameData.Current);
+        shownStage = (StageKey)(-1);
+        HideTitle();
+        EnterWorld(true);
+        Session.NewDaySetup(true);
+        Persist();
+        State = Mode.Play;
+        var ev = Session.MaybeMorningEvent();
+        if (ev != null) { Persist(); ShowCards(new List<StoryCard> { ev }, null); }
+        RefreshHud();
+    }
+
+    public void NewGame(string name, string look)
+    {
+        var keep = Loaded?.Data;
+        Begin(SaveData.FreshRun(string.IsNullOrWhiteSpace(name) ? "모험가" : name.Trim(), look, keep));
+    }
+
+    public void Persist()
+    {
+        if (Session == null) return;
+        if (Loaded != null && !Loaded.CanWrite) return; // 더 새 버전의 저장은 덮어쓰지 않는다
+        string err = Store.TrySave(Session.Save);
+        if (err != null) Toast("⚠️", "저장 실패", err, "pink");
+    }
+
+    // ---------------- 장면 ----------------
+    /// <summary>단계에 맞는 장소(아기 방 / 동네)를 켜고, 자리 · 주민 · 고양이 · 줍기를 다시 놓는다</summary>
+    void EnterWorld(bool moveToSpawn)
+    {
+        var stage = Session.Stage.Key;
+        bool home = stage == StageKey.Baby;
+        homeRoot.gameObject.SetActive(home);
+        townRoot.gameObject.SetActive(!home);
+        bool uni = stage == StageKey.University;
+        foreach (var s in Resources.FindObjectsOfTypeAll<LifeSpot>())
+        {
+            if (!s.gameObject.scene.IsValid()) continue;
+            bool inWorld = s.world == (home ? "home" : "town");
+            bool ok = inWorld && s.show switch
+            {
+                "uni" => uni,
+                "notUni" => !uni,
+                "work" => Rules.CanWork(Session.C),
+                _ => true,
+            };
+            if (ok && IsActionKey(s.key, out var ak) && s.key != "rest" && Session.ActionFor(ak) == null) ok = false;
+            s.gameObject.SetActive(ok);
+            if (ok) s.label = SpotLabel(s);
+        }
+        if (placeSign) placeSign.text = Place;
+
+        UiKit.Clear(dynamicRoot);
+        pickups.Clear();
+        cats.Clear();
+        npcFigures.Clear();
+        float scale = Figure.Scale(stage);
+        player.transform.localScale = Vector3.one * scale;
+        cameraRig.offset = home ? new Vector3(0, 8.5f, -8.6f) : new Vector3(0, 10f, -9.6f);
+        // 사람: 단계 친구 + (동네면) 주민
+        foreach (var s in LifeSpot.All.Where(s => s.key == "friend").ToList())
+        {
+            string look = s.npc == "stage" ? Session.Data.Friends[stage].Look : Session.Data.ResidentById(s.npc)?.Look;
+            float fs = s.npc == "stage" ? (stage == StageKey.Baby ? 1.06f : scale) : 1.06f;
+            float yaw = Quaternion.LookRotation(new Vector3(-s.transform.position.x, 0, -10 - s.transform.position.z)).eulerAngles.y;
+            npcFigures[s.npc] = Figure.Person(look, dynamicRoot, s.transform.position, yaw, fs);
+        }
+        // 고양이 (웹판과 같은 자리, z 뒤집음)
+        if (home) AddCat(homeOrigin + new Vector3(-2, 0, -4), homeOrigin + new Vector3(-6, 0, -5.5f), homeOrigin + new Vector3(6, 0, 0), Palette.Hex(0x9A9A9A));
+        else
+        {
+            AddCat(new Vector3(-26, 0, -4), new Vector3(-50, 0, -18), new Vector3(-16, 0, 20), Palette.Hex(0xF2A65A));
+            AddCat(new Vector3(-30, 0, -38), new Vector3(-52, 0, -44), new Vector3(-16, 0, -32), Palette.Hex(0x333333));
+            AddCat(new Vector3(26, 0, -26), new Vector3(18, 0, -44), new Vector3(54, 0, -22), Palette.Hex(0xFFFFFF));
+        }
+        SpawnPickups();
+        if (moveToSpawn) player.Teleport(Spawn);
+        if (shownStage != stage && Sfx.I != null) Sfx.I.Play("win");
+        shownStage = stage;
+        SyncSlot(true);
+    }
+
+    Vector3 Spawn => InHome ? homeOrigin + new Vector3(0, 0.1f, -1) : new Vector3(0, 0.1f, -10);
+
+    static bool IsActionKey(string key, out ActionKey k)
+    {
+        int i = Array.IndexOf(Rules.ActionIds, key);
+        k = i >= 0 ? (ActionKey)i : ActionKey.Rest;
+        return i >= 0;
+    }
+
+    string SpotLabel(LifeSpot s)
+    {
+        bool uni = Session.InUniversity;
+        switch (s.key)
+        {
+            case "friend": return Session.Npc(s.npc).Name;
+            case "board": return "퀘스트 게시판";
+            case "shop": return uni ? "학생 매점" : "햇님 매점";
+            case "job": return "카페 알바";
+            case "grades": return "컴퓨터 (성적 관리)";
+            case "rest": return uni ? "기숙사" : Session.ActionFor(ActionKey.Rest)?.Name ?? s.label;
+        }
+        if (s.variant == "memory") return "도서관 공부";
+        return IsActionKey(s.key, out var k) ? Session.ActionFor(k)?.Name ?? s.label : s.label;
+    }
+
+    void AddCat(Vector3 at, Vector3 min, Vector3 max, Color fur)
+    {
+        var t = Figure.Cat(dynamicRoot, at, fur);
+        cats.Add(new CatBot { t = t, target = at, min = min, max = max, wait = UnityEngine.Random.Range(1f, 3f) });
+    }
+
+    /// <summary>오늘의 줍기 아이템 (웹판과 같은 시드 · 같은 영역, 웹 좌표로 뽑아 z 를 뒤집어 놓는다)</summary>
+    void SpawnPickups()
+    {
+        foreach (var (_, t) in pickups) if (t) Destroy(t.gameObject);
+        pickups.Clear();
+        bool home = InHome;
+        string world = Rules.Id(Session.Stage.Key);
+        var origin = home ? homeOrigin : Vector3.zero;
+        var area = home ? new[] { -6.0, -3, 6, 5.5 } : new[] { Extras.WorldBounds[0] + 4, Extras.WorldBounds[1] + 18, Extras.WorldBounds[2] - 4, Extras.WorldBounds[3] - 4 };
+        int count = home ? 6 : 14;
+        bool Blocked(double x, double z) => Physics.CheckSphere(origin + new Vector3((float)x, 0.6f, -(float)z), 0.7f, ~0, QueryTriggerInteraction.Ignore);
+        foreach (var p in Session.Pickups(world, area[0], area[1], area[2], area[3], count, Blocked))
+            pickups.Add((p, Figure.Pickup(dynamicRoot, origin + new Vector3((float)p.X, 0, -(float)p.Z), p.Star)));
+    }
+
+    void SyncSlot(bool instant)
+    {
+        int slot = Session.C.Turn % Rules.Slots.Length;
+        if (slot == shownSlot && !instant) return;
+        shownSlot = slot;
+        if (dayCycle) dayCycle.Go(slot);
+    }
+
+    // ---------------- 매 프레임 ----------------
+    void Update()
+    {
+        var kb = Keyboard.current;
+        if (Session != null && State != Mode.Title)
+        {
+            UpdateWorld();
+            if (kb != null)
+            {
+                if (kb.escapeKey.wasPressedThisFrame) { if (State == Mode.Modal) CloseModal(); else if (State == Mode.Play) ShowMenu(); }
+                if (State == Mode.Play)
+                {
+                    if (kb.bKey.wasPressedThisFrame) ShowBag();
+                    if (kb.cKey.wasPressedThisFrame) ShowCollection();
+                    if (kb.jKey.wasPressedThisFrame) ShowDiary();
+                    if (kb.qKey.wasPressedThisFrame) Wave();
+                }
+                if (State == Mode.Card && (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame)) NextCard();
+            }
+        }
+        foreach (var n in Session?.DrainNotices() ?? new List<Notice>()) Toast(n.Icon, n.Title, n.Text, n.Tone);
+        UpdateUi();
+    }
+
+    void UpdateWorld()
+    {
+        float dt = Time.deltaTime;
+        var pp = player.transform.position;
+        // 구역 (동네만, Unity 좌표 그대로)
+        if (!InHome && State == Mode.Play && Session.EnterArea(pp.x, pp.z))
+        {
+            var d = Extras.DistrictOf(Session.District.Value);
+            Toast(d.Icon, "새 구역 발견!", d.Name, "sky");
+            Persist();
+        }
+        // 줍기
+        for (int i = pickups.Count - 1; i >= 0; i--)
+        {
+            var (p, t) = pickups[i];
+            if (!t) { pickups.RemoveAt(i); continue; }
+            t.Rotate(0, 0, 120 * dt, Space.Self);
+            if (State != Mode.Play) continue;
+            var d = t.position - pp;
+            d.y = 0;
+            if (d.magnitude > 0.9f) continue;
+            var stat = Session.Collect(p);
+            Destroy(t.gameObject);
+            pickups.RemoveAt(i);
+            Sfx.I?.Play(p.Star ? "perfect" : "hit");
+            if (stat != null) Toast("⭐", "반짝이는 별!", $"{Rules.Name(stat.Value)} +1", "pink");
+            else Toast("🪙", $"코인 +{Extras.CoinPickup}", "", "mint");
+            Persist();
+        }
+        // 고양이
+        foreach (var c in cats)
+        {
+            if (c.purr > 0) { c.purr -= dt; c.t.localPosition = new Vector3(c.t.localPosition.x, Mathf.Abs(Mathf.Sin(Time.time * 10)) * 0.06f, c.t.localPosition.z); continue; }
+            if (c.wait > 0) { c.wait -= dt; continue; }
+            var to = c.target - c.t.position;
+            to.y = 0;
+            if (to.magnitude < 0.15f)
+            {
+                c.target = new Vector3(UnityEngine.Random.Range(c.min.x, c.max.x), 0, UnityEngine.Random.Range(c.min.z, c.max.z));
+                c.wait = UnityEngine.Random.Range(2f, 6f);
+                continue;
+            }
+            var step = to.normalized * 1.1f * dt;
+            if (Physics.CheckSphere(c.t.position + step + Vector3.up * 0.4f, 0.3f, ~0, QueryTriggerInteraction.Ignore)) { c.target = c.t.position; c.wait = 1; continue; }
+            c.t.position += step;
+            c.t.rotation = Quaternion.LookRotation(step);
+        }
+    }
+
+    // ---------------- 상호작용 ----------------
+    /// <summary>지금 E 로 쓸 수 있는 것: 가장 가까운 자리, 또는 고양이</summary>
+    public (LifeSpot spot, int cat) Target()
+    {
+        var pp = player.transform.position;
+        int cat = -1;
+        float best = 1.7f;
+        for (int i = 0; i < cats.Count; i++)
+        {
+            float d = Flat(cats[i].t.position - pp);
+            if (d < best) { best = d; cat = i; }
+        }
+        LifeSpot spot = null;
+        float sd = float.MaxValue;
+        foreach (var s in LifeSpot.All)
+        {
+            float d = Flat(s.transform.position - pp);
+            if (d < s.reach * Mathf.Max(0.8f, player.transform.localScale.x) + 0.4f && d < sd) { sd = d; spot = s; }
+        }
+        if (cat >= 0 && (spot == null || best < sd)) return (null, cat);
+        return (spot, -1);
+    }
+
+    static float Flat(Vector3 v) { v.y = 0; return v.magnitude; }
+
+    void Interact()
+    {
+        if (State == Mode.Card) { NextCard(); return; }
+        if (State != Mode.Play || Session == null) return;
+        var (spot, cat) = Target();
+        if (cat >= 0) { PetCat(cat); return; }
+        if (spot != null) UseSpot(spot);
+    }
+
+    public void UseSpot(LifeSpot s)
+    {
+        if (State != Mode.Play) return;
+        Sfx.I?.Play("click");
+        var look = s.transform.position - player.transform.position;
+        look.y = 0;
+        if (look.sqrMagnitude > 0.01f) player.transform.rotation = Quaternion.LookRotation(look);
+        switch (s.key)
+        {
+            case "friend": ShowFriend(s.npc); return;
+            case "board": ShowBoard(); return;
+            case "shop": ShowShop(); return;
+            case "grades": ShowGrades(); return;
+            case "rest" when Session.InUniversity: DormSleep(); return;
+        }
+        if (IsActionKey(s.key, out var k)) DoAction(k, s.variant);
+    }
+
+    void PetCat(int i)
+    {
+        var c = cats[i];
+        c.purr = 1.6f;
+        var to = player.transform.position - c.t.position;
+        to.y = 0;
+        if (to.sqrMagnitude > 0.01f) c.t.rotation = Quaternion.LookRotation(to);
+        var (line, relief) = Session.PetCat();
+        Sfx.I?.Play("good");
+        Toast("🐱", line, relief > 0 ? $"피로 -{MiniJson.Number(relief)}" : "", "pink");
+        Persist();
+    }
+
+    void Wave()
+    {
+        var pp = player.transform.position;
+        Toast("👋", Session.C.Name, Session.WaveLine(), "");
+        int answered = 0;
+        foreach (var kv in npcFigures)
+        {
+            if (!kv.Value || Flat(kv.Value.position - pp) > 7f) continue;
+            answered++;
+            string who = Session.Npc(kv.Key).Name;
+            Toast("💬", who, kv.Key == "stage" ? Session.WaveReply() : Session.WaveResident(kv.Key), "mint");
+        }
+        Session.Waved(answered);
+        Persist();
+    }
+
+    // ---------------- 행동 ----------------
+    /// <summary>행동하기: 미니게임(휴식은 잠깐 자기) → 규칙 적용 → 결과 · 카드 → 하루가 넘어가면 다음 날 아침</summary>
+    public void DoAction(ActionKey key, string variant = null)
+    {
+        var act = Session.StartAction(key, variant);
+        if (act == null) { Toast("🚫", "지금은 할 수 없어요", "", "pink"); return; }
+        string title = Session.ActionTitle(key, variant);
+        if (act.Game == null)
+        {
+            State = Mode.Busy;
+            Sfx.I?.Play("rest");
+            StartCoroutine(Fade(() => { }, "😴 쿨쿨…", () => Finish(key, Grade.Good, variant, false)));
+            return;
+        }
+        State = Mode.Minigame;
+        hudRoot.gameObject.SetActive(false);
+        Minigame.Begin(act.Game, title, act.Help, g =>
+        {
+            hudRoot.gameObject.SetActive(true);
+            Finish(key, g, variant, true);
+        });
+    }
+
+    void Finish(ActionKey key, Grade grade, string variant, bool hadGame)
+    {
+        var o = Session.FinishAction(key, grade, variant, hadGame);
+        var r = o.Result;
+        if (o.Lucky != "") Toast("🍀", "행운 부적", o.Lucky, "mint");
+        string extra = (o.Coins > 0 ? $"  🪙 +{o.Coins}" : "") + (o.Pay > 0 ? $"  💰 알바비 +{o.Pay}" : "");
+        Toast(o.Shown != null ? GradeIcon(o.Shown.Value) : "😴", o.Shown != null ? Rules.Id(o.Shown.Value) : "휴식", r.Message + extra, o.Shown == Grade.Bad ? "pink" : "mint");
+        if (r.Exhausted) Toast("😵", "너무 피곤해요", "쉬어야 스탯이 올라요.", "pink");
+        Persist();
+        lastOutcome = o;
+        void After()
+        {
+            if (r.StageChanged != null) StartCoroutine(Fade(() => { EnterWorld(true); Session.NewDaySetup(r.NewDay); Persist(); }, r.NewDay ? $"🌙 {Session.Day}일차 아침" : $"{r.StageChanged.Icon} {r.StageChanged.Name}", Morning));
+            else if (r.NewDay) Night();
+            else { SyncSlot(false); State = Mode.Play; }
+        }
+        if (o.Cards.Count > 0) ShowCards(o.Cards, After);
+        else After();
+    }
+
+    public ActionOutcome lastOutcome;
+
+    static string GradeIcon(Grade g) => g switch { Grade.Perfect => "🌟", Grade.Great => "✨", Grade.Good => "🙂", _ => "😴" };
+
+    void Night()
+    {
+        Sfx.I?.Play("rest");
+        StartCoroutine(Fade(() =>
+        {
+            player.Teleport(Spawn);
+            Session.NewDaySetup(true);
+            SpawnPickups();
+            SyncSlot(true);
+            Persist();
+        }, $"🌙 {Session.Day}일차 아침", Morning));
+    }
+
+    void Morning()
+    {
+        State = Mode.Play;
+        var ev = Session.MaybeMorningEvent();
+        Persist();
+        if (ev != null) ShowCards(new List<StoryCard> { ev }, null);
+    }
+
+    void DormSleep()
+    {
+        Session.DormSleep();
+        Persist();
+        State = Mode.Busy;
+        Night();
+    }
+
+    IEnumerator Fade(Action middle, string text, Action done)
+    {
+        State = Mode.Busy;
+        fade.gameObject.SetActive(true);
+        IconText.Set(fadeText, text);
+        for (float t = 0; t < 1; t += Time.unscaledDeltaTime / 0.35f) { fade.color = new Color(0.02f, 0.03f, 0.06f, t); yield return null; }
+        fade.color = new Color(0.02f, 0.03f, 0.06f, 1);
+        middle();
+        RefreshHud();
+        yield return new WaitForSecondsRealtime(0.7f);
+        for (float t = 1; t > 0; t -= Time.unscaledDeltaTime / 0.35f) { fade.color = new Color(0.02f, 0.03f, 0.06f, t); yield return null; }
+        fade.gameObject.SetActive(false);
+        State = Mode.Play;
+        done?.Invoke();
+    }
+
+    // ---------------- 시즌 모드 ----------------
+    public void OpenSeasonMode()
+    {
+        Persist();
+        UnityEngine.SceneManagement.SceneManager.LoadScene("Town");
+    }
+}

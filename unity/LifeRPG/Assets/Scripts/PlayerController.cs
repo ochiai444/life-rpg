@@ -28,6 +28,10 @@ public class PlayerController : MonoBehaviour
     /// <summary>데모 녹화 등에서 입력 대신 쓰는 이동값 (null 이면 키보드)</summary>
     public Vector2? AutoMove { get; set; }
     public bool Locked => ActivityGame.I != null && ActivityGame.I.Open;
+    /// <summary>본편(Life 씬): 움직여도 되는지 (null 이면 시즌 모드 규칙)</summary>
+    public static System.Func<bool> MoveGate;
+    /// <summary>본편(Life 씬): E 키를 눌렀을 때 (null 이면 시즌 모드의 훈련 스팟)</summary>
+    public static System.Action UseOverride;
 
     void Awake()
     {
@@ -84,6 +88,7 @@ public class PlayerController : MonoBehaviour
     /// <summary>가까운 스팟 사용 (키 E, 또는 스크립트에서 호출)</summary>
     public void Use()
     {
+        if (UseOverride != null) { UseOverride(); return; }
         var g = GameLoop.I;
         if (g == null || g.State != RunState.Running || Locked || Nearby == null) return;
         if (Nearby.stat == SeasonStat.Rest) { Sfx.I?.Play("rest"); g.Rest(); return; }
@@ -93,7 +98,7 @@ public class PlayerController : MonoBehaviour
     void Update()
     {
         var g = GameLoop.I;
-        bool canMove = g != null && g.State == RunState.Running && !Locked;
+        bool canMove = MoveGate != null ? MoveGate() : g != null && g.State == RunState.Running && !Locked;
         Vector2 m = canMove ? (AutoMove ?? move.ReadValue<Vector2>()) : Vector2.zero;
         Vector3 dir = new Vector3(m.x, 0, m.y);
         if (dir.sqrMagnitude > 1) dir.Normalize();
