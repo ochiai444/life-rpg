@@ -44,9 +44,15 @@ public partial class LifeGame
     /// <summary>성의 모습과 민준의 자리를 지금 진행에 맞춘다 (장소가 바뀔 때, 하루가 넘어갈 때, 단계가 끝날 때)</summary>
     void RefreshStory(bool moveFriend = true)
     {
+        RefreshMain(moveFriend);
+        PlaceQuests(moveFriend);
+    }
+
+    void RefreshMain(bool moveFriend)
+    {
         var s = Session;
         if (moveFriend) PlaceStory(s.ActiveStory is { Quest: true } ? null : s.ActiveStory, s.ActiveStory is { Quest: true } ? null : s.ActiveStep);
-        PlaceQuests();   // 유치원 말고 다른 시기의 자리 · 꾸밈 (LifeGameStoryPlaces.cs)
+        // 유치원 말고 다른 시기의 자리 · 꾸밈 (LifeGameStoryPlaces.cs)
         var e = s.StoryById(CastleStory);
         bool here = e != null && s.Stage.Key == e.Stage;
         bool active = here && s.ActiveStory == e, seen = here && s.StorySeen(CastleStory);
@@ -212,6 +218,7 @@ public partial class LifeGame
         var next = Session.StoryNextDay();
         var story = Session.ActiveStory;
         List<StoryCard> hidden = null;
+        double bonus = 0;   // 하트가 차면서 받은 코인
         var step = StoryNow;
         if (step == null) yield break;
         npcFigures.TryGetValue("stage", out var friend);
@@ -231,7 +238,9 @@ public partial class LifeGame
             if (Story.Aborted) break;
             first = false;
             if (next != null) { Session.FinishNextDay(next); Persist(); break; }
+            double coins = Session.Save.Coins;
             finished = Session.AdvanceStory();
+            if (finished != null) bonus = Session.Save.Coins - coins - finished.Coins - Session.StoryHeartStories.Sum(st => st.Coins);
             if (finished != null && Session.StoryHeartStories.Count > 0)
             {
                 var who = Session.Npc(finished.HeartsNpc);
@@ -251,7 +260,7 @@ public partial class LifeGame
         // 장면에서 뛰어간 자리에 남았으면 말 걸기 자리도 거기로
         if (stay && !InHome && friend && LifeSpot.All.FirstOrDefault(x => x.key == "friend" && x.npc == "stage") is { } talkSpot) talkSpot.transform.position = friend.position;
         if (finished != null) Toast("📖", $"「{finished.Title}」", finished.Coins > 0 ? $"일기에 남겼어요 · 🪙 +{finished.Coins}" : "일기에 남겼어요", "pink");
-        if (finished != null && finished.HeartsAdd > 0) Toast("❤", Session.Npc(finished.HeartsNpc).Name, $"하트 +{finished.HeartsAdd}", "pink");
+        if (finished != null && finished.HeartsAdd > 0) Toast("❤", Session.Npc(finished.HeartsNpc).Name, $"하트 +{finished.HeartsAdd}" + (bonus > 0 ? $" · 🪙 +{bonus}" : ""), "pink");
         RefreshHud();
         if (hidden != null) ShowCards(hidden, null);
         if (finished != null && finished.Overnight) Night();   // 긴 저녁이 끝나고 다음 날 아침

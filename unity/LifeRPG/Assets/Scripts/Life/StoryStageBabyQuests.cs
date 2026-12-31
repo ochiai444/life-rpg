@@ -246,7 +246,4 @@ public partial class StoryStage
         Turn(pc.transform, Home + HeightWall);
         yield return null;
     }
-
-    /// <summary>다음 시기의 의뢰 (아직 없다)</summary>
-    IEnumerator PlayQuests(string fx) { yield break; }
 }

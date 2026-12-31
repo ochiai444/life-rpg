@@ -57,7 +57,7 @@ namespace LifeRpg.Core
     {
         /// <summary>게임에서 열리는 이벤트</summary>
         public static readonly string[] Ready = { "baby-main", "kinder-main", "elementary-main", "middle-main", "high-main", "university-main", "epilogue",
-            "baby-q1", "baby-q2" };
+            "baby-q1", "baby-q2", "kinder-q1", "kinder-q2" };
         static readonly string[] DoTypes = { "talk", "minigame", "pickup", "goto", "watch", "touchBand", "tomorrow", "beat", "followColor", "listen", "run", "openDoor", "fasten", "waitSound", "give", "action" };
 
         /// <summary>의뢰: 메인을 막지 않는다. 하던 중에 메인이나 다른 의뢰를 시작하면 잠깐 미뤄 두었다가 이어서 한다</summary>

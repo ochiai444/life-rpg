@@ -183,6 +183,7 @@ namespace LifeRpg.Tests
                     s.AdvanceStory();
                 }
                 Assert.IsNull(s.ActiveStory, id);
+                if (e.HeartsNpc != null) coins += Extras.AddHearts(hearts, e.HeartsAdd).reward + s.StoryHeartStories.Sum(st => st.Coins);   // 하트가 차면서 받는 것
                 Assert.AreEqual(coins + e.Coins, s.Save.Coins, id);
                 // 하룻밤이 지나는 이야기(대학 메인 · 에필로그)만 다음 날 아침이 된다
                 if (e.Overnight) before.Turn = (before.Turn / 3 + 1) * 3;

@@ -30,9 +30,9 @@ public partial class LifeGame
 
     Vector3? StoryPlace(StoryStep step)
     {
+        if (QuestOf(step) != null) return QuestPlace(step);
         if (step.At.District == "school" && Session.Stage.Key == StageKey.Kinder) return StoryStage.Front;
         if (step.At.Npc != null) return null;
-        if (step.At.Near == "door-wall") return StorySet.Home + StoryStage.HeightWall + new Vector3(0, 0, -1.3f);
         switch (Session.Stage.Key)
         {
             // 병원 복도는 걸어서 갈 수 없다: 그 단계에서 그만뒀으면 벤치에서 다시 이어진다
@@ -47,17 +47,13 @@ public partial class LifeGame
         return null;
     }
 
-    /// <summary>끝낸 의뢰가 남긴 것</summary>
-    void PlaceQuests()
-    {
-        StorySet.HeightLine(InHome && Session.Save.StorySets.Contains("height-line"));
-    }
-
     /// <summary>자리를 잡았으면 true, 아니면 보통 방식(마주 서기)으로</summary>
     bool StandStory(StoryStep step, Transform friend)
     {
         if (step.Memory) { StorySet.EnterMemory(step.Id); return true; }
-        if (InHome) { if (!StorySet.StandHomeQuest(Session.Save.StoryActive, step.Id, player, friend)) StorySet.FrameHome(player, friend); return true; }
+        if (StandQuest(step, friend)) return true;
+        if (InHome) { StorySet.FrameHome(player, friend); return true; }
+        if (QuestOf(step) != null) return false;
         switch (Session.Stage.Key)
         {
             case StageKey.Elementary: return StandElementary(step, friend);

@@ -263,7 +263,8 @@ public partial class StoryView : MonoBehaviour
         ["whistle"] = "낡은 호루라기", ["rice"] = "식은 떡볶이", ["plain"] = "무늬 없는 밴드",
         ["needle"] = "뜨개바늘", ["letter"] = "밴드 안쪽의 글자", ["bread"] = "마지막 단팥빵", ["candy"] = "할머니의 사탕",
         ["cake"] = "옆으로 누운 케이크", ["forward-band"] = "직접 뜬 작은 밴드", ["towel"] = "마른 수건", ["dino-box"] = "공룡 스티커 상자", ["new-day"] = "새 내일 칸",
-        ["sock"] = "양말 한 짝", ["pencil"] = "연필",
+        ["sock"] = "양말 한 짝", ["pencil"] = "연필", ["bell"] = "오븐 종", ["bag"] = "따뜻한 빵 봉지",
+        ["sticker"] = "공룡 스티커", ["sticker-green"] = "목 긴 공룡", ["sticker-blue"] = "물 마시는 공룡", ["sticker-horn"] = "뿔 세 개짜리 공룡", ["stickers"] = "공룡 스티커 세 장",
     };
 
     void ShowCard(string prop)
@@ -354,6 +355,28 @@ public partial class StoryView : MonoBehaviour
             case "sock":
                 Art(0xFFD23F, -24, 24, 84, 150); Art(0xFFD23F, 26, -62, 170, 74); Art(0xF4F1E8, -24, 88, 92, 26); Art(0xE0B030, 96, -62, 30, 74);
                 break;
+            case "bell":
+                Art(0xB8862E, 0, 74, 40, 30); Art(0xE0B030, 0, 34, 110, 70); Art(0xE0B030, 0, -18, 160, 60); Art(0xB8862E, 0, -54, 196, 20); Art(0x6B4A32, 0, -78, 34, 34); Art(0xFFE69A, -34, 10, 14, 80);
+                break;
+            case "bag":
+                Art(0xC79A5A, 0, -20, 170, 180); Art(0xDDB072, 0, 66, 182, 22); Art(0xD9954E, -30, 84, 70, 40); Art(0xE8AE62, 34, 90, 70, 44); Art(0xFF5D5D, 0, -30, 70, 50);
+                break;
+            case "sticker": case "sticker-green": case "sticker-blue": case "sticker-horn": case "stickers":
+            {
+                void Dino(int kind, float x, float k)
+                {
+                    int c = kind == 0 ? 0x4FBF6A : kind == 1 ? 0x4DABF7 : 0xFF8A3A;
+                    void P(int hex, float px, float py, float w, float h, float rot = 0) => Art(hex, x + px * k, py * k, w * k, h * k, rot);
+                    P(0xFFFFFF, 0, 0, 250, 210);
+                    P(c, -4, -24, 130, 62); P(c, -44, -66, 24, 40); P(c, 34, -66, 24, 40); P(c, -84, -10, 60, 20, 24);
+                    if (kind == 0) { P(c, 52, 30, 26, 100); P(c, 70, 78, 56, 28); P(0x1A1414, 80, 82, 8, 8); }
+                    else if (kind == 1) { P(c, 72, -44, 70, 26, -28); P(c, 98, -66, 46, 28); P(0x1A1414, 100, -60, 8, 8); P(0xBFE4FF, 100, -90, 40, 8); }
+                    else { P(0xD96A20, 56, 6, 34, 96); P(c, 86, -8, 62, 46); P(0xF4F1E8, 78, 34, 10, 38, -14); P(0xF4F1E8, 100, 32, 10, 34, -24); P(0xF4F1E8, 122, 6, 10, 24, -50); P(0x1A1414, 90, 0, 8, 8); }
+                }
+                if (prop == "stickers") for (int i = 0; i < 3; i++) Dino(i, (i - 1) * 98, 0.38f);
+                else Dino(prop == "sticker-blue" ? 1 : prop == "sticker-horn" ? 2 : 0, 0, 1);
+                break;
+            }
             case "cake":
                 Art(0xF4F1E8, 0, -96, 270, 14); Art(0xF4F1E8, -128, 0, 14, 200); Art(0xF4F1E8, 128, 0, 14, 200);
                 Art(0xFFF6E6, 20, -22, 118, 132, 90); Art(0xFF8FB0, -44, -22, 26, 132); Art(0xE0B98A, 26, -22, 14, 132);
