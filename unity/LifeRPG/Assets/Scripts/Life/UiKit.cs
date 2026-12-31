@@ -10,7 +10,7 @@ public static class UiKit
     public static Sprite Cut, CutLine, Solid;
     public static readonly Color Ink = new(0.94f, 0.95f, 0.97f);
     public static readonly Color Soft = new(0.62f, 0.66f, 0.74f);
-    public static readonly Color Fill = new(0.118f, 0.137f, 0.169f, 0.97f);
+    public static readonly Color Fill = new(0.118f, 0.137f, 0.169f, 1f);
     public static readonly Color Fill2 = new(0.17f, 0.19f, 0.23f, 1f);
 
     public static void Init()
@@ -106,7 +106,6 @@ public static class UiKit
 
     public static Button Button(Transform parent, string name, string label, Vector2 anchor, Vector2 pos, Vector2 size, Action onClick, Color? color = null, int fontSize = 30)
     {
-        var bg = Color.white;
         var img = Img(parent, name, color ?? Palette.Sodium, anchor, pos, size, Cut);
         img.raycastTarget = true;
         var b = img.gameObject.AddComponent<Button>();
@@ -123,7 +122,7 @@ public static class UiKit
 
     public static InputField Input(Transform parent, string name, string placeholder, Vector2 anchor, Vector2 pos, Vector2 size, string value = "")
     {
-        var img = Img(parent, name, Fill2, anchor, pos, size, Cut);
+        var img = Img(parent, name, new Color(0.07f, 0.08f, 0.1f, 1f), anchor, pos, size, Cut);
         img.raycastTarget = true;
         var text = Label(img.transform, "Text", "", 28, Ink, TextAnchor.MiddleLeft, new Vector2(0.5f, 0.5f), Vector2.zero, size - new Vector2(28, 8));
         text.supportRichText = false;

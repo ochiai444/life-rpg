@@ -276,7 +276,7 @@ public partial class LifeGame
         IconText.Set(cardText, c.Text);
         cardTitle.color = UiKit.ToneColor(c.Tone);
         cardPanel.GetComponent<Image>().color = UiKit.ToneColor(c.Tone);
-        cardPanel.sizeDelta = c.Big ? new Vector2(1000, 700) : new Vector2(900, 640);
+        cardPanel.sizeDelta = c.Big ? new Vector2(1000, 780) : new Vector2(900, 660);
         if (c.Confetti) Sfx.I?.Play("win");
     }
 
