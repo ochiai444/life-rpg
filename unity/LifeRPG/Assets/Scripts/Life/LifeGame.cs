@@ -67,7 +67,7 @@ public partial class LifeGame : MonoBehaviour
         Loaded = Store.Load();
         PlayerController.MoveGate = () => State == Mode.Play || (StorySet && StorySet.Moving);
         PlayerController.UseOverride = Interact;
-        lifeCam.InputGate = () => State == Mode.Play;
+        BindCamera();
         BuildUi();
     }
 
@@ -93,6 +93,7 @@ public partial class LifeGame : MonoBehaviour
         Session = new LifeSession(save, GameData.Current);
         Session.SettleStories();
         shownStage = (StageKey)(-1);
+        ApplyCameraPrefs();
         HideTitle();
         EnterWorld(true);
         Session.NewDaySetup(true);

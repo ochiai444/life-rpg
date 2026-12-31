@@ -154,6 +154,50 @@ namespace LifeRpg.Tests
             Assert.AreEqual(0, run.Coins);
         }
 
+        [Test] public void 카메라_시점과_마우스_설정을_저장하고_다시_읽는다()
+        {
+            var a = SaveData.FreshRun("하늘");
+            a.Camera.View = CameraView.Second;
+            a.Camera.ZoomFar = 1.3;
+            a.Camera.InvertY = true;
+            a.Camera.StepSensitivity(1);
+            store.Save(a);
+            var c = store.Load().Data.Camera;
+            Assert.AreEqual(CameraView.Second, c.View);
+            Assert.AreEqual(1.3, c.ZoomFar, 1e-9);
+            Assert.AreEqual(1.2, c.Sensitivity, 1e-9);
+            Assert.IsTrue(c.InvertY);
+            // 새 게임을 해도 설정은 남고, 서로 다른 객체다
+            var b = SaveData.FreshRun("새", "male-a", a);
+            Assert.AreEqual(CameraView.Second, b.Camera.View);
+            Assert.AreNotSame(a.Camera, b.Camera);
+        }
+
+        [Test] public void 카메라_설정이_없는_예전_저장과_이상한_값은_기본값으로()
+        {
+            var old = SaveData.FreshRun("하늘");
+            var o = old.ToObject();
+            o["settings"] = new System.Collections.Generic.Dictionary<string, object> { ["volume"] = 0.4, ["muted"] = true };
+            var d = SaveData.FromJson(MiniJson.Serialize(o));
+            Assert.AreEqual("하늘", d.Character.Name);
+            Assert.AreEqual(0.4, d.Volume, 1e-9);
+            Assert.AreEqual(CameraView.Near, d.Camera.View);
+            Assert.AreEqual(1, d.Camera.Sensitivity);
+            Assert.IsFalse(d.Camera.InvertY);
+            var bad = SaveData.FromJson("{\"settings\":{\"camera\":{\"view\":\"drone\",\"sensitivity\":999,\"zoomNear\":\"x\"}}}").Camera;
+            Assert.AreEqual(CameraView.Near, bad.View);
+            Assert.AreEqual(CameraPrefs.MaxSensitivity, bad.Sensitivity);
+            Assert.AreEqual(1, bad.ZoomNear);
+        }
+
+        [Test] public void 시점은_네_가지를_돌아_처음으로_온다()
+        {
+            var v = CameraView.Near;
+            var seen = new System.Collections.Generic.List<CameraView>();
+            for (int i = 0; i < 4; i++) { v = CameraPrefs.Next(v); seen.Add(v); }
+            CollectionAssert.AreEqual(new[] { CameraView.Far, CameraView.First, CameraView.Second, CameraView.Near }, seen);
+        }
+
         [Test] public void 학점은_1에서_30_정수()
         {
             Assert.AreEqual(3, SaveData.ParseCredits("3"));

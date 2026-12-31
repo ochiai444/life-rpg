@@ -105,6 +105,8 @@ namespace LifeRpg.Core
         public Dictionary<string, string> Endings = new();
         public double Volume = 0.7;
         public bool Muted;
+        /// <summary>카메라 시점 · 거리 · 마우스. 예전 저장에는 없으니 기본값으로 읽는다 (버전은 그대로 2)</summary>
+        public CameraPrefs Camera = new();
         public SaveMeta Meta = new();
 
         // ---------------- 새 판 ----------------
@@ -123,6 +125,7 @@ namespace LifeRpg.Core
                 Endings = keep != null ? new Dictionary<string, string>(keep.Endings) : new Dictionary<string, string>(),
                 Volume = keep?.Volume ?? 0.7,
                 Muted = keep?.Muted ?? false,
+                Camera = keep?.Camera.Copy() ?? new CameraPrefs(),
                 Meta = new SaveMeta { Source = "unity", CreatedAt = Now() },
             };
         }
@@ -199,7 +202,7 @@ namespace LifeRpg.Core
                 ["diary"] = Diary.Select(d => (object)new Dictionary<string, object> { ["day"] = d.Day, ["slot"] = d.Slot, ["text"] = d.Text }).ToList(),
                 ["achievements"] = Achievements.ToDictionary(kv => kv.Key, kv => (object)kv.Value),
                 ["endings"] = Endings.ToDictionary(kv => kv.Key, kv => (object)kv.Value),
-                ["settings"] = new Dictionary<string, object> { ["volume"] = Volume, ["muted"] = Muted },
+                ["settings"] = new Dictionary<string, object> { ["volume"] = Volume, ["muted"] = Muted, ["camera"] = Camera.ToObject() },
                 ["meta"] = new Dictionary<string, object> { ["source"] = Meta.Source, ["createdAt"] = Meta.CreatedAt, ["savedAt"] = Meta.SavedAt },
             };
         }
@@ -325,6 +328,7 @@ namespace LifeRpg.Core
             double vol = J.Num(st, "volume", 0.7);
             s.Volume = J.IsFinite(vol) ? Math.Max(0, Math.Min(1, vol)) : 0.7;
             s.Muted = J.Bool(st, "muted");
+            s.Camera = CameraPrefs.Read(J.Get(st, "camera"));
             var m = J.Get(r, "meta");
             s.Meta = new SaveMeta { Source = J.Str(m, "source", "unity"), CreatedAt = J.Str(m, "createdAt", ""), SavedAt = J.Str(m, "savedAt", "") };
             return s;

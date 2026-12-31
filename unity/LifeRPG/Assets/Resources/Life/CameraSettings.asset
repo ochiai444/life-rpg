@@ -20,10 +20,12 @@ MonoBehaviour:
   figurePivotHeight: 1.4
   figureDistance: 4.6
   figureVerticalArm: 0.3
+  firstMaxPitch: 64
+  firstLean: 0.8
   startPitch: 14
   minPitch: -25
   maxPitch: 55
-  mouseDegPerPixel: 0.16
+  lookDegPerPixel: 0.09
   stickDegPerSec: 140
   damping: {x: 0.1, y: 0.25, z: 0.3}
   collisionRadius: 0.25

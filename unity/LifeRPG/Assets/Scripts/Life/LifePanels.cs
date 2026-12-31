@@ -106,7 +106,7 @@ public partial class LifeGame
         UiKit.Button(titleRoot, "Season", "🏀 시즌 모드 (7일 나이트 리그)", C, new Vector2(0, y), new Vector2(760, 84), OpenSeasonMode, Palette.Court, 32);
         y -= 90;
         if (status != "") UiKit.Label(titleRoot, "Status", status, 26, Palette.Hazard, TextAnchor.MiddleCenter, C, new Vector2(0, y), new Vector2(1300, 60), false, true);
-        UiKit.Label(titleRoot, "Keys", "이동 WASD · 달리기 Shift · 행동 E · 인사 Q · 가방 B · 도감 C · 일기 J · 메뉴 Esc", 24, UiKit.Soft, TextAnchor.MiddleCenter, new Vector2(0.5f, 0), new Vector2(0, 50), new Vector2(1600, 40));
+        UiKit.Label(titleRoot, "Keys", "이동 WASD · 달리기 Shift · 행동 E · 시점 V · 커서 Alt · 인사 Q · 가방 B · 도감 C · 일기 J · 메뉴 Esc", 24, UiKit.Soft, TextAnchor.MiddleCenter, new Vector2(0.5f, 0), new Vector2(0, 50), new Vector2(1600, 40));
     }
 
     void HideTitle()
@@ -136,6 +136,7 @@ public partial class LifeGame
         UiKit.Label(q, "T", "📜 오늘의 퀘스트", 26, Palette.Social, TextAnchor.UpperLeft, new Vector2(0, 1), new Vector2(26, -16), new Vector2(430, 36), true);
         hudQuests = UiKit.Label(q, "List", "", 23, UiKit.Ink, TextAnchor.UpperLeft, new Vector2(0, 1), new Vector2(26, -58), new Vector2(430, 140), false, true);
 
+        BuildCameraHud();
         hudPrompt = UiKit.Label(hudRoot, "Prompt", "", 34, UiKit.Ink, TextAnchor.MiddleCenter, new Vector2(0.5f, 0), new Vector2(0, 150), new Vector2(1200, 60), true);
         hudPrompt.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.8f);
 
@@ -747,16 +748,20 @@ public partial class LifeGame
     }
 
     // ---------------- 메뉴 ----------------
+    /// <summary>긴 경로는 뒤쪽(폴더 이름과 파일 이름)만</summary>
+    static string ShortPath(string p) => "…" + Path.DirectorySeparatorChar + Path.Combine(Path.GetFileName(Path.GetDirectoryName(p)), Path.GetFileName(p));
+
     void ShowMenu()
     {
         OpenModal("☰ 메뉴", () =>
         {
-            Row($"💾 저장 위치: <size=22>{Store.PathMain}</size>", 80, null, ("지금 저장", () => { Persist(); Toast("💾", "저장했어요", "", "mint"); }, true));
+            Row($"💾 저장 위치: <size=22>{ShortPath(Store.PathMain)}</size>", 80, null, ("지금 저장", () => { Persist(); Toast("💾", "저장했어요", "", "mint"); }, true));
             Row("🎒 가방", 70, null, ("열기", () => { CloseModal(); ShowBag(); }, true));
             Row("📖 도감", 70, null, ("열기", () => { CloseModal(); ShowCollection(); }, true));
             Row("📝 성장 일기", 70, null, ("열기", () => { CloseModal(); ShowDiary(); }, true));
             Row("📥 다른 판의 기록 가져오기", 70, null, ("열기", () => { CloseModal(); ShowImport(); }, true));
             Row("🏀 시즌 모드 (7일 나이트 리그)", 70, null, ("하러 가기", OpenSeasonMode, true));
+            CameraRows();
             GfxRow();
             Row("🏠 타이틀로", 70, null, ("타이틀", () => { Persist(); Loaded = Store.Load(); CloseModal(); Session = null; UiKit.Clear(dynamicRoot); ShowTitle(); }, true));
         });
