@@ -263,7 +263,8 @@ public partial class StoryView : MonoBehaviour
         ["whistle"] = "낡은 호루라기", ["rice"] = "식은 떡볶이", ["plain"] = "무늬 없는 밴드",
         ["needle"] = "뜨개바늘", ["letter"] = "밴드 안쪽의 글자", ["bread"] = "마지막 단팥빵", ["candy"] = "할머니의 사탕",
         ["cake"] = "옆으로 누운 케이크", ["forward-band"] = "직접 뜬 작은 밴드", ["towel"] = "마른 수건", ["dino-box"] = "공룡 스티커 상자", ["new-day"] = "새 내일 칸",
-        ["sock"] = "양말 한 짝", ["pencil"] = "연필", ["bell"] = "오븐 종", ["bag"] = "따뜻한 빵 봉지",
+        ["sock"] = "양말 한 짝", ["pencil"] = "연필", ["duck"] = "오리 손잡이 우산", ["dots"] = "물방울무늬 우산", ["old"] = "살이 휜 노란 우산",
+        ["blue"] = "파란 실", ["white"] = "하얀 실", ["orange"] = "실 세 가지", ["threads"] = "실 세 가지", ["tag"] = "이름표", ["bracelet"] = "» 팔찌", ["pair-bands"] = "« 와 »", ["bell"] = "오븐 종", ["bag"] = "따뜻한 빵 봉지",
         ["sticker"] = "공룡 스티커", ["sticker-green"] = "목 긴 공룡", ["sticker-blue"] = "물 마시는 공룡", ["sticker-horn"] = "뿔 세 개짜리 공룡", ["stickers"] = "공룡 스티커 세 장",
     };
 
@@ -375,6 +376,43 @@ public partial class StoryView : MonoBehaviour
                 }
                 if (prop == "stickers") for (int i = 0; i < 3; i++) Dino(i, (i - 1) * 98, 0.38f);
                 else Dino(prop == "sticker-blue" ? 1 : prop == "sticker-horn" ? 2 : 0, 0, 1);
+                break;
+            }
+            case "duck": case "dots": case "old":
+            {
+                int c = prop == "duck" ? 0x4DABF7 : prop == "dots" ? 0xE8506A : 0xF2C230;
+                Art(0x2A2F37, 0, 60, 12, 90); Art(c, 0, -30, 74, 150); Art(c, 0, -30, 46, 170);
+                if (prop == "duck") { Art(0xFFD23F, 0, 104, 74, 64); Art(0xFF8A3A, 48, 98, 34, 18); Art(0x1A1414, 14, 112, 9, 9); }
+                else Art(0x6B4A32, 14, 108, 40, 14);
+                if (prop == "dots") for (int i = 0; i < 8; i++) Art(0xFFFFFF, i % 2 * 30 - 15, -88 + i * 17, 14, 14, 45);
+                if (prop == "old") { Art(0x8D909A, 52, -46, 8, 120, -22); Art(0x8D909A, -48, -60, 8, 90, 16); }
+                break;
+            }
+            case "blue": case "white": case "orange": case "threads":
+            {
+                bool all = prop is "orange" or "threads";
+                foreach (var (hex, x) in all ? new[] { (0x3D7BFF, -84f), (0xF4F1E8, 0f), (0xFF6B1A, 84f) } : new[] { (prop == "blue" ? 0x3D7BFF : 0xF4F1E8, 0f) })
+                {
+                    float k = all ? 0.55f : 1;
+                    Art(hex, x, 0, 130 * k, 130 * k); Art(hex, x, 0, 128 * k, 128 * k, 45);
+                    for (int i = 0; i < 4; i++) Art(hex == 0xF4F1E8 ? 0xC9C4B8 : hex == 0x3D7BFF ? 0x2B5FD6 : 0xD9530F, x + (i - 1.5f) * 26 * k, 0, 7 * k, 130 * k, 24);
+                }
+                break;
+            }
+            case "tag":
+            {
+                Art(0xF4F1E8, -84, 40, 120, 8, -24); Art(0xFFD23F, 26, 0, 170, 110); Art(0x6B4A32, -40, 0, 16, 16, 45);
+                UiKit.Label(card, "art", "1등", 56, Palette.Hex(0x2A2F37), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(36, 30), new Vector2(160, 90)).fontStyle = FontStyle.Bold;
+                break;
+            }
+            case "bracelet": case "pair-bands":
+            {
+                bool pair = prop == "pair-bands";
+                if (pair) { Art(0x1B2A5A, 0, 52, 250, 66, 3); var l = UiKit.Label(card, "art", "«", 74, Palette.Sodium, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0, 88), new Vector2(120, 100)); l.fontStyle = FontStyle.Bold; }
+                float y = pair ? -38 : 0;
+                foreach (var (hex, i) in new[] { (0x3D7BFF, 0), (0xF4F1E8, 1), (0xFF6B1A, 2) })
+                    for (int k = 0; k < 7; k++) { Art(hex, -108 + k * 36, y + (1 - i) * 20 + 6, 26, 12, -40); Art(hex, -108 + k * 36, y + (1 - i) * 20 - 6, 26, 12, 40); }
+                Art(0xF2A65A, 70, y + 34, 60, 3, 30);   // 고양이 털 한 가닥
                 break;
             }
             case "cake":

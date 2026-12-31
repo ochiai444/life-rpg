@@ -17,7 +17,7 @@ public partial class StoryStage
     public Vector3 Home = new(200, 0, 0);
 
     /// <summary>연출 표 전부. 앞부분이 같은 글이 두 표에 있으면 앞의 표가 이긴다</summary>
-    public static Dictionary<string, string>[] AllFx => allFx ??= new[] { Fx, FxBaby, FxElementary, FxMiddle, FxHigh, FxUniversity, FxEpilogue, FxBabyQuests, FxKinderQuests };
+    public static Dictionary<string, string>[] AllFx => allFx ??= new[] { Fx, FxBaby, FxElementary, FxMiddle, FxHigh, FxUniversity, FxEpilogue, FxBabyQuests, FxKinderQuests, FxElementaryQuests };
     static Dictionary<string, string>[] allFx;   // 파일이 여럿이라 만들어지는 차례를 믿지 않고 처음 쓸 때 모은다
 
     IEnumerator PlayMore(string fx)
@@ -288,6 +288,7 @@ public partial class StoryStage
         LateMiddle();
         LateHigh();
         LateUniversity();
+        LateQuests();
         foreach (var d in drops)
         {
             if (!d) continue;
@@ -305,6 +306,7 @@ public partial class StoryStage
         EndHigh();
         EndSeats();
         EndUniversity();
+        EndQuests();
         foreach (var (t, pos, rot) in borrowed) if (t) { Pace(t, 0); t.SetPositionAndRotation(pos, rot); }
         borrowed.Clear();
         if (temp) Destroy(temp.gameObject);

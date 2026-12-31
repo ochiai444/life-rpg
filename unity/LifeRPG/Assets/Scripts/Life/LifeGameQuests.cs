@@ -14,6 +14,8 @@ public partial class LifeGame
         "door-wall" => StorySet.Home + StoryStage.HeightWall + new Vector3(0, 0, -1.3f),
         "bakery-door" => StoryStage.Bakery + new Vector3(-1.2f, 0, -2.4f),
         "playground" => StoryStage.Playground + new Vector3(-1.6f, 0, -1.4f),
+        // 공부 자리가 학교 앞과 도서관 두 곳이라 어느 쪽인지 정해 준다
+        null when step.At.District == "school" && step.At.Spot == "intel" => StoryStage.FenceSpot + new Vector3(0, 0, -1.3f),
         "pond" => StoryStage.Pond + new Vector3(0.6f, 0, 0.9f),
         _ => null,
     };
@@ -27,6 +29,7 @@ public partial class LifeGame
         return q.Stage switch
         {
             StageKey.Kinder => StorySet.StandKinderQuest(q.Id, step.Id, player),
+            StageKey.Elementary => StorySet.StandElementaryQuest(q.Id, step.Id, player),
             _ => false,
         };
     }
@@ -35,6 +38,7 @@ public partial class LifeGame
     void PlaceQuests(bool moveFriend)
     {
         StorySet.HeightLine(InHome && Session.Save.StorySets.Contains("height-line"));
+        StorySet.WindowUmbrella(!InHome && Session.Save.StorySets.Contains("sound-pang"));
         if (!moveFriend || QuestOf(Session.ActiveStep) is not { } q) return;
         switch (q.Id, Session.ActiveStep.Id)
         {
