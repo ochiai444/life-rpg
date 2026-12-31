@@ -2286,6 +2286,1285 @@
         "sets": [],
         "diary": "민준이가 잃어버린 공룡 스티커는 아직 공원 어딘가에 살고 있을 것이다."
       }
+    },
+    {
+      "id": "elementary-main",
+      "kind": "main",
+      "stage": "elementary",
+      "title": "끊어진 밴드",
+      "lesson": "되감으면 내가 한 일도 보인다",
+      "minutes": 5,
+      "open": {
+        "stage": "elementary",
+        "minLevel": 7,
+        "slots": [
+          "아침",
+          "오후"
+        ],
+        "hearts": 0,
+        "after": [],
+        "start": {
+          "talk": "seoyeon",
+          "at": {
+            "district": "plaza",
+            "spot": "friend"
+          }
+        }
+      },
+      "cast": [
+        "seoyeon",
+        "grandma"
+      ],
+      "props": [
+        {
+          "id": "table",
+          "name": "생일상",
+          "how": "상자를 쌓는다"
+        },
+        {
+          "id": "wrap",
+          "name": "분홍 포장지",
+          "how": "그림 카드"
+        },
+        {
+          "id": "band",
+          "name": "끊어진 밴드",
+          "how": "그림 카드. 되감기 물건"
+        }
+      ],
+      "light": "party",
+      "steps": [
+        {
+          "id": "party",
+          "goal": "서연의 생일파티에 가기",
+          "at": {
+            "district": "plaza",
+            "spot": "friend"
+          },
+          "do": {
+            "type": "talk",
+            "target": "seoyeon"
+          },
+          "beats": [
+            {
+              "cue": "상자를 쌓은 생일상. 케이크가 한쪽으로 기울어 있다"
+            },
+            {
+              "who": "seoyeon",
+              "line": "왔다! 케이크 좀 기울었지?\n들고 오다가 뛰었거든."
+            },
+            {
+              "talk": {
+                "id": "elementary-main-1",
+                "who": "seoyeon",
+                "npc": "노래 먼저? 촛불 먼저?\n촛농이 벌써 떨어져!",
+                "choices": [
+                  {
+                    "tone": "씩씩하게",
+                    "text": "노래! 제일 빠른 걸로!",
+                    "reply": "생일축하합니다끝!\n삼 초 걸렸어!"
+                  },
+                  {
+                    "tone": "장난스럽게",
+                    "text": "소원 먼저! 케이크 쓰러지기 전에!",
+                    "reply": "하하! 내 소원,\n케이크 안 쓰러지기!"
+                  },
+                  {
+                    "tone": "다정하게",
+                    "text": "천천히 해. 손으로 바람 막을게.",
+                    "reply": "고마워.\n네 손만 간지럽겠다."
+                  }
+                ]
+              }
+            },
+            {
+              "cue": "후! 촛불이 꺼지고 케이크가 천천히 옆으로 눕는다"
+            },
+            {
+              "who": "seoyeon",
+              "line": "…소원\n바로 취소됐어."
+            }
+          ]
+        },
+        {
+          "id": "play",
+          "goal": "친구들과 파티 즐기기",
+          "at": {
+            "district": "plaza",
+            "spot": "friend"
+          },
+          "do": {
+            "type": "minigame",
+            "activity": "party"
+          },
+          "beats": [
+            {
+              "cue": "친구 생일파티 미니게임. 다른 친구들은 화면 밖 웃음소리로"
+            },
+            {
+              "byGrade": {
+                "PERFECT,GREAT": [
+                  {
+                    "who": "seoyeon",
+                    "line": "오늘 웃다가\n배 아팠어! 네 덕분이야!"
+                  }
+                ],
+                "GOOD,BAD": [
+                  {
+                    "who": "seoyeon",
+                    "line": "괜찮아, 괜찮아.\n케이크도 누웠는데 뭐!"
+                  }
+                ]
+              }
+            },
+            {
+              "cue": "서연의 눈이 주인공 가방에 멈춘다. 안쪽에 밴드가 달려 있다"
+            },
+            {
+              "who": "seoyeon",
+              "line": "그거 맨날 달고 다니더라.\n한번 차 봐도 돼?"
+            },
+            {
+              "cue": "주인공이 밴드를 건넨다. 서연이 두 손으로 받아 손목에 두른다"
+            },
+            {
+              "cue": "뚝. 주황 실이 끊어진다. « 가 풀려 늘어진다. 음악이 멎는다"
+            },
+            {
+              "who": "hero",
+              "line": "네가 다 망쳤어!"
+            },
+            {
+              "cue": "웃음소리가 뚝 끊긴다"
+            },
+            {
+              "who": "seoyeon",
+              "line": "나는 그냥… 크기를\n재 보려던 거였어."
+            },
+            {
+              "cue": "서연이 물러서며 분홍 포장지를 발로 상자 밑에 밀어 넣는다"
+            },
+            {
+              "talk": {
+                "id": "elementary-main-2",
+                "who": "seoyeon",
+                "npc": "…미안해.\n내가 고칠 수 있으면 고칠게.",
+                "choices": [
+                  {
+                    "tone": "솔직하게",
+                    "text": "지금은 말하기 싫어.",
+                    "reply": "…응."
+                  },
+                  {
+                    "tone": "차분하게",
+                    "text": "(밴드를 쥐고 돌아선다)",
+                    "reply": "…내일\n학교에서 봐."
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "rewind",
+          "mode": "rewind",
+          "look": "color",
+          "goal": "빈 생일상 앞에서 끊어진 밴드 쥐기",
+          "at": {
+            "district": "plaza",
+            "spot": "friend"
+          },
+          "do": {
+            "type": "followColor"
+          },
+          "beats": [
+            {
+              "cue": "모두 돌아간 광장. 저녁 조명. 누운 케이크만 남아 있다"
+            },
+            {
+              "who": "hero",
+              "line": "분명히 확 당겼어.\n다시 보면 알아."
+            },
+            {
+              "cue": "끊어진 « 를 쥔다. 화면이 회색으로 바뀌고 거꾸로 돌기 시작한다"
+            },
+            {
+              "cue": "누운 케이크가 일어선다. 연기가 촛불로 빨려 들어간다"
+            },
+            {
+              "cue": "끊어진 실이 이어진다. 회색 속에서 주황 실만 색이 있다"
+            },
+            {
+              "cue": "주황색을 따라간다. 서연의 손을 지나, 내 손에서 멈춘다"
+            },
+            {
+              "cue": "건네기 전의 나. 해진 실을 손톱으로 자꾸 뜯고 있다"
+            },
+            {
+              "who": "hero",
+              "line": "…내가 저랬나?"
+            },
+            {
+              "talk": {
+                "id": "elementary-main-3",
+                "who": "narrator",
+                "npc": "실은 벌써\n반쯤 풀려 있다.",
+                "choices": [
+                  {
+                    "tone": "솔직하게",
+                    "text": "말하지. 실 해졌다고.",
+                    "reply": "회색의 나는\n말없이 밴드를 건넨다."
+                  },
+                  {
+                    "tone": "차분하게",
+                    "text": "(실 끝을 눈으로 따라간다)",
+                    "reply": "끊어질 자리에\n내 손톱자국이 있다."
+                  },
+                  {
+                    "tone": "다정하게",
+                    "text": "(서연의 손을 본다)",
+                    "reply": "두 손이다.\n당기는 손이 아니다."
+                  }
+                ]
+              }
+            },
+            {
+              "cue": "색이 하나 더 켜진다. 분홍. 서연이 포장지를 등 뒤로 급히 숨긴다"
+            },
+            {
+              "cue": "색이 모두 돌아온다. 손안의 실은 끊어진 그대로다"
+            }
+          ]
+        },
+        {
+          "id": "mend",
+          "goal": "공원 할머니에게 밴드 가져가기",
+          "at": {
+            "district": "park",
+            "spot": "friend",
+            "npc": "grandma"
+          },
+          "do": {
+            "type": "talk",
+            "target": "grandma"
+          },
+          "beats": [
+            {
+              "cue": "할머니 신발 위에 비둘기 한 마리가 앉아 졸고 있다"
+            },
+            {
+              "who": "grandma",
+              "line": "쉿. 이 녀석이\n할미 발을 의자로 아는구나."
+            },
+            {
+              "talk": {
+                "id": "elementary-main-4",
+                "who": "grandma",
+                "npc": "어디 보자. 손에\n뭘 그렇게 꼭 쥐었니?",
+                "choices": [
+                  {
+                    "tone": "솔직하게",
+                    "text": "제가 망가뜨렸어요.",
+                    "reply": "…그래.\n이리 주렴."
+                  },
+                  {
+                    "tone": "다정하게",
+                    "text": "친구 탓을 했는데, 저였어요.",
+                    "reply": "그 말을 하려고\n여기까지 뛰어왔구나."
+                  },
+                  {
+                    "tone": "궁금하게",
+                    "text": "할머니, 이거 고칠 수 있어요?",
+                    "reply": "어디, 안경부터 찾자.\n…머리 위에 있었네."
+                  }
+                ]
+              }
+            },
+            {
+              "cue": "할머니의 엄지가 접힌 곳을 한 번에 찾아낸다"
+            },
+            {
+              "cue": "주머니에서 주황 실이 나온다. 밴드 옆에 대자 구별이 안 된다"
+            },
+            {
+              "who": "grandma",
+              "line": "망가진 게 아니야. 자란 거지.\n이런 건 펴 주면 된단다."
+            },
+            {
+              "cue": "접힌 곳이 한 번 펴진다. 접혀 있던 자리는 새것처럼 파랗다"
+            },
+            {
+              "who": "hero",
+              "line": "할머니, 여기 접혀 있는 거\n어떻게 아셨어요?"
+            },
+            {
+              "who": "grandma",
+              "line": "뜨개질 오래 하면 다 보여.\n자, 내일 보자."
+            },
+            {
+              "cue": "비둘기가 깨어 발에서 내려온다. 할머니가 저린 발을 턴다"
+            }
+          ]
+        },
+        {
+          "id": "tomorrow",
+          "goal": "내일 할 일 하나 고르기",
+          "at": {
+            "district": "park",
+            "spot": "friend",
+            "npc": "grandma"
+          },
+          "do": {
+            "type": "tomorrow"
+          },
+          "beats": [
+            {
+              "cue": "일기장. 어제 칸에는 '망쳤어'라고 크게 써 있다. 내일 칸은 비었다"
+            },
+            {
+              "talk": {
+                "id": "elementary-main-5",
+                "who": "narrator",
+                "npc": "연필 끝이\n내일 칸 위에서 맴돈다.",
+                "choices": [
+                  {
+                    "tone": "솔직하게",
+                    "text": "서연이에게 사과하기",
+                    "reply": "느낌표를 썼다가 지웠다.\n작게 '미안해'라고 썼다.",
+                    "remember": {
+                      "memory": "elementary-main-tomorrow",
+                      "value": "sorry"
+                    }
+                  },
+                  {
+                    "tone": "차분하게",
+                    "text": "새 생일 카드 만들기",
+                    "reply": "칸 안에 케이크를 그렸다.\n이번엔 똑바로.",
+                    "remember": {
+                      "memory": "elementary-main-tomorrow",
+                      "value": "card"
+                    }
+                  },
+                  {
+                    "tone": "다정하게",
+                    "text": "서연이 집 앞에서 기다리기",
+                    "reply": "신발 두 켤레를\n나란히 그렸다.",
+                    "remember": {
+                      "memory": "elementary-main-tomorrow",
+                      "value": "walk"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "cue": "길어진 밴드를 가방 안쪽에 도로 매단다. 매듭을 두 번 짓는다"
+            }
+          ]
+        }
+      ],
+      "after": {
+        "coins": 80,
+        "sets": [
+          "band-unfold-1"
+        ],
+        "world": "밴드가 한 번 펴져 길어진다. 졸업할 때까지 가방 안쪽에 넣어 둔다",
+        "diary": "소리를 질렀다. 다시 보니 실은 내가 먼저 뜯고 있었다. 할머니가 밴드를 길게 펴 주셨다."
+      },
+      "nextDay": {
+        "when": "다음 날 아침이나 오후. 시기가 바뀌었으면 건너뛰고 일기만 남긴다",
+        "goal": "서연에게 가기",
+        "at": {
+          "district": "school",
+          "spot": "intel"
+        },
+        "beats": [
+          {
+            "cue": "학교 앞. 서연이 신발 끈을 오래오래 묶고 있다"
+          },
+          {
+            "talk": {
+              "id": "elementary-main-6",
+              "who": "seoyeon",
+              "npc": "…어?\n여기서 뭐 해?",
+              "recall": {
+                "memory": "elementary-main-tomorrow",
+                "lines": {
+                  "sorry": "할 말 있다고?\n…나도 있어. 너 먼저 해.",
+                  "card": "이거 네가 만든 거야?\n케이크가 똑바로 서 있네!",
+                  "walk": "언제부터 기다렸어?\n볼이 빨개."
+                }
+              },
+              "choices": [
+                {
+                  "tone": "솔직하게",
+                  "text": "실은 내가 먼저 실을 뜯었어.",
+                  "reply": "…말해 줘서 고마워.\n나 어제 한숨도 못 잤어."
+                },
+                {
+                  "tone": "다정하게",
+                  "text": "소리 질러서 미안해.",
+                  "reply": "깜짝 놀랐어.\n근데 이제 괜찮아."
+                }
+              ],
+              "next": {
+                "npc": "밴드는?\n많이 아프대?",
+                "choices": [
+                  {
+                    "tone": "씩씩하게",
+                    "text": "봐! 더 길어졌어!",
+                    "reply": "우아, 걔도\n키 컸네!"
+                  },
+                  {
+                    "tone": "장난스럽게",
+                    "text": "할머니가 수술했어. 대성공!",
+                    "reply": "하하! 그럼\n퇴원 축하해!"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "cue": "둘이 끈 풀린 신발로 나란히 뛴다"
+          }
+        ],
+        "diary": {
+          "sorry": "미안하다고 했다. 서연이도 할 말이 있었는데 똑같은 말이었다.",
+          "card": "카드를 줬다. 서연이가 케이크를 손가락으로 톡 쳐 봤다. 안 쓰러졌다.",
+          "walk": "서연이 집 앞에서 기다렸다. 같이 뛰다가 둘 다 신발이 벗겨졌다."
+        }
+      },
+      "ifMissed": {
+        "when": "이벤트를 끝내지 못하고 다음 시기가 됐을 때",
+        "sets": [
+          "band-unfold-1"
+        ],
+        "diary": "밴드가 작아져서 실이 끊어졌다. 할머니가 접힌 곳을 펴서 길게 고쳐 주셨다."
+      },
+      "stageEnd": {
+        "when": "중학생이 되는 순간. 이벤트를 봤든 못 봤든 나온다",
+        "beats": [
+          {
+            "cue": "졸업식 저녁. 서연이 꽃다발을 머리에 쓰고 있다"
+          },
+          {
+            "who": "seoyeon",
+            "line": "우리 다른 중학교래. 근데 지도로\n재 보니까 손가락 두 마디야."
+          },
+          {
+            "cue": "서연이 카드를 내민다. 뒷면에 주황 크레파스로 » 가 그려져 있다"
+          },
+          {
+            "talk": {
+              "id": "elementary-main-7",
+              "who": "seoyeon",
+              "npc": "네 거랑 반대로 그렸어.\n거울처럼.",
+              "choices": [
+                {
+                  "tone": "궁금하게",
+                  "text": "왜 반대로 그렸어?",
+                  "reply": "뒤로 가는 것만 있으면\n심심하잖아."
+                },
+                {
+                  "tone": "장난스럽게",
+                  "text": "손가락 두 마디면 뛰어가면 되겠네!",
+                  "reply": "그치? 엄지로 재면\n더 가까워!"
+                },
+                {
+                  "tone": "다정하게",
+                  "text": "이거 안 구길게.",
+                  "reply": "구겨져도 돼.\n앞은 그대로 앞이니까."
+                }
+              ]
+            }
+          },
+          {
+            "cue": "서연이 뛰어가다 돌아서서 손가락 두 마디를 들어 보인다"
+          }
+        ],
+        "diary": "서연이가 카드에 » 를 그려 줬다. 내 거랑 반대다. 나란히 놓으니까 마주 본다."
+      }
+    },
+    {
+      "id": "elementary-q1",
+      "kind": "quest",
+      "stage": "elementary",
+      "title": "이름 없는 우산",
+      "lesson": "기운 만큼 젖는다",
+      "minutes": 4,
+      "open": {
+        "stage": "elementary",
+        "minLevel": 5,
+        "slots": [
+          "아침",
+          "오후"
+        ],
+        "hearts": {
+          "npc": "cafe",
+          "min": 1
+        },
+        "after": [],
+        "start": {
+          "talk": "cafe",
+          "at": {
+            "district": "shops",
+            "spot": "friend",
+            "npc": "cafe"
+          }
+        }
+      },
+      "cast": [
+        "cafe",
+        "librarian",
+        "grandma"
+      ],
+      "props": [
+        {
+          "id": "duck",
+          "name": "오리 손잡이 우산",
+          "how": "그림 카드"
+        },
+        {
+          "id": "dots",
+          "name": "물방울무늬 우산",
+          "how": "그림 카드"
+        },
+        {
+          "id": "old",
+          "name": "살이 휜 노란 우산",
+          "how": "카페 파라솔을 줄여 쓴다. 되감기 물건"
+        }
+      ],
+      "light": "duck",
+      "steps": [
+        {
+          "id": "find",
+          "goal": "카페 미나와 이야기하기",
+          "at": {
+            "district": "shops",
+            "spot": "friend",
+            "npc": "cafe"
+          },
+          "do": {
+            "type": "talk",
+            "target": "cafe"
+          },
+          "beats": [
+            {
+              "cue": "우산꽂이에 우산이 셋. 오리 손잡이, 물방울무늬, 살이 휜 노란 우산"
+            },
+            {
+              "who": "cafe",
+              "line": "손님 이름은 다 외우는데\n우산은 대답을 안 하네요."
+            },
+            {
+              "talk": {
+                "id": "elementary-q1-1",
+                "who": "cafe",
+                "npc": "주인을 찾아 줄래요?\n이 오리는 누구 걸까요?",
+                "choices": [
+                  {
+                    "tone": "장난스럽게",
+                    "text": "오리한테 물어볼게요. 꽥?",
+                    "reply": "꽥!\n…도서관이라는데요?"
+                  },
+                  {
+                    "tone": "궁금하게",
+                    "text": "손잡이에 뭐가 끼어 있어요!",
+                    "reply": "어머, 책갈피네요.\n탐정 해도 되겠어요!"
+                  },
+                  {
+                    "tone": "차분하게",
+                    "text": "냄새 맡아 볼게요. 킁킁.",
+                    "reply": "종이 냄새죠?\n저도 그 생각 했어요."
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "duck",
+          "goal": "도서관에 오리 우산 가져가기",
+          "at": {
+            "district": "culture",
+            "spot": "friend",
+            "npc": "librarian"
+          },
+          "do": {
+            "type": "give",
+            "prop": "duck",
+            "target": "librarian"
+          },
+          "beats": [
+            {
+              "cue": "은지가 오리 손잡이를 보자마자 책으로 얼굴을 가린다"
+            },
+            {
+              "who": "librarian",
+              "line": "제, 제 거 맞아요.\n비밀로 해 줄래요?"
+            },
+            {
+              "talk": {
+                "id": "elementary-q1-2",
+                "who": "librarian",
+                "npc": "어른이 오리 우산 쓰면\n이상하죠?",
+                "choices": [
+                  {
+                    "tone": "다정하게",
+                    "text": "저도 오리 좋아해요!",
+                    "reply": "그럼 우리\n오리 모임이네요."
+                  },
+                  {
+                    "tone": "장난스럽게",
+                    "text": "오리가 선생님을 고른 거예요!",
+                    "reply": "…그 말, 믿을래요.\n오리가 골랐다."
+                  },
+                  {
+                    "tone": "솔직하게",
+                    "text": "조금요. 근데 귀여워요!",
+                    "reply": "후후. '조금'은\n못 들은 걸로 할게요."
+                  }
+                ]
+              }
+            },
+            {
+              "who": "librarian",
+              "line": "이 우산, 비가 오면\n꼭 도서관에 두고 가게 돼요."
+            },
+            {
+              "who": "hero",
+              "line": "그럼 비 맞아요?"
+            },
+            {
+              "who": "librarian",
+              "line": "네. 오리는 안 젖고요."
+            },
+            {
+              "cue": "은지가 우산을 책장 뒤에 숨긴다. 오리 부리만 삐죽 나와 있다"
+            }
+          ]
+        },
+        {
+          "id": "dots",
+          "goal": "공원에 물방울무늬 우산 가져가기",
+          "at": {
+            "district": "park",
+            "spot": "friend",
+            "npc": "grandma"
+          },
+          "do": {
+            "type": "give",
+            "prop": "dots",
+            "target": "grandma"
+          },
+          "beats": [
+            {
+              "cue": "할머니가 햇볕 아래에서 손으로 비둘기에게 그늘을 만들어 주고 있다"
+            },
+            {
+              "who": "grandma",
+              "line": "아이고, 어디 갔나 했더니.\n비둘기들 양산이란다."
+            },
+            {
+              "talk": {
+                "id": "elementary-q1-3",
+                "who": "grandma",
+                "npc": "자, 네가\n씌워 줘 보련?",
+                "choices": [
+                  {
+                    "tone": "다정하게",
+                    "text": "(비둘기 위로 우산을 씌운다)",
+                    "reply": "옳지. 저 봐라,\n줄을 서는구나."
+                  },
+                  {
+                    "tone": "씩씩하게",
+                    "text": "제가 들고 있을게요!",
+                    "reply": "팔 아프면 말하렴.\n고 녀석들은 말 안 한단다."
+                  }
+                ]
+              }
+            },
+            {
+              "who": "grandma",
+              "line": "고맙구나.\n내일 보자."
+            }
+          ]
+        },
+        {
+          "id": "door",
+          "goal": "노란 우산을 들고 미나와 빵집 앞으로 가기",
+          "at": {
+            "district": "shops",
+            "near": "bakery-door"
+          },
+          "do": {
+            "type": "goto"
+          },
+          "beats": [
+            {
+              "who": "cafe",
+              "line": "마지막 하나는…\n같이 가 줄래요?"
+            },
+            {
+              "cue": "미나가 말없이 빵집 처마 밑에 선다. 비는 오지 않는다"
+            },
+            {
+              "who": "cafe",
+              "line": "이건 제 거예요. 못 쓰게 됐는데\n버릴 수가 없네요."
+            },
+            {
+              "talk": {
+                "id": "elementary-q1-4",
+                "who": "cafe",
+                "npc": "손잡이만 반질반질하죠?\n잡아 볼래요?",
+                "choices": [
+                  {
+                    "tone": "씩씩하게",
+                    "text": "네! 제가 펴 볼게요!",
+                    "reply": "살살요.\n고집이 센 우산이에요."
+                  },
+                  {
+                    "tone": "궁금하게",
+                    "text": "왜 못 버려요?",
+                    "reply": "버리러 나갔다가\n자꾸 들고 들어와요."
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "tilt",
+          "mode": "rewind",
+          "look": "color",
+          "goal": "우산 손잡이를 밴드에 대기",
+          "at": {
+            "district": "shops",
+            "near": "bakery-door"
+          },
+          "do": {
+            "type": "touchBand",
+            "prop": "old"
+          },
+          "beats": [
+            {
+              "cue": "팡. 우산 펴지는 소리와 함께 거리가 회색 밤이 된다. 빗소리"
+            },
+            {
+              "cue": "색이 있는 것은 하나뿐이다. 노란 우산이 어둠 속에 떠 있다"
+            },
+            {
+              "cue": "노란 우산이 작은 뭉치 쪽으로 자꾸 기운다"
+            },
+            {
+              "cue": "우산을 든 사람의 반대쪽 어깨가 까맣게 젖어 간다"
+            },
+            {
+              "talk": {
+                "id": "elementary-q1-5",
+                "who": "narrator",
+                "npc": "우산이 기운 만큼\n어깨 하나가 비를 맞는다.",
+                "choices": [
+                  {
+                    "tone": "다정하게",
+                    "text": "(우산을 바로 세워 준다)",
+                    "reply": "손이 우산을 지나간다.\n우산은 더 기운다."
+                  },
+                  {
+                    "tone": "차분하게",
+                    "text": "(젖은 어깨를 바라본다)",
+                    "reply": "커다란 회사 가방에서\n물이 뚝뚝 떨어진다."
+                  },
+                  {
+                    "tone": "장난스럽게",
+                    "text": "저기요, 어깨도 쓰세요!",
+                    "reply": "대답 대신 빗소리.\n우산은 기운 그대로다."
+                  }
+                ]
+              }
+            },
+            {
+              "cue": "우산 든 사람의 입이 같은 말을 자꾸 부른다. 소리는 안 들린다"
+            },
+            {
+              "cue": "색이 돌아온다. 손에는 살이 휜 우산이 들려 있다"
+            }
+          ]
+        },
+        {
+          "id": "shoulder",
+          "goal": "미나에게 우산 돌려주기",
+          "at": {
+            "district": "shops",
+            "near": "bakery-door"
+          },
+          "do": {
+            "type": "talk",
+            "target": "cafe"
+          },
+          "beats": [
+            {
+              "cue": "미나가 마른 어깨를 손바닥으로 문지르고 있다"
+            },
+            {
+              "who": "cafe",
+              "line": "그날 한쪽 어깨가\n다 젖었거든요."
+            },
+            {
+              "who": "cafe",
+              "line": "그래도 제일\n잘 쓴 날이에요."
+            },
+            {
+              "talk": {
+                "id": "elementary-q1-6",
+                "who": "cafe",
+                "npc": "이 우산,\n어떻게 할까요?",
+                "choices": [
+                  {
+                    "tone": "다정하게",
+                    "text": "이름표 달아 줘요.",
+                    "reply": "좋아요. '미나 것.\n버리지 마세요.'"
+                  },
+                  {
+                    "tone": "장난스럽게",
+                    "text": "명예 우산으로 뽑아요!",
+                    "reply": "그럼 자리는\n창가로 할게요!"
+                  },
+                  {
+                    "tone": "궁금하게",
+                    "text": "누구한테 씌워 줬어요?",
+                    "reply": "아주 작은 손님이요.\n이름도 알아요."
+                  }
+                ]
+              }
+            },
+            {
+              "cue": "미나가 우산을 접다 말고 주인공 쪽으로 살짝 기울여 본다"
+            }
+          ]
+        }
+      ],
+      "after": {
+        "coins": 40,
+        "hearts": {
+          "npc": "cafe",
+          "add": 2
+        },
+        "sets": [
+          "sound-pang"
+        ],
+        "world": "일기장의 소리 빈칸에 「팡」이 채워진다. 카페 창가에 노란 우산이 놓인다",
+        "diary": "노란 우산은 자꾸 한쪽으로 기운다. 사서 선생님의 비밀은 여기에도 안 쓴다. (꽥)"
+      },
+      "ifMissed": {
+        "when": "이벤트를 끝내지 못하고 다음 시기가 됐을 때",
+        "sets": [],
+        "diary": "카페 우산꽂이에 주인 없는 우산이 아직 세 개 있다. 하나는 오리다."
+      },
+      "catchUp": {
+        "when": "소리를 못 찾은 채 대학생이 됐을 때, 이 주민에게 말을 걸면. 큰 줄거리에는 없어도 된다",
+        "stage": "university",
+        "npc": "cafe",
+        "at": {
+          "district": "shops",
+          "spot": "friend",
+          "npc": "cafe"
+        },
+        "beats": [
+          {
+            "cue": "카페 창가. 살이 휜 노란 우산이 놓여 있다. 미나가 살짝 편다. 팡"
+          },
+          {
+            "who": "cafe",
+            "line": "이 우산, 비 오는 밤에\n딱 한 번 제대로 썼어요."
+          },
+          {
+            "who": "cafe",
+            "line": "구급차가 올 때까지\n이름을 계속 불렀죠."
+          },
+          {
+            "talk": {
+              "id": "elementary-q1-7",
+              "who": "cafe",
+              "npc": "그 뒤로 이름을\n안 까먹게 됐어요.",
+              "choices": [
+                {
+                  "tone": "궁금하게",
+                  "text": "누구 이름이었어요?",
+                  "reply": "지금 제 앞에서\n라테 마시는 사람이요."
+                },
+                {
+                  "tone": "다정하게",
+                  "text": "그래서 제 이름을 먼저 아셨군요.",
+                  "reply": "네. 첫 번째로\n외운 이름이에요."
+                }
+              ]
+            }
+          }
+        ],
+        "sets": [
+          "sound-pang"
+        ]
+      }
+    },
+    {
+      "id": "elementary-q2",
+      "kind": "quest",
+      "stage": "elementary",
+      "title": "짝짝이 팔찌",
+      "lesson": "앞으로 가는 것도 하나",
+      "minutes": 4,
+      "open": {
+        "stage": "elementary",
+        "minLevel": 5,
+        "slots": [
+          "아침",
+          "오후"
+        ],
+        "hearts": {
+          "npc": "seoyeon",
+          "min": 2
+        },
+        "after": [],
+        "start": {
+          "talk": "seoyeon",
+          "at": {
+            "district": "plaza",
+            "spot": "friend"
+          }
+        }
+      },
+      "cast": [
+        "seoyeon",
+        "grandma"
+      ],
+      "props": [
+        {
+          "id": "blue",
+          "name": "파란 실",
+          "how": "그림 카드"
+        },
+        {
+          "id": "white",
+          "name": "하얀 실",
+          "how": "그림 카드"
+        },
+        {
+          "id": "orange",
+          "name": "주황 실",
+          "how": "그림 카드"
+        },
+        {
+          "id": "bracelet",
+          "name": "» 팔찌",
+          "how": "그림 카드"
+        }
+      ],
+      "light": "cat",
+      "steps": [
+        {
+          "id": "secret",
+          "goal": "서연과 이야기하기",
+          "at": {
+            "district": "plaza",
+            "spot": "friend"
+          },
+          "do": {
+            "type": "talk",
+            "target": "seoyeon"
+          },
+          "beats": [
+            {
+              "cue": "서연이 무언가 그린 색종이를 얼른 엉덩이 밑에 깔고 앉는다"
+            },
+            {
+              "who": "seoyeon",
+              "line": "실 세 가지가 필요해!\n어디에 쓰는지는 비밀!"
+            },
+            {
+              "talk": {
+                "id": "elementary-q2-1",
+                "who": "seoyeon",
+                "npc": "힌트 딱 하나만 줄게.\n뭐가 궁금해?",
+                "choices": [
+                  {
+                    "tone": "궁금하게",
+                    "text": "먹는 거야?",
+                    "reply": "실을 왜 먹어!\n하하, 힌트 끝!"
+                  },
+                  {
+                    "tone": "장난스럽게",
+                    "text": "연 만들지? 나 태워 줄 거지?",
+                    "reply": "틀렸어! 근데\n그것도 하고 싶다!"
+                  },
+                  {
+                    "tone": "다정하게",
+                    "text": "비밀이면 안 물어볼게.",
+                    "reply": "…그러니까\n더 말하고 싶잖아."
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "cat",
+          "goal": "햇님 매점에서 파란 실 구하기",
+          "at": {
+            "district": "shops",
+            "spot": "shop"
+          },
+          "do": {
+            "type": "pickup",
+            "prop": "blue",
+            "count": 1
+          },
+          "beats": [
+            {
+              "cue": "매점 앞. 고양이가 파란 실뭉치를 베고 잔다"
+            },
+            {
+              "talk": {
+                "id": "elementary-q2-2",
+                "who": "narrator",
+                "npc": "실 끝이\n고양이 턱 밑에 있다.",
+                "choices": [
+                  {
+                    "tone": "차분하게",
+                    "text": "(고양이가 뒤척일 때까지 기다린다)",
+                    "reply": "한참 뒤 고양이가\n반대쪽 턱으로 눕는다."
+                  },
+                  {
+                    "tone": "다정하게",
+                    "text": "(손수건을 접어 대신 괴어 준다)",
+                    "reply": "고양이가 눈을 반만 뜨고\n손수건에 침을 흘린다."
+                  },
+                  {
+                    "tone": "장난스럽게",
+                    "text": "(고양이 옆에 같이 눕는다)",
+                    "reply": "고양이가 자리를\n비켜 준다. 이겼다."
+                  }
+                ]
+              }
+            },
+            {
+              "who": "hero",
+              "line": "파란색 구했다!\n…털도 같이 구했다."
+            }
+          ]
+        },
+        {
+          "id": "fence",
+          "goal": "학교 앞에서 하얀 실 구하기",
+          "at": {
+            "district": "school",
+            "spot": "intel"
+          },
+          "do": {
+            "type": "pickup",
+            "prop": "white",
+            "count": 1
+          },
+          "beats": [
+            {
+              "cue": "운동회 때 쓴 하얀 끈이 울타리에 묶여 바람에 흔들린다"
+            },
+            {
+              "who": "hero",
+              "line": "매듭이 왜 이렇게\n단단해!"
+            },
+            {
+              "cue": "풀고 보니 끈 끝에 이름표가 달려 있다. '1등'"
+            },
+            {
+              "talk": {
+                "id": "elementary-q2-3",
+                "who": "narrator",
+                "npc": "이름표를\n어떻게 할까.",
+                "choices": [
+                  {
+                    "tone": "솔직하게",
+                    "text": "(이름표는 울타리에 걸어 둔다)",
+                    "reply": "1등은 울타리다.\n비 와도 제일 오래 서 있었다."
+                  },
+                  {
+                    "tone": "장난스럽게",
+                    "text": "(이마에 한번 붙여 본다)",
+                    "reply": "바람이 불어 이름표가\n도망간다. 2등이다."
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "orange",
+          "goal": "할머니에게 실 부탁하기",
+          "at": {
+            "district": "park",
+            "spot": "friend",
+            "npc": "grandma"
+          },
+          "do": {
+            "type": "talk",
+            "target": "grandma"
+          },
+          "beats": [
+            {
+              "cue": "할머니 주머니에서 주황 실 끝이 삐져나와 있다"
+            },
+            {
+              "talk": {
+                "id": "elementary-q2-4",
+                "who": "grandma",
+                "npc": "실이 필요하다고?\n무슨 색으로 줄까?",
+                "choices": [
+                  {
+                    "tone": "다정하게",
+                    "text": "할머니가 좋아하는 색이요.",
+                    "reply": "그럼 이거지.\n오래 묵은 색이란다."
+                  },
+                  {
+                    "tone": "씩씩하게",
+                    "text": "제일 잘 보이는 색이요!",
+                    "reply": "그럼 이거지.\n멀리서도 보인단다."
+                  },
+                  {
+                    "tone": "궁금하게",
+                    "text": "주머니에 왜 실이 있어요?",
+                    "reply": "글쎄다. 비우려고 해도\n자꾸 남는구나."
+                  }
+                ]
+              }
+            },
+            {
+              "cue": "할머니가 실을 제 손가락에 두 번 감아 보고 똑 끊어 준다"
+            },
+            {
+              "who": "grandma",
+              "line": "자, 내일 보자."
+            }
+          ]
+        },
+        {
+          "id": "give",
+          "goal": "서연에게 실 세 가지 주기",
+          "at": {
+            "district": "plaza",
+            "spot": "friend"
+          },
+          "do": {
+            "type": "give",
+            "prop": "orange",
+            "target": "seoyeon"
+          },
+          "beats": [
+            {
+              "cue": "서연이 실 세 가닥을 해에 비춰 본다. 고양이 털이 반짝인다"
+            },
+            {
+              "who": "seoyeon",
+              "line": "다 모였다!\n이제 나만 바쁘면 돼."
+            }
+          ]
+        },
+        {
+          "id": "done",
+          "goal": "생일파티가 지난 뒤 서연과 이야기하기",
+          "at": {
+            "district": "plaza",
+            "spot": "friend"
+          },
+          "do": {
+            "type": "talk",
+            "target": "seoyeon"
+          },
+          "beats": [
+            {
+              "cue": "서연이 분홍 포장지를 내민다. 밟혔다가 편 자국이 있다"
+            },
+            {
+              "cue": "파랑, 하양, 주황 팔찌. 무늬는 » . 한쪽 끝이 조금 삐뚤다"
+            },
+            {
+              "who": "seoyeon",
+              "line": "그날 주려고 했는데\n덜 만들어서 숨긴 거야."
+            },
+            {
+              "who": "hero",
+              "line": "…크기 재 보려던 게\n이거였어?"
+            },
+            {
+              "who": "seoyeon",
+              "line": "응. 내 손목이랑\n네 손목이 똑같거든."
+            },
+            {
+              "talk": {
+                "id": "elementary-q2-5",
+                "who": "seoyeon",
+                "npc": "네 거는 뒤로 가는 거잖아.\n앞으로 가는 것도 있어야지.",
+                "choices": [
+                  {
+                    "tone": "다정하게",
+                    "text": "(바로 손목에 차 본다)",
+                    "reply": "딱 맞다!\n역시 똑같다니까."
+                  },
+                  {
+                    "tone": "장난스럽게",
+                    "text": "둘 다 차면 제자리야?",
+                    "reply": "하하! 그럼\n제자리에서 놀면 되지!"
+                  },
+                  {
+                    "tone": "솔직하게",
+                    "text": "그날 그거 숨기는 거, 나 봤어.",
+                    "reply": "뭐? 언제?\n너 눈 진짜 좋다."
+                  }
+                ],
+                "next": {
+                  "npc": "다른 중학교 가도 이거 보면\n내 생각 해. 알았지?",
+                  "choices": [
+                    {
+                      "tone": "씩씩하게",
+                      "text": "당연하지! 매일 할게!",
+                      "reply": "매일은 많아!\n…그래도 매일 해."
+                    },
+                    {
+                      "tone": "다정하게",
+                      "text": "너도 내 생각 해.",
+                      "reply": "나는 고양이 털만 봐도\n너 생각날걸."
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "cue": "가방 안쪽에 « 와 » 를 나란히 묶는다. 걸을 때마다 부딪힌다"
+            }
+          ],
+          "wait": {
+            "seen": "elementary-main",
+            "nextDay": true
+          }
+        }
+      ],
+      "after": {
+        "coins": 40,
+        "hearts": {
+          "npc": "seoyeon",
+          "add": 2
+        },
+        "sets": [
+          "bracelet"
+        ],
+        "world": "가방 안쪽에 » 팔찌가 달린다",
+        "diary": "서연이가 » 팔찌를 줬다. 고양이 털이 한 가닥 같이 땋여 있다."
+      },
+      "ifMissed": {
+        "when": "이벤트를 끝내지 못하고 다음 시기가 됐을 때",
+        "sets": [],
+        "diary": "서연이가 뭘 만드는지 끝까지 못 들었다. 색종이에 화살표 같은 게 있었다."
+      }
     }
   ]
 }
