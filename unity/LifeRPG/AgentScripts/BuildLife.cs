@@ -3,6 +3,7 @@
 // 사람 · 고양이 · 줍기 아이템은 단계마다 바뀌어서 실행 중에 LifeGame 이 놓는다. 이 스크립트는 정적인 장소와 자리(LifeSpot)만 만든다.
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Unity.Cinemachine;
 using LifeRpg.Core;
 using UnityEditor;
@@ -47,11 +48,14 @@ public static class BuildLife
         var player = Player(new Vector3(0, 0.1f, -10));
         var cam = Camera(player);
         var sun = Sun();
-        Volume();
+        var vols = Volume();
         var go = new GameObject("Life");
         go.AddComponent<Sfx>();
         var dc = go.AddComponent<DayCycle>();
-        go.AddComponent<LifeQuality>().cam = cam;
+        var lq = go.AddComponent<LifeQuality>();
+        lq.cam = cam;
+        lq.volume = vols.main;
+        dc.nightGrade = vols.night;
         dc.sun = sun;
         dc.cam = cam;
         var g = go.AddComponent<LifeGame>();
@@ -742,14 +746,50 @@ public static class BuildLife
         return l;
     }
 
-    static void Volume()
+    /// <summary>본편 전용 후처리 (시즌 모드가 쓰는 NightLeagueVolume.asset 은 그대로).
+    /// 바탕: ACES · 블룸 · 비네트 · 색 조정. 밤 보정(화이트 밸런스 · 스플릿 토닝 · 대비)은 따로 두고 DayCycle 이 저녁에만 켠다</summary>
+    static (Volume main, Volume night) Volume()
     {
-        // 시즌 모드와 같은 나이트 리그 후처리 (BuildTown 이 만든 프로필을 같이 쓴다)
-        var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>("Assets/Settings/NightLeagueVolume.asset");
+        const string dir = "Assets/Settings/Life";
+        VolumeProfile Profile(string name)
+        {
+            string path = $"{dir}/{name}.asset";
+            var p = AssetDatabase.LoadAssetAtPath<VolumeProfile>(path);
+            if (p) { foreach (var c in p.components.ToArray()) { p.components.Remove(c); Object.DestroyImmediate(c, true); } }
+            else { p = ScriptableObject.CreateInstance<VolumeProfile>(); AssetDatabase.CreateAsset(p, path); }
+            return p;
+        }
+        T Add<T>(VolumeProfile p) where T : VolumeComponent { var c = p.Add<T>(false); c.name = typeof(T).Name; AssetDatabase.AddObjectToAsset(c, p); return c; }
+
+        var main = Profile("LifeVolume");
+        var tm = Add<Tonemapping>(main); tm.mode.Override(TonemappingMode.ACES);
+        var bl = Add<Bloom>(main);
+        bl.threshold.Override(1.0f); bl.intensity.Override(1.0f); bl.scatter.Override(0.7f);
+        bl.highQualityFiltering.Override(true); bl.maxIterations.Override(6);   // 화질에 따라 LifeQuality 가 낮춘다
+        var vg = Add<Vignette>(main); vg.intensity.Override(0.28f); vg.smoothness.Override(0.35f);
+        var ca = Add<ColorAdjustments>(main); ca.postExposure.Override(0.25f); ca.contrast.Override(12f); ca.saturation.Override(10f);
+        EditorUtility.SetDirty(main);
+
+        var night = Profile("LifeNightGrade");
+        var wb = Add<WhiteBalance>(night); wb.temperature.Override(14f); wb.tint.Override(3f);                         // 나트륨 쪽으로 살짝 따뜻하게
+        var st = Add<SplitToning>(night);
+        st.shadows.Override(Palette.Hex(0x5C6488)); st.highlights.Override(Palette.Hex(0xFFAE5C)); st.balance.Override(30f);   // 그늘은 남보라, 불빛은 주황
+        var na = Add<ColorAdjustments>(night); na.postExposure.Override(0.4f); na.contrast.Override(16f); na.saturation.Override(12f);
+        var nv = Add<Vignette>(night); nv.intensity.Override(0.32f); nv.smoothness.Override(0.4f); nv.color.Override(Palette.Hex(0x0A0614));
+        EditorUtility.SetDirty(night);
+        AssetDatabase.SaveAssets();
+
         var go = new GameObject("Global Volume");
         var v = go.AddComponent<Volume>();
         v.isGlobal = true;
-        v.sharedProfile = profile;
+        v.sharedProfile = main;
+        var ngo = new GameObject("Night Grade Volume");
+        var nvol = ngo.AddComponent<Volume>();
+        nvol.isGlobal = true;
+        nvol.priority = 1;
+        nvol.weight = 1;
+        nvol.sharedProfile = night;
+        return (v, nvol);
     }
 
     // ================= 농구장 · 상점가 · 골목 (그래픽 1차 구역) =================

@@ -6,6 +6,7 @@ public class DayCycle : MonoBehaviour
 {
     public Light sun;
     public Camera cam;
+    [Tooltip("있으면 저녁에만 켜지는 밤 색 보정 볼륨 (본편만, 시즌 모드는 비워 둔다)")] public UnityEngine.Rendering.Volume nightGrade;
 
     struct Look
     {
@@ -84,5 +85,6 @@ public class DayCycle : MonoBehaviour
         RenderSettings.fogColor = l.fog;
         if (cam) cam.backgroundColor = l.fog;
         for (int i = 0; i < lamps.Count; i++) lamps[i].intensity = lampBase[i] * l.lamps;
+        if (nightGrade) nightGrade.weight = l.lamps;
     }
 }

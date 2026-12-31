@@ -12,6 +12,7 @@ public class LifeQuality : MonoBehaviour
     const string Key = "life_gfx_tier";
 
     public Camera cam;
+    public UnityEngine.Rendering.Volume volume;
     public static int Tier { get; private set; } = -1;
     public static event Action<int> Changed;
     static LifeQuality I;
@@ -69,6 +70,13 @@ public class LifeQuality : MonoBehaviour
         {
             cd.antialiasing = t == 0 ? AntialiasingMode.None : t == 1 ? AntialiasingMode.FastApproximateAntialiasing : AntialiasingMode.SubpixelMorphologicalAntiAliasing;
             cd.antialiasingQuality = AntialiasingQuality.High;
+        }
+        // 블룸: 낮음은 1/4 해상도 · 4번 흐림, 중간은 1/2 · 5번, 높음은 1/2 · 6번 + 부드러운 확대
+        if (volume && volume.profile.TryGet<Bloom>(out var bloom))
+        {
+            bloom.downscale.Override(t == 0 ? BloomDownscaleMode.Quarter : BloomDownscaleMode.Half);
+            bloom.maxIterations.Override(4 + t);
+            bloom.highQualityFiltering.Override(t == 2);
         }
         Changed?.Invoke(t);
     }
