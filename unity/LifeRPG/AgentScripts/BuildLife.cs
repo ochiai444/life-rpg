@@ -3,6 +3,7 @@
 // 사람 · 고양이 · 줍기 아이템은 단계마다 바뀌어서 실행 중에 LifeGame 이 놓는다. 이 스크립트는 정적인 장소와 자리(LifeSpot)만 만든다.
 using System.Collections.Generic;
 using System.IO;
+using Unity.Cinemachine;
 using LifeRpg.Core;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -49,7 +50,7 @@ public static class BuildLife
         dc.cam = cam;
         var g = go.AddComponent<LifeGame>();
         g.player = player;
-        g.cameraRig = cam.GetComponent<CameraRig>();
+        g.lifeCam = cam.GetComponent<LifeCamera>();
         g.dayCycle = dc;
         g.homeRoot = home;
         g.townRoot = town;
@@ -538,6 +539,7 @@ public static class BuildLife
     static PlayerController Player(Vector3 at)
     {
         var rootGo = new GameObject("Player");
+        rootGo.tag = "Player";   // 카메라 충돌 검사에서 주인공은 뺀다
         rootGo.transform.position = at;
         var cc = rootGo.AddComponent<CharacterController>();
         cc.height = 1.6f; cc.radius = 0.3f; cc.center = new Vector3(0, 0.8f, 0);
@@ -606,11 +608,27 @@ public static class BuildLife
         var data = go.AddComponent<UniversalAdditionalCameraData>();
         data.renderPostProcessing = true;
         data.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
-        var rig = go.AddComponent<CameraRig>();
-        rig.target = player.transform;
-        rig.offset = new Vector3(0, 10f, -9.6f);
-        go.transform.position = player.transform.position + rig.offset;
-        go.transform.LookAt(player.transform.position + Vector3.up);
+        // 어깨 뒤 3인칭: Brain 이 Cinemachine 카메라를 따라간다. 축(Pivot)은 LifeCamera 가 실행 중에 만든다
+        var brain = go.AddComponent<CinemachineBrain>();
+        brain.DefaultBlend = new CinemachineBlendDefinition(CinemachineBlendDefinition.Styles.Cut, 0);
+        var vgo = new GameObject("Shoulder Camera (Cinemachine)");
+        var cm = vgo.AddComponent<CinemachineCamera>();
+        var lens = LensSettings.Default; lens.FieldOfView = 52; lens.NearClipPlane = 0.15f; lens.FarClipPlane = 160; cm.Lens = lens;
+        var tpf = vgo.AddComponent<CinemachineThirdPersonFollow>();
+        tpf.Damping = new Vector3(0.1f, 0.25f, 0.3f);
+        tpf.CameraSide = 1f;
+        tpf.AvoidObstacles.Enabled = true;
+        tpf.AvoidObstacles.CollisionFilter = ~0;
+        tpf.AvoidObstacles.IgnoreTag = "Player";
+        tpf.AvoidObstacles.CameraRadius = 0.25f;
+        tpf.AvoidObstacles.DampingIntoCollision = 0.05f;
+        tpf.AvoidObstacles.DampingFromCollision = 0.6f;
+        var lc = go.AddComponent<LifeCamera>();
+        lc.player = player.transform;
+        lc.cm = cm;
+        lc.body = tpf;
+        go.transform.position = player.transform.position + new Vector3(0, 2.2f, -4.2f);
+        go.transform.LookAt(player.transform.position + Vector3.up * 1.5f);
         return cam;
     }
 

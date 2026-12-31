@@ -32,6 +32,8 @@ public class PlayerController : MonoBehaviour
     public static System.Func<bool> MoveGate;
     /// <summary>본편(Life 씬): E 키를 눌렀을 때 (null 이면 시즌 모드의 훈련 스팟)</summary>
     public static System.Action UseOverride;
+    /// <summary>본편(Life 씬): 이 Transform 의 수평 방향을 기준으로 움직인다 (null 이면 화면 고정 방향, 시즌 모드)</summary>
+    public static Transform MoveFrame;
 
     void Awake()
     {
@@ -101,6 +103,7 @@ public class PlayerController : MonoBehaviour
         bool canMove = MoveGate != null ? MoveGate() : g != null && g.State == RunState.Running && !Locked;
         Vector2 m = canMove ? (AutoMove ?? move.ReadValue<Vector2>()) : Vector2.zero;
         Vector3 dir = new Vector3(m.x, 0, m.y);
+        if (MoveFrame) dir = Quaternion.Euler(0, MoveFrame.eulerAngles.y, 0) * dir;
         if (dir.sqrMagnitude > 1) dir.Normalize();
         float speed = sprint.IsPressed() ? runSpeed : walkSpeed;
         // 가속·감속을 부드럽게 (멈출 때 미끄러지지 않게 감속이 더 빠름)

@@ -19,7 +19,7 @@ public partial class LifeGame : MonoBehaviour
 
     [Header("장면 (BuildLife 가 채운다)")]
     public PlayerController player;
-    public CameraRig cameraRig;
+    public LifeCamera lifeCam;
     public DayCycle dayCycle;
     public Transform homeRoot, townRoot;
     public UnityEngine.UI.Text placeSign;
@@ -63,6 +63,7 @@ public partial class LifeGame : MonoBehaviour
         Loaded = Store.Load();
         PlayerController.MoveGate = () => State == Mode.Play;
         PlayerController.UseOverride = Interact;
+        lifeCam.InputGate = () => State == Mode.Play;
         BuildUi();
     }
 
@@ -143,7 +144,6 @@ public partial class LifeGame : MonoBehaviour
         npcFigures.Clear();
         float scale = Figure.Scale(stage);
         player.transform.localScale = Vector3.one * scale;
-        cameraRig.offset = home ? new Vector3(0, 8.5f, -8.6f) : new Vector3(0, 10f, -9.6f);
         // 사람: 단계 친구 + (동네면) 주민
         foreach (var s in LifeSpot.All.Where(s => s.key == "friend").ToList())
         {
@@ -161,7 +161,8 @@ public partial class LifeGame : MonoBehaviour
             AddCat(new Vector3(26, 0, -26), new Vector3(18, 0, -44), new Vector3(54, 0, -22), Palette.Hex(0xFFFFFF));
         }
         SpawnPickups();
-        if (moveToSpawn) player.Teleport(Spawn);
+        if (moveToSpawn) ToSpawn();
+        else lifeCam.Snap(scale, lifeCam.Yaw);
         if (shownStage != stage && Sfx.I != null) Sfx.I.Play("win");
         shownStage = stage;
         SyncSlot(true);
@@ -427,7 +428,7 @@ public partial class LifeGame : MonoBehaviour
         Sfx.I?.Play("rest");
         StartCoroutine(Fade(() =>
         {
-            player.Teleport(Spawn);
+            ToSpawn();
             Session.NewDaySetup(true);
             SpawnPickups();
             SyncSlot(true);
@@ -468,6 +469,14 @@ public partial class LifeGame : MonoBehaviour
     }
 
     // ---------------- 시즌 모드 ----------------
+    /// <summary>시작 자리로 옮기고 앞(+z)을 보게, 카메라도 바로 뒤로</summary>
+    void ToSpawn()
+    {
+        player.Teleport(Spawn);
+        player.transform.rotation = Quaternion.identity;
+        lifeCam.Snap(Figure.Scale(Session.Stage.Key), 0f);
+    }
+
     public void OpenSeasonMode()
     {
         Persist();
