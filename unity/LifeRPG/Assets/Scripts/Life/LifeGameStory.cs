@@ -31,6 +31,7 @@ public partial class LifeGame
         StorySet = new GameObject("Story Stage").AddComponent<StoryStage>();
         StorySet.Home = homeOrigin;
         StorySet.Find = id => npcFigures.TryGetValue(Session.Data.Friends[Session.Stage.Key].Id == id ? "stage" : id, out var t) ? t : null;
+        StorySet.TimeOfDay = slot => { storyLight = slot; SyncSlot(false); };
         Story = gameObject.AddComponent<StoryView>();
         Story.Build(canvas, StorySet);
         goalPanel = UiKit.Panel(hudRoot, "Story Goal", new Vector2(0, 1), new Vector2(24, -340), new Vector2(560, 104));
@@ -69,7 +70,7 @@ public partial class LifeGame
 
     void PlaceFriend(Vector3? at, Vector3? look = null)
     {
-        var spot = LifeSpot.All.FirstOrDefault(x => x.key == "friend" && x.npc == "stage" && x.world == "town");
+        var spot = InHome ? null : LifeSpot.All.FirstOrDefault(x => x.key == "friend" && x.npc == "stage" && x.world == "town");
         if (!spot) { StorySet.BeginScene(player, npcFigures.TryGetValue("stage", out var f) ? f : null); return; }
         friendHome ??= spot.transform.position;
         var pos = at ?? friendHome.Value;
@@ -194,7 +195,7 @@ public partial class LifeGame
     {
         Session.StartStory(e);
         Persist();
-        BuildMarks();
+        RefreshStory();
         StartCoroutine(RunStory());
     }
 
@@ -213,6 +214,7 @@ public partial class LifeGame
         while (true)
         {
             Stand(step, friend);
+            StorySet.Fill(!InHome && (storyLight ?? Session.C.Turn % Rules.Slots.Length) == 2 ? 1 : 0);
             if (Session.Stage.Key == StageKey.Kinder && step.Rewind != StorySet.InRewind) StorySet.Rewind(step.Rewind);
             if (step.Do == "touchBand") yield return Story.Press(step.Goal, step.Prop);
             if (!Story.Aborted) yield return Story.Play(step.Beats, Session, step.Do == "minigame" ? done => StoryMinigame(step, done) : null);
@@ -229,6 +231,8 @@ public partial class LifeGame
         bool stay = next != null && !first;   // 다음 날 장면이 막 끝났으면 민준은 그대로 성 옆에
         CloseStoryScreen();
         RefreshStory(!stay);
+        // 장면에서 뛰어간 자리에 남았으면 말 걸기 자리도 거기로
+        if (stay && !InHome && friend && LifeSpot.All.FirstOrDefault(x => x.key == "friend" && x.npc == "stage") is { } talkSpot) talkSpot.transform.position = friend.position;
         if (finished != null) Toast("📖", $"「{finished.Title}」", $"일기에 남겼어요 · 🪙 +{finished.Coins}", "pink");
         RefreshHud();
     }
@@ -247,6 +251,7 @@ public partial class LifeGame
             StorySet.FrameCastle();
             return;
         }
+        if (step.At.Npc != null && npcFigures.TryGetValue(step.At.Npc, out var resident) && resident) friend = resident;
         if (step.At.Spot == "friend" && friend) FaceFriend(friend);
         else StorySet.FramePeople(player.transform, null);
     }
@@ -295,6 +300,7 @@ public partial class LifeGame
             OpenStoryScreen();
             StorySet.BeginScene(player, friend);
             if (friend) FaceFriend(friend);
+            StorySet.Fill(1);
             yield return Story.Play(e.EndBeats, Session);
             CloseStoryScreen();
             then();

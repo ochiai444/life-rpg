@@ -11,11 +11,14 @@ public partial class StoryStage
     public StoryView View;
     /// <summary>주민 · 친구 id 로 지금 서 있는 몸 찾기. LifeGame 이 채운다</summary>
     public Func<string, Transform> Find;
+    /// <summary>장면 안에서 시간대 빛 바꾸기 (0 아침 1 오후 2 저녁). LifeGame 이 채운다</summary>
+    public Action<int> TimeOfDay;
     /// <summary>아기 방의 원점</summary>
     public Vector3 Home = new(200, 0, 0);
 
     /// <summary>연출 표 전부. 앞부분이 같은 글이 두 표에 있으면 앞의 표가 이긴다</summary>
-    public static readonly Dictionary<string, string>[] AllFx = { Fx, FxBaby };
+    public static Dictionary<string, string>[] AllFx => allFx ??= new[] { Fx, FxBaby, FxElementary, FxMiddle };
+    static Dictionary<string, string>[] allFx;   // 파일이 여럿이라 만들어지는 차례를 믿지 않고 처음 쓸 때 모은다
 
     IEnumerator PlayMore(string fx)
     {
@@ -27,7 +30,10 @@ public partial class StoryStage
     public void Rang(string sound) => BabyBeat(sound, 0.45f);
     public void Pressed(string sound, int hit, bool onTime) => BabyBeat(sound, onTime ? 1f : 0.7f, true);
     /// <summary>hold: 누르고 있는 동안 매 프레임. p 는 0~1</summary>
-    public void Held(string name, float p, bool on) { }
+    public void Held(string name, float p, bool on)
+    {
+        if (name == "thread") threadGrow = Mathf.Max(0.001f, p);
+    }
 
     // ---------------- 인물 ----------------
     readonly Dictionary<string, Transform> extras = new();
@@ -171,6 +177,31 @@ public partial class StoryStage
         return t;
     }
 
+    Light fill;
+    /// <summary>저녁 장면에서 얼굴이 보이게 카메라 옆에서 비추는 따뜻한 등. 0 이면 끈다</summary>
+    public void Fill(float k)
+    {
+        if (k <= 0) { if (fill) Destroy(fill.gameObject); fill = null; return; }
+        if (!cam) return;
+        if (!fill)
+        {
+            fill = new GameObject("Fill Light").AddComponent<Light>();
+            fill.transform.SetParent(Temp, false);
+            fill.type = LightType.Point;
+            fill.range = 9;
+            fill.color = Palette.Hex(0xFFDDB4);
+        }
+        fill.intensity = 7 * k;
+        fill.transform.position = camPos + cam.transform.forward * 1.6f + cam.transform.right * 0.9f + Vector3.up * 0.9f;
+    }
+
+    readonly List<Renderer> hidden = new();
+    void Hide(Transform t, bool on)
+    {
+        if (!on) { foreach (var r in hidden) if (r) r.enabled = true; hidden.Clear(); return; }
+        foreach (var r in t.GetComponentsInChildren<Renderer>()) if (r.enabled) { r.enabled = false; hidden.Add(r); }
+    }
+
     // ---------------- 비 ----------------
     readonly List<Transform> drops = new();
     /// <summary>카메라 둘레에 내리는 비 (가는 막대). 소리도 같이. 0 이면 그친다</summary>
@@ -193,10 +224,21 @@ public partial class StoryStage
         return new Vector3(c.x + UnityEngine.Random.Range(-6f, 6f), y, c.z + UnityEngine.Random.Range(-6f, 6f));
     }
 
+    Transform track; float trackK; Vector3 trackLast;
+    /// <summary>장면 카메라가 이 사람의 움직임을 k 만큼 따라간다 (뛰는 장면). null 이면 멈춘다</summary>
+    void Track(Transform t, float k = 1) { track = t; trackK = k; if (t) trackLast = t.position; }
+
     // ---------------- 매 프레임 · 끝 ----------------
     void LateCast()
     {
         foreach (var kv in bows) if (kv.Key && kv.Key.head) kv.Key.head.localRotation *= Quaternion.Euler(kv.Value, 0, 0);
+        if (track && cam)
+        {
+            camPos += Flat(track.position - trackLast) * trackK;
+            trackLast = track.position;
+            if (fill) fill.transform.position = camPos + cam.transform.forward * 1.6f + cam.transform.right * 0.9f + Vector3.up * 0.9f;
+        }
+        LateElementary();
         foreach (var d in drops)
         {
             if (!d) continue;
@@ -208,6 +250,8 @@ public partial class StoryStage
     void EndCast()
     {
         bows.Clear();
+        Track(null);
+        EndElementary();
         foreach (var (t, pos, rot) in borrowed) if (t) { Pace(t, 0); t.SetPositionAndRotation(pos, rot); }
         borrowed.Clear();
         if (temp) Destroy(temp.gameObject);

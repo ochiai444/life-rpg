@@ -136,6 +136,7 @@ public partial class StoryStage
                 for (int i = 0; i < 4; i++)
                     Lit(Box(Temp, minjunBase + new Vector3(0.75f + i % 2 * 0.62f, 0.03f, 0.35f - i / 2 * 0.62f), new Vector3(0.56f, 0.012f, 0.56f), 0xFFE9A8), 0xFFE2A0, 1.1f);
                 break;
+            default: yield return PlayElementary(fx); break;
         }
     }
 

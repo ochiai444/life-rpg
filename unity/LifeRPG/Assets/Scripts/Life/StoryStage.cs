@@ -89,7 +89,6 @@ public partial class StoryStage : MonoBehaviour
         m.SetFloat("_Smoothness", 0.3f);
         return mats[hex] = m;
     }
-    static readonly int Shadow = 0x050507;
 
     static Transform Box(Transform parent, Vector3 pos, Vector3 size, int color)
     {
@@ -279,17 +278,18 @@ public partial class StoryStage : MonoBehaviour
         if (!ghostMinjun && minjun) ghostMinjun = Ghost(minjun, minjunBase, Quaternion.LookRotation(Flat(CastlePos - minjunBase)));
     }
 
-    Transform Ghost(Transform of, Vector3 pos, Quaternion rot)
+    Transform Ghost(Transform of, Vector3 pos, Quaternion rot, int? color = 0x050507)
     {
         var g = Instantiate(of.gameObject, transform).transform;
         g.name = "Shadow of " + of.name;
         g.gameObject.SetActive(true);
         g.SetPositionAndRotation(pos, rot);
         g.localScale = of.lossyScale;
+        if (color is not int hex) return g;   // 얼굴까지 보이는 기억
         foreach (var r in g.GetComponentsInChildren<Renderer>(true))
         {
             var ms = new Material[r.sharedMaterials.Length];
-            for (int i = 0; i < ms.Length; i++) ms[i] = Mat(Shadow);
+            for (int i = 0; i < ms.Length; i++) ms[i] = Mat(hex);
             r.sharedMaterials = ms;
         }
         return g;
@@ -394,12 +394,15 @@ public partial class StoryStage : MonoBehaviour
     }
 
     /// <summary>깃발을 들고 성 앞까지 뛴다</summary>
-    IEnumerator RunHero()
+    IEnumerator RunHero() => RunTo(Front, 2.5f);
+
+    /// <summary>주인공이 to 까지 뛴다 (seconds 가 지나면 멈춘다)</summary>
+    IEnumerator RunTo(Vector3 to, float seconds)
     {
         Moving = true;
-        for (float t = 0; t < 2.5f; t += Time.deltaTime)
+        for (float t = 0; t < seconds; t += Time.deltaTime)
         {
-            var d = Flat(Front - pc.transform.position);
+            var d = Flat(to - pc.transform.position);
             if (d.magnitude < 0.35f) break;
             var local = Quaternion.Euler(0, -(PlayerController.MoveFrame ? PlayerController.MoveFrame.eulerAngles.y : 0), 0) * d.normalized;
             pc.AutoMove = new Vector2(local.x, local.z);

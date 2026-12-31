@@ -257,6 +257,7 @@ public partial class StoryView : MonoBehaviour
     {
         ["flag"] = "종이 깃발", ["block"] = "빨간 블록", ["band"] = "남색 밴드", ["dolls"] = "인형 두 개", ["diary"] = "내일 칸",
         ["slots"] = "소리 빈칸 다섯 개", ["sun"] = "어제 칸 옆의 해",
+        ["snap"] = "끊어진 밴드", ["fray"] = "해진 실", ["yarn"] = "주황 실", ["unfold"] = "펴진 밴드", ["long"] = "길어진 밴드", ["forward"] = "카드 뒷면",
     };
 
     void ShowCard(string prop)
@@ -283,6 +284,25 @@ public partial class StoryView : MonoBehaviour
                     Art(shirt, x, -50, 80, 100); Art(0xE0A27A, x, 38, 96, 84); Art(hair, x, 84, 104, 26);
                     Art(0x1A1414, x - 20, 36, 11, 16); Art(0x1A1414, x + 20, 36, 11, 16);
                 }
+                break;
+            case "snap":
+                Art(0x1B2A5A, -78, 10, 124, 86, 8); Art(0x1B2A5A, 80, -8, 124, 86, -10);
+                for (int i = 0; i < 4; i++) { Art(0xFF6B1A, -34 + i * 14, 34 - i * 16, 26, 6, 40 + i * 50); Art(0xFF6B1A, 20 + i * 10, -30 + i * 14, 24, 6, -30 - i * 40); }
+                break;
+            case "fray":
+                Art(0x1B2A5A, 0, 0, 290, 92);
+                Art(0xFF6B1A, -86, 0, 100, 8); Art(0xFF6B1A, 92, 0, 96, 8);
+                for (int i = 0; i < 6; i++) Art(0xFF8A3A, -22 + i * 11, i % 2 * 26 - 10, 34, 4, 62 - i * 25);   // 반쯤 풀린 자리
+                break;
+            case "yarn":
+                for (int i = 0; i < 7; i++) Art(i % 2 == 0 ? 0xFF6B1A : 0xE85A10, -50, 0, 130, 14, i * 26);
+                Art(0xFF6B1A, 62, -58, 130, 7, -8); Art(0x1B2A5A, 80, 30, 120, 60);
+                break;
+            case "unfold": Art(0x1B2A5A, -76, 0, 150, 88); Art(0x3D5BD0, 62, 0, 126, 88); Art(0x8FA4F0, 0, 0, 5, 88); Art(0xFF6B1A, -76, 0, 90, 7); break;   // 접혀 있던 자리는 새것처럼 파랗다
+            case "long": Art(0x1B2A5A, 0, 0, 316, 70); Art(0x3D5BD0, 74, 0, 100, 70); Art(0xFF6B1A, -40, 0, 210, 7); break;
+            case "forward":
+                Art(0xF4F1E8, 0, 0, 250, 220); Art(0xE6E0D0, 0, -104, 250, 12);
+                UiKit.Label(card, "art", "»", 150, Palette.Sodium, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0, 42), new Vector2(220, 180)).fontStyle = FontStyle.Bold;
                 break;
             case "slots":
                 Art(0xF4F1E8, 0, 0, 290, 210);
