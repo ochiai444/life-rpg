@@ -276,7 +276,4 @@ public partial class StoryStage
         yellowAt = holder = bundled = oldUmbrella = heldThing = null;
         foreach (var id in new[] { "baker", "cafe" }) { var t = Who(id); if (t) t.gameObject.SetActive(true); }   // 되감기 동안 숨긴 주민
     }
-
-    /// <summary>다음 시기의 의뢰 (아직 없다)</summary>
-    IEnumerator PlayMiddleQuests(string fx) { yield break; }
 }

@@ -21,6 +21,7 @@ public static class StorySounds
             // 타닥, 탁: 두 번은 빠르게, 한 번은 늦게 (박자가 어긋난 발소리)
             case "step": return Hits(name, 1.2f, new[] { 0.02f, 0.17f, 0.72f }, new[] { 0.8f, 0.65f, 1f }, t => (Sin(120, t) + 0.5f * Sin(260, t) + 0.8f * Rnd() * Mathf.Exp(-t * 40)) * Mathf.Exp(-t * 26) * 0.5f);
             case "clap": return Hits(name, 2.4f, new[] { 0.05f, 1.1f, 1.42f }, new[] { 0.7f, 0.8f, 1f }, t => Rnd() * Mathf.Exp(-t * 55) * 0.5f);
+            case "dial": return Clip(name, 0.6f, (d, i, t) => (Rnd() * 0.5f + Sin(820, t) * 0.4f) * (Mathf.Repeat(t * 22, 1) < 0.25f ? 1 : 0.05f) * Env(t, 0, 0.55f) * 0.35f);   // 번호판이 돌아가는 소리
             case "gun": return Clip(name, 0.7f, (d, i, t) => Rnd() * Mathf.Exp(-t * 14) * 0.6f);
             case "snap": return Clip(name, 0.35f, (d, i, t) => (Rnd() * Mathf.Exp(-t * 120) + Sin(700 - 900 * t, t) * Mathf.Exp(-t * 22) * 0.5f) * 0.6f);
             case "pang":

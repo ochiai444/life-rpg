@@ -263,7 +263,8 @@ public partial class StoryView : MonoBehaviour
         ["whistle"] = "낡은 호루라기", ["rice"] = "식은 떡볶이", ["plain"] = "무늬 없는 밴드",
         ["needle"] = "뜨개바늘", ["letter"] = "밴드 안쪽의 글자", ["bread"] = "마지막 단팥빵", ["candy"] = "할머니의 사탕",
         ["cake"] = "옆으로 누운 케이크", ["forward-band"] = "직접 뜬 작은 밴드", ["towel"] = "마른 수건", ["dino-box"] = "공룡 스티커 상자", ["new-day"] = "새 내일 칸",
-        ["sock"] = "양말 한 짝", ["pencil"] = "연필", ["duck"] = "오리 손잡이 우산", ["dots"] = "물방울무늬 우산", ["old"] = "살이 휜 노란 우산",
+        ["sock"] = "양말 한 짝", ["pencil"] = "연필", ["note"] = "은지의 수첩", ["phone"] = "옛 전화기의 수화기", ["tape"] = "오래된 테이프", ["cassette"] = "고장 난 카세트", ["cassette-back"] = "카세트 뒷면",
+        ["duck"] = "오리 손잡이 우산", ["dots"] = "물방울무늬 우산", ["old"] = "살이 휜 노란 우산",
         ["blue"] = "파란 실", ["white"] = "하얀 실", ["orange"] = "실 세 가지", ["threads"] = "실 세 가지", ["tag"] = "이름표", ["bracelet"] = "» 팔찌", ["pair-bands"] = "« 와 »", ["bell"] = "오븐 종", ["bag"] = "따뜻한 빵 봉지",
         ["sticker"] = "공룡 스티커", ["sticker-green"] = "목 긴 공룡", ["sticker-blue"] = "물 마시는 공룡", ["sticker-horn"] = "뿔 세 개짜리 공룡", ["stickers"] = "공룡 스티커 세 장",
     };
@@ -413,6 +414,37 @@ public partial class StoryView : MonoBehaviour
                 foreach (var (hex, i) in new[] { (0x3D7BFF, 0), (0xF4F1E8, 1), (0xFF6B1A, 2) })
                     for (int k = 0; k < 7; k++) { Art(hex, -108 + k * 36, y + (1 - i) * 20 + 6, 26, 12, -40); Art(hex, -108 + k * 36, y + (1 - i) * 20 - 6, 26, 12, 40); }
                 Art(0xF2A65A, 70, y + 34, 60, 3, 30);   // 고양이 털 한 가닥
+                break;
+            }
+            case "note":
+            {
+                Art(0x8A5A3B, 0, 0, 250, 190); Art(0xF8F0E3, -60, 4, 112, 168); Art(0xF8F0E3, 60, 4, 112, 168); Art(0xC9BBA0, 0, 4, 6, 168);
+                for (int i = 0; i < 5; i++) Art(0xBFB49E, -60, 58 - i * 26, 80, 5);
+                UiKit.Label(card, "art", "«", 110, Palette.Sodium, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(60, 40), new Vector2(120, 130)).fontStyle = FontStyle.Bold;
+                break;
+            }
+            case "phone":
+                Art(0x2F5D50, 0, -44, 190, 90); Art(0x2F5D50, 0, 10, 130, 44); Art(0xF4F1E8, 0, -34, 78, 78); Art(0xF4F1E8, 0, -34, 78, 78, 45); Art(0x2F5D50, 0, -34, 30, 30, 45);
+                Art(0x4F8F7C, 0, 62, 220, 34); Art(0x4F8F7C, -92, 38, 50, 44); Art(0x4F8F7C, 92, 38, 50, 44); Art(0xBFE3D6, 0, 72, 150, 6);
+                for (int i = 0; i < 6; i++) Art(0x24463D, -118 + i % 2 * 12, 18 - i * 20, 26, 10, i % 2 == 0 ? 30 : -30);
+                break;
+            case "tape":
+                Art(0x2A2F37, 0, 0, 240, 150); Art(0xF4F1E8, 0, 22, 200, 70); Art(0xFF6B1A, 0, 48, 200, 12); Art(0x2A2F37, 0, 8, 130, 36);
+                foreach (int s in new[] { -1, 1 }) { Art(0xF4F1E8, s * 44, 8, 26, 26); Art(0xF4F1E8, s * 44, 8, 26, 26, 45); }
+                Art(0xFFD23F, 74, 44, 16, 120, -28); Art(0x1A1414, 46, -10, 10, 16, -28); Art(0x4B4E5E, 0, -58, 120, 20);
+                break;
+            case "cassette":
+                Art(0x4B4E5E, 0, 0, 250, 160); Art(0x31343F, 0, 10, 226, 100);
+                foreach (int s in new[] { -1, 1 }) { Art(0x1C1F26, s * 68, 10, 70, 70); Art(0x1C1F26, s * 68, 10, 70, 70, 45); Art(0x8D909A, s * 68, 10, 22, 22, 45); }
+                for (int i = 0; i < 5; i++) Art(i == 1 ? 0x2A2F37 : 0x8D909A, -84 + i * 42, -60, 34, 22);
+                UiKit.Label(card, "art", "«", 34, Palette.Sodium, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(-42, -56), new Vector2(40, 40)).fontStyle = FontStyle.Bold;
+                Art(0x9A5530, 108, 66, 26, 20);
+                break;
+            case "cassette-back":
+            {
+                Art(0x4B4E5E, 0, 0, 270, 170); Art(0xF0E0B0, 0, 0, 244, 146); Art(0xD9B96A, 0, 66, 244, 10);
+                var l = UiKit.Label(card, "art", "고장 나면\n다시소리사\n상점가 골목", 27, Palette.Hex(0x3A2A1C), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0, -6), new Vector2(240, 150));
+                l.fontStyle = FontStyle.Bold;
                 break;
             }
             case "cake":

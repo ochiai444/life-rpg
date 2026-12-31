@@ -16,6 +16,9 @@ public partial class LifeGame
         "playground" => StoryStage.Playground + new Vector3(-1.6f, 0, -1.4f),
         // 공부 자리가 학교 앞과 도서관 두 곳이라 어느 쪽인지 정해 준다
         null when step.At.District == "school" && step.At.Spot == "intel" => StoryStage.FenceSpot + new Vector3(0, 0, -1.3f),
+        "library-desk" => StoryStage.LibraryDesk + new Vector3(-0.6f, 0, -0.7f),
+        "storage" => StoryStage.Storage + new Vector3(-0.3f, 0, -0.5f),
+        "alley" => StoryStage.Shutter + new Vector3(-0.3f, 0, -2.0f),
         "pond" => StoryStage.Pond + new Vector3(0.6f, 0, 0.9f),
         _ => null,
     };
@@ -25,11 +28,12 @@ public partial class LifeGame
     {
         if (QuestOf(step) is not { } q) return false;
         if (InHome) return StorySet.StandHomeQuest(q.Id, step.Id, player, friend);
-        if (step.Rewind) SceneLight(2);
+        if (step.Rewind && q.Stage is StageKey.Kinder or StageKey.Elementary) SceneLight(2);
         return q.Stage switch
         {
             StageKey.Kinder => StorySet.StandKinderQuest(q.Id, step.Id, player),
             StageKey.Elementary => StorySet.StandElementaryQuest(q.Id, step.Id, player),
+            StageKey.Middle => StorySet.StandMiddleQuest(q.Id, step.Id, player),
             _ => false,
         };
     }
@@ -39,10 +43,15 @@ public partial class LifeGame
     {
         StorySet.HeightLine(InHome && Session.Save.StorySets.Contains("height-line"));
         StorySet.WindowUmbrella(!InHome && Session.Save.StorySets.Contains("sound-pang"));
-        if (!moveFriend || QuestOf(Session.ActiveStep) is not { } q) return;
+        var q = QuestOf(Session.ActiveStep);
+        StorySet.QuestSet(!InHome && q?.Id == "middle-q2" && Session.ActiveStep.At.Near is "storage" or "alley" ? Session.ActiveStep.At.Near : "");
+        if (!moveFriend || q == null) return;
         switch (q.Id, Session.ActiveStep.Id)
         {
             case ("kinder-q2", "slide" or "share"): PlaceFriend(StoryStage.Playground + new Vector3(0.6f, 0, -0.6f), StoryStage.Playground + new Vector3(-3, 0, -4)); break;
+            case ("middle-q2", "storage"): PlaceFriend(StoryStage.Storage + new Vector3(1.3f, 0, -0.4f), StoryStage.Storage + new Vector3(0, 0, -3)); break;
+            case ("middle-q2", "alley"): PlaceFriend(StoryStage.Shutter + new Vector3(1.0f, 0, -1.7f), StoryStage.Shutter + new Vector3(0, 0, -6)); break;
+            case ("middle-q2", "tape"): PlaceFriend(StoryStage.MusicFront + new Vector3(1.6f, 0, -0.3f), StoryStage.MusicFront + new Vector3(0, 0, -4)); break;
             case ("kinder-q2", "pond"): PlaceFriend(StoryStage.Pond + new Vector3(1.9f, 0, 0.5f), StoryStage.Pond); break;
         }
     }
