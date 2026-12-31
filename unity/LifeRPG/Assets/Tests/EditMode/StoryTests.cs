@@ -290,6 +290,16 @@ namespace LifeRpg.Tests
             Assert.AreEqual(1, s.Save.Diary.Count(d => d.Text.Contains("첫 줄은 삐뚤빼뚤하다")), "한 번만");
         }
 
+        [Test] public void 무늬_없는_밴드는_고등_메인을_끝낸_다음_날부터_찬다()
+        {
+            var s = At(11, 1);
+            Assert.IsFalse(s.HasPlainBand, "이야기 전");
+            s.Save.StorySeen["high-main"] = s.Day;
+            Assert.IsFalse(s.HasPlainBand, "그날은 아직");
+            s.C.Turn += 3;
+            Assert.IsTrue(s.HasPlainBand, "다음 날");
+        }
+
         [Test] public void 에필로그는_메인_뒤_세_밤과_두_길_중_하나로_쉴_때_열린다()
         {
             LifeSession With(int level, int day, Action<SaveData> set = null)

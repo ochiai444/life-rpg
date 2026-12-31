@@ -110,6 +110,9 @@ public partial class LifeGame : MonoBehaviour
         Begin(SaveData.FreshRun(string.IsNullOrWhiteSpace(name) ? "모험가" : name.Trim(), look, keep));
     }
 
+    /// <summary>이야기 바로 보기: 본편 저장 대신 다른 폴더에 저장한다</summary>
+    public void UseStore(SaveStore store) { Store = store; Loaded = null; }
+
     public void Persist()
     {
         if (Session == null) return;

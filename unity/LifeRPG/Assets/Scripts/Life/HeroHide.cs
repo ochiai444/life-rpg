@@ -11,6 +11,7 @@ public sealed class HeroHide
     HeroRig rig;
     Part part;
     SkinnedMeshRenderer whole, headless;
+    Mesh from;   // 머리를 뺀 사본의 원본
     readonly Dictionary<Mesh, Mesh> cut = new();
 
     public void Set(HeroRig hero, Part want)
@@ -23,6 +24,7 @@ public sealed class HeroHide
             rig = hero;
             whole = rig ? rig.GetComponentInChildren<SkinnedMeshRenderer>(true) : null;
         }
+        if (headless && whole && whole.sharedMesh != from) headless.sharedMesh = Headless(whole);   // 옷차림(손목 밴드)이 바뀌었다
         if (want != part) Apply(want);
     }
 
@@ -52,7 +54,7 @@ public sealed class HeroHide
 
     Mesh Headless(SkinnedMeshRenderer r)
     {
-        var src = r.sharedMesh;
+        var src = from = r.sharedMesh;
         if (cut.TryGetValue(src, out var done)) return done;
         var hide = new bool[r.bones.Length];
         for (int i = 0; i < hide.Length; i++) hide[i] = rig.neck && r.bones[i] && r.bones[i].IsChildOf(rig.neck);

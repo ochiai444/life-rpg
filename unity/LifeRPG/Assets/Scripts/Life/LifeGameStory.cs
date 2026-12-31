@@ -46,6 +46,7 @@ public partial class LifeGame
     {
         RefreshMain(moveFriend);
         PlaceQuests(moveFriend);
+        HeroBand.Set(player.hero, Session.HasPlainBand);
     }
 
     void RefreshMain(bool moveFriend)

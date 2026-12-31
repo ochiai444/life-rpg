@@ -17,6 +17,9 @@ namespace LifeRpg.Core
         /// <summary>지금 할 단계 (없으면 null)</summary>
         public StoryStep ActiveStep => ActiveStory is { } e && Save.StoryStep >= 0 && Save.StoryStep < e.Steps.Count ? e.Steps[Save.StoryStep] : null;
 
+        /// <summary>코치가 준 무늬 없는 밴드: 고등 메인을 끝낸 다음 날부터 오른쪽 손목에 찬다</summary>
+        public bool HasPlainBand => Save.StorySeen.TryGetValue("high-main", out var day) && Day > day;
+
         public bool StorySeen(string id) => Save.StorySeen.ContainsKey(id);
         public bool StoryDone(string id, string part) => Save.StoryDone.Contains(id + "/" + part);
         void MarkStory(StoryEvent e, string part) { if (!StoryDone(e.Id, part)) Save.StoryDone.Add(e.Id + "/" + part); }
