@@ -50,6 +50,8 @@ public partial class LifeGame
         FreeThrow = gameObject.AddComponent<FreeThrowView>();
         BookRead = gameObject.AddComponent<BookView>();
         BookRead.Build(mg.transform);
+        Talk = gameObject.AddComponent<TalkView>();
+        Talk.Build(mg.transform);
         FreeThrow.Build(mg.transform);
         var fc = UiKit.Canvas("FadeUI", 30);
         fade = UiKit.Img(fc.transform, "Fade", Color.black, C, Vector2.zero, Vector2.zero);
@@ -403,12 +405,11 @@ public partial class LifeGame
             int? next = info.Resident != null ? Session.Data.StoryHearts.Cast<int?>().FirstOrDefault(x => x > h) : null;
             Row("💬 이야기하기   " + (talked ? "(오늘은 이미 하트를 받았어요)" : $"(하트 +1{(next != null ? $" · {next}개면 숨은 이야기" : "")})"), 76, null, ("이야기하기", () =>
             {
-                var o = Session.Talk(npc);
-                friendLine = o.Line + (o.Gained > 0 ? $"  (❤ +{o.Gained})" : "") + (o.Reward > 0 ? $"\n고마워! 이거 받아! 🪙 +{o.Reward}" : "");
-                pending.AddRange(o.Stories);
-                Sfx.I?.Play("good");
-                Persist();
-                Redraw();
+                var gifted = pending.ToList();   // 선물로 먼저 열린 이야기는 대화가 끝난 뒤에 같이
+                pending.Clear();
+                afterModal = null;
+                CloseModal();
+                StartTalk(npc, gifted);
             }, true));
             int gifts = Session.Count("gift");
             Row($"🎁 선물 주기   (가진 선물 {gifts}개 · 하트 +{Extras.GiftHearts})", 76, null, ("선물 주기", () =>
@@ -440,6 +441,30 @@ public partial class LifeGame
     }
 
     Action afterModal;
+
+    /// <summary>고르는 대화: 두 사람이 마주 서고 카메라가 가까이 간다. 하트는 예전처럼 하루 한 번 +1 (대답과 상관없음)</summary>
+    public void StartTalk(string npc, List<ResidentStory> earlier = null)
+    {
+        npcFigures.TryGetValue(npc, out var fig);
+        var info = Session.Npc(npc);
+        var run = Session.BeginTalk(npc);
+        Persist();
+        State = Mode.Minigame;
+        hudRoot.gameObject.SetActive(false);
+        labelRoot.gameObject.SetActive(false);
+        toastRoot.gameObject.SetActive(false);   // 알림이 두 사람을 가리지 않게 (대화가 끝나면 다시)
+        Talk.Begin(run, player, fig, r =>
+        {
+            labelRoot.gameObject.SetActive(true);
+            toastRoot.gameObject.SetActive(true);
+            hudRoot.gameObject.SetActive(true);
+            State = Mode.Play;
+            Persist();
+            var stories = (earlier ?? new List<ResidentStory>()).Concat(r != null ? r.Outcome.Stories : new List<ResidentStory>()).ToList();
+            if (stories.Count > 0)
+                ShowCards(stories.Select(st => new StoryCard { Emblem = info.Face, Title = $"{info.Name}: {st.Title}", Text = $"{st.Text}\n\n🪙 +{st.Coins} 코인 · 📖 이야기 수집", Tone = "mint", Confetti = true }).ToList(), null);
+        });
+    }
 
     void LateUpdate()
     {

@@ -1,6 +1,7 @@
 // 데이터 파일(Resources/Data/*.json)에서 읽는 대사 · 퀘스트 · 주민 · 상점.
 // 일상 대사(daily_talk.json, docs/content 에서 옮김)는 읽을 때 친구 · 주민의 하트 단계별 대사 뒤에 이어 붙이고,
 // 날씨 · 시간대 · 시기 조건이 붙은 대사는 Conditional 에 따로 둔다 (고르는 것은 Extras.DailyLine).
+// 고르는 대화(conversations.json, docs/content 에서 옮김): 하트 단계마다 대화 3개, NPC 말 → 대답 2~3개 → 반응 (→ 이어지는 말).
 // Core 는 UnityEngine 을 모르므로 파일 내용을 문자열로 받는다 (Unity 는 Resources, 테스트는 파일에서 읽어 넘긴다).
 using System;
 using System.Collections.Generic;
@@ -26,6 +27,32 @@ namespace LifeRpg.Core
         }
     }
 
+    /// <summary>고르는 대답 하나. tone 은 성격 차이일 뿐 점수가 아니다 (하트에 영향 없음)</summary>
+    public sealed class ConvChoice
+    {
+        public string Tone = "", Text = "", Reply = "";
+        public Dictionary<string, string> TextByStage = new();
+        /// <summary>고르면 기억해 두는 값 (memory id → value). 없으면 null</summary>
+        public string RememberMemory, RememberValue;
+        public string TextFor(string stage) => stage != null && TextByStage.TryGetValue(stage, out var t) ? t : Text;
+    }
+
+    public sealed class ConvStep
+    {
+        public string Npc = "";
+        public List<ConvChoice> Choices = new();
+    }
+
+    /// <summary>고르는 대화: First(NPC 말 → 대답) 뒤에 Next 가 있으면 한 번 더. Recall 이 있으면 예전에 고른 값에 맞춰 첫마디가 바뀐다</summary>
+    public sealed class Conversation
+    {
+        public string Id;
+        public ConvStep First = new();
+        public ConvStep Next;
+        public string RecallMemory;
+        public Dictionary<string, string> RecallLines = new();
+    }
+
     public sealed class Friend
     {
         public string Id, Name, Look, Face;
@@ -33,6 +60,10 @@ namespace LifeRpg.Core
         public string[][] Lines;
         /// <summary>하트 단계별 조건 대사</summary>
         public TalkLine[][] Conditional = Array.Empty<TalkLine[]>();
+        /// <summary>하트 단계별 고르는 대화</summary>
+        public Conversation[][] Conversations = Array.Empty<Conversation[]>();
+        /// <summary>일상 대사 뒤에 붙이는 짧은 대답</summary>
+        public List<ConvChoice> QuickReplies = new();
     }
 
     public sealed class Talk
@@ -73,6 +104,8 @@ namespace LifeRpg.Core
         public double X, Z;
         public string[][] Lines;
         public TalkLine[][] Conditional = Array.Empty<TalkLine[]>();
+        public Conversation[][] Conversations = Array.Empty<Conversation[]>();
+        public List<ConvChoice> QuickReplies = new();
         public SortedDictionary<int, ResidentStory> Stories = new();
     }
 
@@ -201,6 +234,10 @@ namespace LifeRpg.Core
             try { daily = read("daily_talk"); } catch (Exception) { }   // 없으면 원래 대사만
             if (!string.IsNullOrEmpty(daily)) AddDailyTalk(d, MiniJson.Parse(daily));
 
+            string convs = null;
+            try { convs = read("conversations"); } catch (Exception) { }   // 없으면 일상 대사만
+            if (!string.IsNullOrEmpty(convs)) AddConversations(d, MiniJson.Parse(convs));
+
             string books = null;
             try { books = read("books"); } catch (Exception) { }
             if (!string.IsNullOrEmpty(books))
@@ -254,6 +291,57 @@ namespace LifeRpg.Core
                 res.Conditional = Conditional(J.Get(r, "conditional"));
             }
         }
+
+        /// <summary>고르는 대화: friends 는 시기, residents 는 id 로 맞춘다</summary>
+        static void AddConversations(GameData d, object cv)
+        {
+            if (J.Get(cv, "friends") is Dictionary<string, object> fr)
+                foreach (var kv in fr)
+                {
+                    if (!d.Friends.TryGetValue(Rules.ParseStage(kv.Key), out var f) || f.Id != J.Str(kv.Value, "id")) continue;
+                    f.Conversations = Convs(J.Get(kv.Value, "conversations"));
+                    f.QuickReplies = Choices(J.Get(kv.Value, "quickReplies"));
+                }
+            foreach (var r in J.Arr(J.Get(cv, "residents")) ?? new List<object>())
+            {
+                var res = d.Residents.FirstOrDefault(x => x.Id == J.Str(r, "id"));
+                if (res == null) continue;
+                res.Conversations = Convs(J.Get(r, "conversations"));
+                res.QuickReplies = Choices(J.Get(r, "quickReplies"));
+            }
+        }
+
+        static Conversation[][] Convs(object o) =>
+            (J.Arr(o) ?? new List<object>()).Select(tier => (J.Arr(tier) ?? new List<object>()).Select(c =>
+            {
+                var conv = new Conversation
+                {
+                    Id = J.Str(c, "id"),
+                    First = new ConvStep { Npc = J.Str(c, "npc", ""), Choices = Choices(J.Get(c, "choices")) },
+                };
+                var next = J.Get(c, "next");
+                if (next is Dictionary<string, object>)
+                    conv.Next = new ConvStep { Npc = J.Str(next, "npc", ""), Choices = Choices(J.Get(next, "choices")) };
+                var recall = J.Get(c, "recall");
+                if (recall is Dictionary<string, object>)
+                {
+                    conv.RecallMemory = J.Str(recall, "memory");
+                    if (J.Get(recall, "lines") is Dictionary<string, object> lines)
+                        foreach (var kv in lines) if (kv.Value is string line) conv.RecallLines[kv.Key] = line;
+                }
+                return conv;
+            }).Where(c => c.Id != null && c.First.Choices.Count > 0).ToArray()).ToArray();
+
+        static List<ConvChoice> Choices(object o) =>
+            (J.Arr(o) ?? new List<object>()).Select(ch =>
+            {
+                var c = new ConvChoice { Tone = J.Str(ch, "tone", ""), Text = J.Str(ch, "text", ""), Reply = J.Str(ch, "reply", "") };
+                if (J.Get(ch, "textByStage") is Dictionary<string, object> tb)
+                    foreach (var kv in tb) if (kv.Value is string t) c.TextByStage[kv.Key] = t;
+                var rem = J.Get(ch, "remember");
+                if (rem is Dictionary<string, object>) { c.RememberMemory = J.Str(rem, "memory"); c.RememberValue = J.Str(rem, "value"); }
+                return c;
+            }).ToList();
 
         static string[][] Append(string[][] a, string[][] b) =>
             Enumerable.Range(0, Math.Max(a.Length, b.Length))

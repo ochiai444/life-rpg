@@ -241,13 +241,14 @@ namespace LifeRpg.Core
         {
             if (ActionFor(key) == null) return null;
             var act = Activities.Make(Stage.Key, key, variant, rng ?? JsRandom.FromSystem(random), Data, LastBook);
-            if (act.Game is BookGame bg) LastBook = bg.Book.Id;
+            if (act.Game is BookGame bg) Save.LastBook = bg.Book.Id;
             return act;
         }
 
         public string ActionTitle(ActionKey key, string variant = null) => variant == "memory" ? "도서관 공부" : variant == "book" ? "도서관 책 읽기" : ActionFor(key)?.Name ?? "";
         /// <summary>책 읽기에서 방금 읽은 책 (저장하지 않는다)</summary>
-        public string LastBook { get; private set; }
+        /// <summary>방금 읽은 책 (저장된다: 다시 켜도 같은 책이 연달아 나오지 않는다)</summary>
+        public string LastBook => Save.LastBook;
 
         /// <summary>동네 사람들과 쌓은 하트 합, 알바 횟수 (엔딩에 쓰인다)</summary>
         public LifeContext Context() => new LifeContext(Data.Residents.Sum(r => Save.Hearts.TryGetValue(r.Id, out var h) ? h : 0), Save.Jobs);
@@ -420,29 +421,64 @@ namespace LifeRpg.Core
             return (hearts - before, reward, stories);
         }
 
-        /// <summary>주민 · 친구마다 방금 한 말 (저장하지 않는다)</summary>
-        readonly Dictionary<string, string> lastLine = new();
-
-        public TalkOutcome Talk(string id)
+        /// <summary>이야기하기 한 번의 하트 · 보상: 하루 한 번 +1 (예전 그대로)</summary>
+        TalkOutcome TalkHearts(NpcInfo info)
         {
-            var info = Npc(id);
-            int day = Day;
             var o = new TalkOutcome();
-            if (!Save.TalkedDay.TryGetValue(info.Key, out var talked) || talked != day)
+            if (!Save.TalkedDay.TryGetValue(info.Key, out var talked) || talked != Day)
             {
-                Save.TalkedDay[info.Key] = day;
+                Save.TalkedDay[info.Key] = Day;
                 (o.Gained, o.Reward, o.Stories) = AddNpcHearts(info, 1);
             }
             OnQuest(QuestEvent.Of("talk"));
             AfterChange();
-            int h = Hearts(info.Key);
-            // 일상 대사: 하트 단계 대사 전부 + 날씨 · 시간대 · 시기에 맞는 대사, 방금 한 말은 바로 다시 안 나온다
+            return o;
+        }
+
+        /// <summary>일상 대사: 하트 단계 대사 전부 + 날씨 · 시간대 · 시기에 맞는 대사, 방금 한 말(저장됨)은 바로 다시 안 나온다</summary>
+        string NextDailyLine(NpcInfo info, Rng rng)
+        {
             var lines = info.Friend != null ? info.Friend.Lines : info.Resident.Lines;
             var cond = info.Friend != null ? info.Friend.Conditional : info.Resident.Conditional;
-            lastLine.TryGetValue(info.Key, out var last);
-            o.Line = Extras.DailyLine(lines, cond, h, Extras.WeatherIds[(int)Weather], Slot, Rules.Id(Stage.Key), last, JsRandom.FromSystem(random));
-            lastLine[info.Key] = o.Line;
+            Save.LastLine.TryGetValue(info.Key, out var last);
+            var line = Extras.DailyLine(lines, cond, Hearts(info.Key), Extras.WeatherIds[(int)Weather], Slot, Rules.Id(Stage.Key), last, rng);
+            Save.LastLine[info.Key] = line;
+            return line;
+        }
+
+        public TalkOutcome Talk(string id)
+        {
+            var info = Npc(id);
+            var o = TalkHearts(info);
+            o.Line = NextDailyLine(info, JsRandom.FromSystem(random));
             return o;
+        }
+
+        /// <summary>고르는 대화 시작: 하트는 예전처럼 하루 한 번 +1, 대화는 지금 하트 단계의 것 중 방금 한 대화가 아닌 것</summary>
+        public TalkRun BeginTalk(string id, Rng rng = null)
+        {
+            rng ??= JsRandom.FromSystem(random);
+            var info = Npc(id);
+            var o = TalkHearts(info);
+            int tier = Extras.HeartTier(Hearts(info.Key));
+            var all = info.Friend != null ? info.Friend.Conversations : info.Resident.Conversations;
+            var quick = info.Friend != null ? info.Friend.QuickReplies : info.Resident.QuickReplies;
+            var convs = tier < all.Length ? all[tier] : Array.Empty<Conversation>();
+            Save.LastTalk.TryGetValue(info.Key, out var last);
+            string pick = TalkRun.PickId(convs, quick.Count > 0, last, rng);
+            Save.LastTalk[info.Key] = pick;
+            string stage = Rules.Id(Stage.Key);
+            var conv = Array.Find(convs, c => c.Id == pick);
+            if (conv == null)
+            {
+                o.Line = NextDailyLine(info, rng);
+                return new TalkRun(Save, info, stage, o, null, o.Line, TalkRun.PickQuick(quick, rng));
+            }
+            string line = conv.First.Npc;
+            if (conv.RecallMemory != null && Save.TalkMemory.TryGetValue(conv.RecallMemory, out var v) && conv.RecallLines.TryGetValue(v, out var recalled))
+                line = recalled;
+            o.Line = line;
+            return new TalkRun(Save, info, stage, o, conv, line, conv.First.Choices);
         }
 
         public TalkOutcome GiveGift(string id)

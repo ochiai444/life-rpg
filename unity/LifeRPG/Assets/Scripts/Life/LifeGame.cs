@@ -32,6 +32,7 @@ public partial class LifeGame : MonoBehaviour
     public MinigameView Minigame { get; private set; }
     public FreeThrowView FreeThrow { get; private set; }
     public BookView BookRead { get; private set; }
+    public TalkView Talk { get; private set; }
     public bool InHome => Session != null && Session.Stage.Key == StageKey.Baby;
 
     static readonly Dictionary<StageKey, string> Places = new()

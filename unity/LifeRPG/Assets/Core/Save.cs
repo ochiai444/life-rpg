@@ -71,6 +71,13 @@ namespace LifeRpg.Core
         public bool Luck;
         public Dictionary<string, int> Hearts = new();
         public Dictionary<string, int> TalkedDay = new();
+        /// <summary>고르는 대화: 고른 대답(대화 id[/next] → 몇 번째), 기억해 둔 값(memory id → value),
+        /// NPC 마다 방금 한 대화 id 와 일상 대사, 방금 읽은 책. 예전 저장에는 없으니 빈 값으로 읽는다 (버전은 그대로 2)</summary>
+        public Dictionary<string, int> TalkAnswers = new();
+        public Dictionary<string, string> TalkMemory = new();
+        public Dictionary<string, string> LastTalk = new();
+        public Dictionary<string, string> LastLine = new();
+        public string LastBook;
         public int Pets;
         public int PetDayDay, PetDayCount;
         public QuestState Quests = new();
@@ -141,6 +148,11 @@ namespace LifeRpg.Core
                 ["luck"] = Luck,
                 ["hearts"] = Hearts.ToDictionary(kv => kv.Key, kv => (object)kv.Value),
                 ["talkedDay"] = TalkedDay.ToDictionary(kv => kv.Key, kv => (object)kv.Value),
+                ["talkAnswers"] = TalkAnswers.ToDictionary(kv => kv.Key, kv => (object)kv.Value),
+                ["talkMemory"] = TalkMemory.ToDictionary(kv => kv.Key, kv => (object)kv.Value),
+                ["lastTalk"] = LastTalk.ToDictionary(kv => kv.Key, kv => (object)kv.Value),
+                ["lastLine"] = LastLine.ToDictionary(kv => kv.Key, kv => (object)kv.Value),
+                ["lastBook"] = LastBook,
                 ["pets"] = Pets,
                 ["petDay"] = new Dictionary<string, object> { ["day"] = PetDayDay, ["count"] = PetDayCount },
                 ["quests"] = new Dictionary<string, object>
@@ -263,6 +275,11 @@ namespace LifeRpg.Core
             s.Luck = J.Bool(r, "luck");
             s.Hearts = IntMap(J.Get(r, "hearts"));
             s.TalkedDay = IntMap(J.Get(r, "talkedDay"));
+            s.TalkAnswers = IntMap(J.Get(r, "talkAnswers"));
+            s.TalkMemory = StrMap(J.Get(r, "talkMemory"));
+            s.LastTalk = StrMap(J.Get(r, "lastTalk"));
+            s.LastLine = StrMap(J.Get(r, "lastLine"));
+            s.LastBook = J.Str(r, "lastBook");
             s.Pets = J.Int(r, "pets");
             s.PetDayDay = J.Int(J.Get(r, "petDay"), "day");
             s.PetDayCount = J.Int(J.Get(r, "petDay"), "count");
