@@ -1,7 +1,7 @@
 // 본편 농구 미니게임 화면: 농구장 골대 앞에서 피규어 주인공이 직접 자유투를 던진다.
 // 규칙 · 궤적 · 판정은 Core 의 FreeThrowGame / FreeThrowSim (같은 입력이면 같은 결과). 여기서는 그 궤적을 그대로 보여 준다.
 //   Space 를 누르면 무릎을 굽히며 공을 이마 위로 올리고(힘이 찰수록 더 깊이, 소리가 높아짐), 떼면 다리를 펴며 던진다.
-//   힘 막대 · 바늘 · 성공 구간은 없다. 카메라는 던지는 사람 옆 뒤에서 골대와 공을 함께 본다.
+//   화면 아래 힘 게이지(PowerGauge)는 차오르기만 하고 정답 칸 · 성공 구간은 없다. 바로 전에 던진 힘만 선으로 남긴다. 카메라는 던지는 사람 옆 뒤에서 골대와 공을 함께 본다.
 using System;
 using LifeRpg.Core;
 using Unity.Cinemachine;
@@ -38,7 +38,8 @@ public class FreeThrowView : MonoBehaviour
 
     // UI
     RectTransform root;
-    Text title, help, info, result, big;
+    Text title, help, result, big;
+    PowerGauge gauge;
     Image[] pips;
     Text practiceTag;
 
@@ -53,12 +54,13 @@ public class FreeThrowView : MonoBehaviour
         title.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(3, -3);
         help = UiKit.Label(root, "Help", "", 26, UiKit.Ink, TextAnchor.MiddleCenter, top, new Vector2(0, -104), new Vector2(1400, 40));
         help.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(2, -2);
-        practiceTag = UiKit.Label(root, "Practice", "연습", 24, UiKit.Soft, TextAnchor.MiddleCenter, top, new Vector2(-210, -152), new Vector2(80, 36));
+        // 연습 · 결과 표시 뒤 어두운 판 (낮 하늘에 묻히지 않게)
+        UiKit.Img(root, "Pips Plate", new Color(UiKit.Fill.r, UiKit.Fill.g, UiKit.Fill.b, 0.85f), top, new Vector2(-38, -152), new Vector2(470, 54), UiKit.Cut);
+        practiceTag = UiKit.Label(root, "Practice", "연습", 24, UiKit.Ink, TextAnchor.MiddleCenter, top, new Vector2(-210, -152), new Vector2(80, 36));
         pips = new Image[6];
         for (int i = 0; i < 6; i++)
             pips[i] = UiKit.Img(root, "Pip" + i, Empty, top, new Vector2(i == 0 ? -150 : -90 + i * 50, -152), i == 0 ? new Vector2(26, 26) : new Vector2(34, 34), UiKit.Cut);
-        info = UiKit.Label(root, "Info", "", 34, UiKit.Ink, TextAnchor.MiddleLeft, new Vector2(0, 0), new Vector2(60, 70), new Vector2(700, 50), true);
-        info.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(2, -2);
+        gauge = PowerGauge.Create(root);
         result = UiKit.Label(root, "Result", "", 64, Palette.Hazard, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0, 250), new Vector2(1000, 90), true);
         result.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(4, -4);
         big = UiKit.Label(root, "Big", "", 140, Palette.Sodium, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0, 40), new Vector2(1400, 200), true);
@@ -121,6 +123,8 @@ public class FreeThrowView : MonoBehaviour
         IconText.Set(help, helpText);
         result.text = "";
         foreach (var p in pips) p.color = Empty;
+        help.gameObject.SetActive(true);
+        gauge.Clear();
         root.gameObject.SetActive(true);
         root.SetAsLastSibling();
         Sfx.I?.Play("open");
@@ -210,6 +214,7 @@ public class FreeThrowView : MonoBehaviour
             }
         }
         Track(dt);
+        gauge.SetPower((float)Game.Power, Game.Holding && endTimer < 0);
         Sound();
         PlaceCamera(1 - Mathf.Exp(-4f * dt));
         if (resultT > 0) { resultT -= dt; if (resultT <= 0) result.text = ""; }
@@ -240,6 +245,7 @@ public class FreeThrowView : MonoBehaviour
             heldAtRelease = ball.position;
             spin = 720;
             Sfx.I?.Play("swish", 0.35f);
+            help.gameObject.SetActive(false);   // 연습 공을 던지면 설명은 숨긴다
         }
         var phase = Game.Phase;
         if (phase != lastPhase)
@@ -293,6 +299,8 @@ public class FreeThrowView : MonoBehaviour
         resultT = 1.6f;
         int i = Game.Results.Count - 1;
         if (i < pips.Length) pips[i].color = Tint(s.Outcome);
+        var feel = FreeThrowSim.Feel(Game.Config, s);
+        gauge.Mark((float)s.Power, FreeThrowSim.Label(feel), feel == ShotFeel.In ? Palette.Social : UiKit.Ink);
         if (!Game.IsPractice && s.Made) Sfx.I?.Play(s.Outcome == ShotOutcome.Clean ? "great" : "good", 0.6f);
     }
 
@@ -306,8 +314,8 @@ public class FreeThrowView : MonoBehaviour
 
     void UpdateInfo()
     {
-        string which = Game.IsPractice ? "연습 공" : $"{Game.Shot} / {Game.Config.Shots}";
-        info.text = $"{which}   ·   {Game.Distance:0.0} m";
+        gauge.SetCaption(Game.IsPractice ? "연습" : $"{Game.Shot} / {Game.Config.Shots}");
+        gauge.SetValue($"{Game.Distance:0.0}m");
     }
 
     /// <summary>힘이 찰수록 높아지는 소리 (끝까지 차면 떨린다)</summary>
@@ -318,7 +326,7 @@ public class FreeThrowView : MonoBehaviour
         if (!on && charge.isPlaying) charge.Stop();
         if (!on) return;
         float p = (float)Game.Power;
-        charge.pitch = 0.55f + 1.25f * p + (p >= 1 ? 0.04f * Mathf.Sin(Time.time * 50) : 0);
+        charge.pitch = 0.55f + 1.25f * p + (p >= 1 ? 0.04f * PowerGauge.Shake(Time.time) : 0);
         charge.volume = (0.05f + 0.22f * p) * (Sfx.I ? Sfx.I.sfxVolume : 0.7f);
     }
 
@@ -361,7 +369,7 @@ public class FreeThrowView : MonoBehaviour
             {
                 float lift = Mathf.SmoothStep(0, 1, Mathf.Clamp01((float)Game.HoldTime / 0.28f));
                 ballPos = Vector3.Lerp(chest, set, lift);
-                if (Game.Power >= 1) ballPos += side * (0.004f * Mathf.Sin(Time.time * 47));   // 너무 오래 쥐면 떨린다
+                if (Game.Power >= 1) ballPos += side * (0.004f * PowerGauge.Shake(Time.time));   // 너무 오래 쥐면 떨린다
                 break;
             }
             case FreeThrowGame.Phases.Flight when cur != null:

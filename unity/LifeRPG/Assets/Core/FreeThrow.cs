@@ -9,6 +9,9 @@ using System.Collections.Generic;
 
 namespace LifeRpg.Core
 {
+    /// <summary>던진 힘이 어땠는지 (힘 게이지에 남기는 말): 짧음 · 들어감 · 넘어감</summary>
+    public enum ShotFeel { Short, In, Long }
+
     /// <summary>한 번 던진 공의 결과</summary>
     public enum ShotOutcome
     {
@@ -265,6 +268,20 @@ namespace LifeRpg.Core
             path.ResultTime = made ? madeT : belowT >= 0 ? Math.Max(belowT, lastContact) : path.Duration;
             return path;
         }
+
+        /// <summary>
+        /// 던진 힘이 짧았는지 · 알맞았는지 · 셌는지. 들어갔으면 들어감, 안 닿았으면 그 방향,
+        /// 림 맞고 나왔으면 림 가운데를 지나는 힘보다 약했는지 셌는지로 나눈다. (판정은 그대로, 게이지에 남기는 말만)
+        /// </summary>
+        public static ShotFeel Feel(FreeThrowConfig c, ShotPath s) => s.Outcome switch
+        {
+            ShotOutcome.Clean or ShotOutcome.RimIn => ShotFeel.In,
+            ShotOutcome.Short => ShotFeel.Short,
+            ShotOutcome.Long => ShotFeel.Long,
+            _ => s.Power < IdealPower(c, s.Distance) ? ShotFeel.Short : ShotFeel.Long,
+        };
+
+        public static string Label(ShotFeel f) => f switch { ShotFeel.Short => "짧음", ShotFeel.In => "들어감", _ => "넘어감" };
 
         /// <summary>림 가운데를 지나는 힘 (테스트 · 데모용. 게임 화면에는 보이지 않는다)</summary>
         public static double IdealPower(FreeThrowConfig c, double distance)

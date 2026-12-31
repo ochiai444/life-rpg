@@ -189,6 +189,26 @@ namespace LifeRpg.Tests
             Assert.IsTrue(FreeThrowSim.Simulate(cfg, 4.2, rimIn).Made);
         }
 
+        [Test] public void 게이지에_남기는_말은_짧음_들어감_넘어감()
+        {
+            for (double d = cfg.DistanceMin; d <= cfg.DistanceMax + 1e-9; d += 0.4)
+            {
+                double ideal = FreeThrowSim.IdealPower(cfg, d);
+                for (int i = 0; i <= 400; i++)
+                {
+                    var s = FreeThrowSim.Simulate(cfg, d, i / 400.0);
+                    var f = FreeThrowSim.Feel(cfg, s);
+                    if (s.Made) Assert.AreEqual(ShotFeel.In, f);
+                    else if (s.Outcome == ShotOutcome.Short) Assert.AreEqual(ShotFeel.Short, f);
+                    else if (s.Outcome == ShotOutcome.Long) Assert.AreEqual(ShotFeel.Long, f);
+                    else Assert.AreEqual(s.Power < ideal ? ShotFeel.Short : ShotFeel.Long, f);
+                }
+            }
+            Assert.AreEqual("짧음", FreeThrowSim.Label(ShotFeel.Short));
+            Assert.AreEqual("들어감", FreeThrowSim.Label(ShotFeel.In));
+            Assert.AreEqual("넘어감", FreeThrowSim.Label(ShotFeel.Long));
+        }
+
         [Test] public void 들어가는_구간은_어느_거리에서도_0초12_이상()
         {
             const int N = 2000;
