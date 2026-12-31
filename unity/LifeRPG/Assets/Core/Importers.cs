@@ -162,6 +162,7 @@ namespace LifeRpg.Core
             foreach (var kv in current.Endings) if (!next.Endings.ContainsKey(kv.Key)) next.Endings[kv.Key] = kv.Value;
             next.Volume = current.Volume;
             next.Muted = current.Muted;
+            next.Camera = current.Camera.Copy();
             if (string.IsNullOrEmpty(next.Seed)) next.Seed = JsRandom.NewSeed();
             return next;
         }

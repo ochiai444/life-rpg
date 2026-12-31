@@ -100,6 +100,7 @@
 목표 그림 `docs/design/concepts/01-key-art.png`, `03-town.png`. 게임 규칙 · 캐릭터 모양 · 시즌 모드(Town 씬)는 그대로. 씬은 `AgentScripts/BuildLife.cs` 로만 만든다.
 
 - [x] 1. 카메라: Cinemachine 3 어깨 뒤 시점, 오른쪽 버튼 끌기 · 스틱 회전, 벽에 막히면 당겨 옴, 이동은 카메라 방향 기준. 거리 · 높이 · 회전 속도 등은 `Assets/Resources/Life/CameraSettings.asset` 한곳 (인스펙터에서 바꾸면 바로 적용, 빌더가 다시 만들지 않음).
+  - 이후 바뀜: V(패드 Select)로 3인칭 가까이 → 멀리 → 1인칭 → 2인칭. 버튼 없이 마우스로 돌리고 Alt 를 누르는 동안 커서가 나온다. 휠은 3인칭 거리, 감도 · 위아래 반전은 메뉴, 고른 값은 저장의 `settings.camera`. 해 보기 `AgentScripts/TryCamera.cs`, 검사 `AgentScripts/CheckCamera.cs`.
 - [x] 2. 배치: 농구장 철망(남 5 m · 동 3 m 문) · 벤치 · 조명탑 · 낙서벽, 상점가 보도 · 연석 · 차도 · 횡단보도, 빵집 · 카페 사이 막다른 골목, 가게 차양 · 창틀 · 실외기 · 옥상 물탱크 · 세로 네온, 전봇대 · 전선. 막힘 검사 `AgentScripts/CheckLifeReach.cs` (자리 15 · 주민 5 모두 닿음).
 - [x] 3. 바닥: 절차 텍스처 젖은 아스팔트(웅덩이 = 매끈함 높음) · 엇갈린 보도블록 · 코트 바닥 · 철망 (`Assets/Textures/Life`).
 - [x] 4. 조명: 상점가 나트륨 스폿 가로등 3, 조명탑 스폿 2(높음에서 그림자), 진열창 · 네온 · 골목 · 낙서벽 불빛, 위층 창문 밝기 세 가지. 비물리 감쇠(거리 제곱)라 높이 7 m 조명탑은 세기 90.
