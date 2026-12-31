@@ -213,6 +213,7 @@ public partial class LifeGame
         StoryEvent finished = null;
         while (true)
         {
+            StorySet.FillPower = 1;
             Stand(step, friend);
             StorySet.Fill(!InHome && (storyLight ?? Session.C.Turn % Rules.Slots.Length) == 2 ? 1 : 0);
             if (Session.Stage.Key == StageKey.Kinder && step.Rewind != StorySet.InRewind) StorySet.Rewind(step.Rewind);
@@ -227,6 +228,8 @@ public partial class LifeGame
             step = Session.ActiveStep;
             if (finished != null || step == null || !step.ChainsAfter(prev)) break;
         }
+        // 사람과 꾸밈의 자리가 바뀌는 순간은 잠깐 어둠으로 가린다
+        if (!Story.Aborted && next == null && !InHome && Session.Stage.Key != StageKey.Kinder) { Story.Dark(1, 0.35f); yield return new WaitForSeconds(0.4f); }
         autoArmed = !Story.Aborted;
         bool stay = next != null && !first;   // 다음 날 장면이 막 끝났으면 민준은 그대로 성 옆에
         CloseStoryScreen();

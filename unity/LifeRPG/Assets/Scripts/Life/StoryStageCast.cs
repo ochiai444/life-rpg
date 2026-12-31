@@ -17,7 +17,7 @@ public partial class StoryStage
     public Vector3 Home = new(200, 0, 0);
 
     /// <summary>연출 표 전부. 앞부분이 같은 글이 두 표에 있으면 앞의 표가 이긴다</summary>
-    public static Dictionary<string, string>[] AllFx => allFx ??= new[] { Fx, FxBaby, FxElementary, FxMiddle };
+    public static Dictionary<string, string>[] AllFx => allFx ??= new[] { Fx, FxBaby, FxElementary, FxMiddle, FxHigh };
     static Dictionary<string, string>[] allFx;   // 파일이 여럿이라 만들어지는 차례를 믿지 않고 처음 쓸 때 모은다
 
     IEnumerator PlayMore(string fx)
@@ -178,6 +178,8 @@ public partial class StoryStage
     }
 
     Light fill;
+    /// <summary>이 장면의 등 세기 (다른 조명이 있으면 줄인다). 장면을 새로 잡을 때마다 1 로 돌아온다</summary>
+    public float FillPower = 1;
     /// <summary>저녁 장면에서 얼굴이 보이게 카메라 옆에서 비추는 따뜻한 등. 0 이면 끈다</summary>
     public void Fill(float k)
     {
@@ -191,7 +193,7 @@ public partial class StoryStage
             fill.range = 9;
             fill.color = Palette.Hex(0xFFDDB4);
         }
-        fill.intensity = 7 * k;
+        fill.intensity = 7 * k * FillPower;
         fill.transform.position = camPos + cam.transform.forward * 1.6f + cam.transform.right * 0.9f + Vector3.up * 0.9f;
     }
 
@@ -239,6 +241,7 @@ public partial class StoryStage
             if (fill) fill.transform.position = camPos + cam.transform.forward * 1.6f + cam.transform.right * 0.9f + Vector3.up * 0.9f;
         }
         LateElementary();
+        LateMiddle();
         foreach (var d in drops)
         {
             if (!d) continue;
@@ -252,6 +255,7 @@ public partial class StoryStage
         bows.Clear();
         Track(null);
         EndElementary();
+        EndMiddle();
         foreach (var (t, pos, rot) in borrowed) if (t) { Pace(t, 0); t.SetPositionAndRotation(pos, rot); }
         borrowed.Clear();
         if (temp) Destroy(temp.gameObject);

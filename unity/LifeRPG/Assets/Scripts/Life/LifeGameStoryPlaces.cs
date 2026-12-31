@@ -18,6 +18,7 @@ public partial class LifeGame
         {
             case StageKey.Kinder: return;
             case StageKey.Elementary: PlaceElementary(e, step); return;
+            case StageKey.Middle: PlaceMiddle(e, step); return;
         }
         StorySet.Dress("");
         StorySet.DismissAll();
@@ -31,6 +32,7 @@ public partial class LifeGame
         switch (Session.Stage.Key)
         {
             case StageKey.Elementary: return step.At.District == "school" ? StoryStage.SchoolFriend + Vector3.left * 1.4f : StoryStage.PartyHero + Vector3.right * 0.9f + Vector3.back * 0.8f;
+            case StageKey.Middle when step.At.District == "culture": return StoryStage.FestCenter + new Vector3(0, 0, 3.0f);
         }
         return null;
     }
@@ -43,6 +45,7 @@ public partial class LifeGame
         switch (Session.Stage.Key)
         {
             case StageKey.Elementary: return StandElementary(step, friend);
+            case StageKey.Middle: return StandMiddle(step, friend);
         }
         return false;
     }
@@ -98,6 +101,61 @@ public partial class LifeGame
         }
         if (rewind) SceneLight(2);
         StorySet.FrameParty();
+        return true;
+    }
+
+    // ---------------- 중학 「멈춘 노래」 ----------------
+    void PlaceMiddle(StoryEvent e, StoryStep step)
+    {
+        StorySet.DismissAll();
+        const string id = "middle-main";
+        bool atStage = e != null && e.Id == id && step.At.District == "culture";
+        // 축제가 끝난 날에는 무대가 그대로 있고 지호도 그 옆에 있다
+        bool sameDay = e == null && Session.StorySeen(id) && Session.Day <= Session.Save.StorySeen[id];
+        if (!atStage && !sameDay) { StorySet.Dress(""); PlaceFriend(null); return; }
+        StorySet.DressFest(sameDay || e.StepIndex(step.Id) >= e.StepIndex("mom"));
+        PlaceFriend(StoryStage.FestCenter + (sameDay ? new Vector3(-4.7f, 0, 1.6f) : new Vector3(-1.3f, 0, 2.6f)), StoryStage.FestCenter + new Vector3(0, 0, 8));
+        // 장면이 무대 위에서 끝나면 무대 앞으로 내려온다
+        var from = player.transform.position - StoryStage.FestCenter;
+        if (atStage && Mathf.Abs(from.x) < 2.8f && from.z is > -1.5f and < 2.2f) StandAt(StoryStage.FestCenter + new Vector3(0, 0.1f, 3.4f), StoryStage.FestCenter);
+    }
+
+    bool StandMiddle(StoryStep step, Transform friend)
+    {
+        if (step.At.District != "culture") return false;
+        bool fest = step.Id is "mom" or "stage" or "back" or "tomorrow";
+        StorySet.DressFest(fest);
+        if (fest) SceneLight(2);
+        StorySet.FillPower = 0.35f;   // 무대 조명이 따로 있다
+        switch (step.Id)
+        {
+            case "mom":
+            {
+                var mom = StorySet.SeatMom(false);
+                StandAt(StoryStage.FestMom + new Vector3(1.3f, 0.1f, -0.1f), StoryStage.FestMom);
+                StorySet.Put(friend, StoryStage.FestSinger, StoryStage.FestSinger + Vector3.forward);
+                StorySet.Put(mom, StoryStage.FestMom, player.transform.position);
+                StorySet.FrameSeats();
+                return true;
+            }
+            case "stage":
+                StorySet.SeatMom(true);
+                StandAt(StoryStage.FestDrummer, StoryStage.FestDrummer + Vector3.forward);
+                StorySet.Put(friend, StoryStage.FestSinger, StoryStage.FestSinger + Vector3.forward);
+                break;
+            case "back" or "tomorrow":
+                if (step.Id == "back") StorySet.Dismiss("mom");
+                StandAt(StoryStage.FestSide + new Vector3(0.7f, 0.1f, 0), StoryStage.FestSide + Vector3.left);
+                StorySet.Put(friend, StoryStage.FestSide + new Vector3(-0.7f, 0, 0), step.Id == "back" ? StoryStage.FestSide : StoryStage.FestSide + Vector3.left * 3);
+                StorySet.FillPower = 1.4f;
+                StorySet.FrameFestSide();
+                return true;
+            default:
+                StandAt(StoryStage.FestHero, StoryStage.FestSinger);
+                StorySet.Put(friend, StoryStage.FestSinger, StoryStage.FestHero);
+                break;
+        }
+        StorySet.FrameFest();
         return true;
     }
 }

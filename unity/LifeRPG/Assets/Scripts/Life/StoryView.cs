@@ -258,6 +258,7 @@ public partial class StoryView : MonoBehaviour
         ["flag"] = "종이 깃발", ["block"] = "빨간 블록", ["band"] = "남색 밴드", ["dolls"] = "인형 두 개", ["diary"] = "내일 칸",
         ["slots"] = "소리 빈칸 다섯 개", ["sun"] = "어제 칸 옆의 해",
         ["snap"] = "끊어진 밴드", ["fray"] = "해진 실", ["yarn"] = "주황 실", ["unfold"] = "펴진 밴드", ["long"] = "길어진 밴드", ["forward"] = "카드 뒷면",
+        ["form"] = "축제 신청서", ["form2"] = "축제 신청서", ["mic"] = "작년에 쓴 마이크",
     };
 
     void ShowCard(string prop)
@@ -303,6 +304,16 @@ public partial class StoryView : MonoBehaviour
             case "forward":
                 Art(0xF4F1E8, 0, 0, 250, 220); Art(0xE6E0D0, 0, -104, 250, 12);
                 UiKit.Label(card, "art", "»", 150, Palette.Sodium, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0, 42), new Vector2(220, 180)).fontStyle = FontStyle.Bold;
+                break;
+            case "form": case "form2":
+                Art(0xF4F1E8, 0, 0, 230, 240); Art(0x3D7BFF, 0, 92, 190, 26);
+                for (int i = 0; i < 3; i++) Art(0x9AA0AA, 0, -20 - i * 30, 180, 8);
+                Art(0x2B211C, -52, 38, 70, 16); Art(0xE8343A, -52, 43, 92, 5, 3); Art(0xE8343A, -52, 33, 92, 5, -2);   // 이름 위에 두 줄
+                if (prop == "form2") Art(0x2B211C, 56, 38, 70, 16, 2);   // 지우지 않고 옆에 다시
+                break;
+            case "mic":
+                Art(0x2A2F37, 26, -52, 40, 150, 24); Art(0x4A505C, -20, 50, 96, 96, 24); Art(0x6A7180, -20, 50, 96, 10, 24); Art(0x6A7180, -20, 50, 10, 96, 24);
+                Art(0xF4F1E8, 18, -34, 44, 18, 24);
                 break;
             case "slots":
                 Art(0xF4F1E8, 0, 0, 290, 210);
