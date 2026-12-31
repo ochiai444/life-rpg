@@ -773,11 +773,12 @@ public static class BuildLife
             float j = Joint(x, y);
             float tv = Hash(TileId(x, y), 1, 9) * 0.08f - 0.04f;
             float n = Fbm(x / (float)B, y / (float)B, 16, 13, 3) * 0.06f;
-            var tile = new Color(0.47f + tv + n, 0.42f + tv + n, 0.40f + tv + n);
+            var tile = new Color(0.50f + tv + n, 0.41f + tv + n, 0.36f + tv + n);
             var grout = new Color(0.16f, 0.15f, 0.16f);
             var c = Color.Lerp(grout, tile, j);
-            float puddle = SS(0.6f, 0.68f, Fbm(x / (float)B, y / (float)B, 2, 21));
-            c.a = Mathf.Lerp(Mathf.Lerp(0.82f, 0.5f + n, j), 0.9f, puddle);
+            float puddle = SS(0.66f, 0.72f, Fbm(x / (float)B, y / (float)B, 2, 21));
+            c = Color.Lerp(c, c * 0.75f, puddle);
+            c.a = Mathf.Lerp(Mathf.Lerp(0.75f, 0.45f + n, j), 0.84f, puddle);
             return c;
         });
         texPaverN = NormalFrom("pavers_wet_n", B, (x, y) => Joint(x, y) + Hash(x, y, 4) * 0.08f, 2.5f);
@@ -808,8 +809,9 @@ public static class BuildLife
             if (white) c = new Color(0.93f, 0.92f, 0.88f);
             float wear = Fbm(x / (float)CW, y / (float)CH, 8, 31, 3);
             c *= 0.92f + wear * 0.12f;
-            float puddle = SS(0.62f, 0.7f, Fbm(x / (float)CW, y / (float)CH, 3, 41));
-            c.a = Mathf.Lerp(0.55f + wear * 0.1f, 0.92f, puddle);
+            float puddle = SS(0.68f, 0.74f, Fbm(x / (float)CW, y / (float)CH, 3, 41));
+            c = Color.Lerp(c, c * 0.8f, puddle);
+            c.a = Mathf.Lerp(0.5f + wear * 0.1f, 0.82f, puddle);
             return c;
         }, false, true);
 
