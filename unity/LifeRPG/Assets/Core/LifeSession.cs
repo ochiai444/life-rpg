@@ -416,6 +416,9 @@ namespace LifeRpg.Core
             return (hearts - before, reward, stories);
         }
 
+        /// <summary>주민 · 친구마다 방금 한 말 (저장하지 않는다)</summary>
+        readonly Dictionary<string, string> lastLine = new();
+
         public TalkOutcome Talk(string id)
         {
             var info = Npc(id);
@@ -429,12 +432,12 @@ namespace LifeRpg.Core
             OnQuest(QuestEvent.Of("talk"));
             AfterChange();
             int h = Hearts(info.Key);
-            if (info.Friend != null) o.Line = Extras.FriendLine(info.Friend, h, JsRandom.FromSystem(random));
-            else
-            {
-                var lines = info.Resident.Lines[Extras.HeartTier(h)];
-                o.Line = lines[random.Next(Math.Min(2, lines.Length))];
-            }
+            // 일상 대사: 하트 단계 대사 전부 + 날씨 · 시간대 · 시기에 맞는 대사, 방금 한 말은 바로 다시 안 나온다
+            var lines = info.Friend != null ? info.Friend.Lines : info.Resident.Lines;
+            var cond = info.Friend != null ? info.Friend.Conditional : info.Resident.Conditional;
+            lastLine.TryGetValue(info.Key, out var last);
+            o.Line = Extras.DailyLine(lines, cond, h, Extras.WeatherIds[(int)Weather], Slot, Rules.Id(Stage.Key), last, JsRandom.FromSystem(random));
+            lastLine[info.Key] = o.Line;
             return o;
         }
 

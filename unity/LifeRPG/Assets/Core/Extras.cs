@@ -204,6 +204,22 @@ namespace LifeRpg.Core
             return lines[(int)Math.Floor(rng() * lines.Length)];
         }
 
+        /// <summary>
+        /// 일상 대사 고르기 (Unity판): 하트 단계의 대사 전부 + 지금 날씨 · 시간대 · 시기에 맞는 조건 대사 중에서,
+        /// 방금 한 말(last)은 빼고 하나. (웹판은 주민이 앞의 두 마디 중에서만 고른다)
+        /// </summary>
+        public static string DailyLine(string[][] lines, TalkLine[][] conditional, int hearts, string weather, string slot, string stage, string last, Rng rng)
+        {
+            int t = HeartTier(hearts);
+            var pool = new List<string>(t < lines.Length ? lines[t] : Array.Empty<string>());
+            if (conditional != null && t < conditional.Length)
+                foreach (var c in conditional[t])
+                    if (c.Matches(weather, slot, stage)) pool.Add(c.Text);
+            if (last != null && pool.Count > 1 && pool.Any(x => x != last)) pool.RemoveAll(x => x == last);
+            if (pool.Count == 0) return last ?? "";
+            return pool[(int)Math.Floor(rng() * pool.Count)];
+        }
+
         /// <summary>하트를 더한 결과와, 새로 닿은 보상 하트들의 코인 합</summary>
         public static (int hearts, int reward) AddHearts(int before, int amount)
         {

@@ -1,4 +1,6 @@
 // 데이터 파일(Resources/Data/*.json)에서 읽는 대사 · 퀘스트 · 주민 · 상점.
+// 일상 대사(daily_talk.json, docs/content 에서 옮김)는 읽을 때 친구 · 주민의 하트 단계별 대사 뒤에 이어 붙이고,
+// 날씨 · 시간대 · 시기 조건이 붙은 대사는 Conditional 에 따로 둔다 (고르는 것은 Extras.DailyLine).
 // Core 는 UnityEngine 을 모르므로 파일 내용을 문자열로 받는다 (Unity 는 Resources, 테스트는 파일에서 읽어 넘긴다).
 using System;
 using System.Collections.Generic;
@@ -7,11 +9,30 @@ using System.Linq;
 
 namespace LifeRpg.Core
 {
+    /// <summary>조건이 맞을 때만 고르는 대사. When 의 갈래(weather · slot · stage)는 모두 맞아야 하고, 한 갈래 안에서는 하나만 맞으면 된다.</summary>
+    public sealed class TalkLine
+    {
+        public string Text;
+        public Dictionary<string, string[]> When = new();
+
+        public bool Matches(string weather, string slot, string stage)
+        {
+            foreach (var kv in When)
+            {
+                string v = kv.Key switch { "weather" => weather, "slot" => slot, "stage" => stage, _ => null };
+                if (v == null || Array.IndexOf(kv.Value, v) < 0) return false;
+            }
+            return true;
+        }
+    }
+
     public sealed class Friend
     {
         public string Id, Name, Look, Face;
-        /// <summary>하트 단계(0~3, 4~6, 7~9, 10)별 대사</summary>
+        /// <summary>하트 단계(0~3, 4~6, 7~9, 10)별 대사 (일상 대사 포함)</summary>
         public string[][] Lines;
+        /// <summary>하트 단계별 조건 대사</summary>
+        public TalkLine[][] Conditional = Array.Empty<TalkLine[]>();
     }
 
     public sealed class Talk
@@ -40,6 +61,7 @@ namespace LifeRpg.Core
         /// <summary>Unity 좌표 (웹 좌표의 z 를 뒤집은 값)</summary>
         public double X, Z;
         public string[][] Lines;
+        public TalkLine[][] Conditional = Array.Empty<TalkLine[]>();
         public SortedDictionary<int, ResidentStory> Stories = new();
     }
 
@@ -163,6 +185,10 @@ namespace LifeRpg.Core
                 d.Residents.Add(resident);
             }
 
+            string daily = null;
+            try { daily = read("daily_talk"); } catch (Exception) { }   // 없으면 원래 대사만
+            if (!string.IsNullOrEmpty(daily)) AddDailyTalk(d, MiniJson.Parse(daily));
+
             var shop = MiniJson.Parse(read("shop"));
             foreach (var i in J.Arr(J.Get(shop, "items")) ?? new List<object>())
                 d.ShopItems.Add(new ShopItem
@@ -177,6 +203,38 @@ namespace LifeRpg.Core
                 });
             return d;
         }
+
+        /// <summary>일상 대사: 같은 하트 단계 대사 뒤에 이어 붙이고 조건 대사는 따로</summary>
+        static void AddDailyTalk(GameData d, object dt)
+        {
+            if (J.Get(dt, "friends") is Dictionary<string, object> fr)
+                foreach (var kv in fr)
+                {
+                    if (!d.Friends.TryGetValue(Rules.ParseStage(kv.Key), out var f) || f.Id != J.Str(kv.Value, "id")) continue;
+                    f.Lines = Append(f.Lines, Lines(J.Get(kv.Value, "lines")));
+                    f.Conditional = Conditional(J.Get(kv.Value, "conditional"));
+                }
+            foreach (var r in J.Arr(J.Get(dt, "residents")) ?? new List<object>())
+            {
+                var res = d.Residents.FirstOrDefault(x => x.Id == J.Str(r, "id"));
+                if (res == null) continue;
+                res.Lines = Append(res.Lines, Lines(J.Get(r, "lines")));
+                res.Conditional = Conditional(J.Get(r, "conditional"));
+            }
+        }
+
+        static string[][] Append(string[][] a, string[][] b) =>
+            Enumerable.Range(0, Math.Max(a.Length, b.Length))
+                .Select(i => (i < a.Length ? a[i] : Array.Empty<string>()).Concat(i < b.Length ? b[i] : Array.Empty<string>()).ToArray()).ToArray();
+
+        static TalkLine[][] Conditional(object o) =>
+            (J.Arr(o) ?? new List<object>()).Select(tier => (J.Arr(tier) ?? new List<object>()).Select(l =>
+            {
+                var t = new TalkLine { Text = J.Str(l, "text") };
+                if (J.Get(l, "when") is Dictionary<string, object> w)
+                    foreach (var kv in w) t.When[kv.Key] = J.Strings(kv.Value).ToArray();
+                return t;
+            }).ToArray()).ToArray();
 
         static string[][] Lines(object o) =>
             (J.Arr(o) ?? new List<object>()).Select(tier => J.Strings(tier).ToArray()).ToArray();
