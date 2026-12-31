@@ -21,13 +21,13 @@ public class TalkView : MonoBehaviour
     public string PhaseName => phase.ToString();
     public int Selected => selected;
 
-    static readonly Color BubbleFill = new(0.98f, 0.975f, 0.955f), BubbleInk = new(0.13f, 0.12f, 0.12f),
+    static readonly Color BubbleFill = new(0.98f, 0.975f, 0.955f), BubbleInk = new(0.04f, 0.035f, 0.035f), SelInk = new(0.03f, 0.025f, 0.03f),
         HeroFill = new(1f, 0.93f, 0.82f), NameInk = new(0.98f, 0.98f, 0.98f);
     const float BubbleW = 640, TypeSpeed = 34f;
 
     enum Phase { None, Intro, NpcSay, Choose, HeroSay, NpcReply, End }
     Phase phase;
-    float phaseTime, readTime;
+    float phaseTime, readTime, heartTime;
     string sayText = "";
     int shown;
     TalkTurn turn;
@@ -86,6 +86,7 @@ public class TalkView : MonoBehaviour
             var num = UiKit.Label(bg.transform, "Num", (i + 1).ToString(), 36, Palette.Sodium, TextAnchor.MiddleCenter, new Vector2(0, 0.5f), new Vector2(46, 0), new Vector2(60, 70), true);
             var text = UiKit.Label(bg.transform, "Text", "", 34, UiKit.Ink, TextAnchor.MiddleLeft, new Vector2(0, 0.5f), new Vector2(96, 0), new Vector2(880, 76), false, true);
             text.rectTransform.pivot = new Vector2(0, 0.5f);
+            text.fontStyle = FontStyle.Bold;
             var tone = UiKit.Label(bg.transform, "Tone", "", 24, UiKit.Soft, TextAnchor.MiddleRight, new Vector2(1, 0.5f), new Vector2(-24, 0), new Vector2(200, 60));
             tone.rectTransform.pivot = new Vector2(1, 0.5f);
             rows.Add((bg, num, text, tone));
@@ -122,6 +123,7 @@ public class TalkView : MonoBehaviour
         text = UiKit.Label(rt, "Text", "", 36, BubbleInk, TextAnchor.UpperLeft, new Vector2(0.5f, 1), new Vector2(0, -34), new Vector2(BubbleW - 64, 200), false, true);
         text.rectTransform.pivot = new Vector2(0.5f, 1);
         text.lineSpacing = 1.2f;
+        text.fontStyle = FontStyle.Bold;   // 가는 글꼴이 밝은 말풍선 위에서 연해 보이지 않게
         rt.gameObject.SetActive(false);
         return rt;
     }
@@ -145,6 +147,8 @@ public class TalkView : MonoBehaviour
         heroName.text = LifeGame.I != null && LifeGame.I.Session?.C != null ? LifeGame.I.Session.C.Name : "나";
         heartText.text = run.Outcome.Gained > 0 ? $"❤ +{run.Outcome.Gained}" + (run.Outcome.Reward > 0 ? $"   🪙 +{run.Outcome.Reward}" : "") : "";
         IconText.Set(heartText, heartText.text);
+        heartTime = 0;
+        heartText.color = new Color(heartText.color.r, heartText.color.g, heartText.color.b, 1);
         npcBubble.gameObject.SetActive(false);
         heroBubble.gameObject.SetActive(false);
         choiceBox.gameObject.SetActive(false);
@@ -361,9 +365,10 @@ public class TalkView : MonoBehaviour
         {
             bool sel = i == selected;
             rows[i].bg.color = sel ? Palette.Sodium : UiKit.Fill;
-            rows[i].num.color = sel ? UiKit.Fill : Palette.Sodium;
-            rows[i].text.color = sel ? new Color(0.08f, 0.08f, 0.1f) : UiKit.Ink;
-            rows[i].tone.color = sel ? new Color(0.15f, 0.12f, 0.1f) : UiKit.Soft;
+            rows[i].num.color = sel ? SelInk : Palette.Sodium;
+            rows[i].text.color = sel ? SelInk : UiKit.Ink;
+            rows[i].tone.color = sel ? SelInk : UiKit.Soft;
+            rows[i].tone.fontStyle = sel ? FontStyle.Bold : FontStyle.Normal;
         }
     }
 
@@ -373,6 +378,13 @@ public class TalkView : MonoBehaviour
         if (!Open || Run == null) return;
         float dt = Time.deltaTime;
         phaseTime += dt;
+        // 하트 · 코인 표시: 2.5초 보여 주고 0.6초 동안 사라진다
+        heartTime += dt;
+        if (heartText.text != "")
+        {
+            float a = Mathf.Clamp01(1 - (heartTime - 2.5f) / 0.6f);
+            var hc = heartText.color; hc.a = a; heartText.color = hc;
+        }
         var kb = Keyboard.current;
         if (kb != null && kb.escapeKey.wasPressedThisFrame) { Close(); return; }
 

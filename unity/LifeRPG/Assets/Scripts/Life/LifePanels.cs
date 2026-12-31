@@ -229,8 +229,13 @@ public partial class LifeGame
         for (int i = n; i < spotLabels.Count; i++) spotLabels[i].gameObject.SetActive(false);
     }
 
+    /// <summary>대화 중에 생긴 알림(퀘스트 완료 · 새 구역 등)은 모아 두었다가 대화가 끝난 뒤에 보여 준다</summary>
+    bool holdToasts;
+    readonly List<(string icon, string title, string text, string tone)> heldToasts = new();
+
     public void Toast(string icon, string title, string text, string tone)
     {
+        if (holdToasts) { heldToasts.Add((icon, title, text, tone)); return; }
         var col = UiKit.ToneColor(tone);
         var rt = UiKit.Panel(toastRoot, "Toast", new Vector2(1, 1), new Vector2(-24, -430), new Vector2(560, 92), col);
         UiKit.Label(rt, "Icon", icon, 46, UiKit.Ink, TextAnchor.MiddleCenter, new Vector2(0, 0.5f), new Vector2(20, 0), new Vector2(70, 70));
@@ -447,6 +452,7 @@ public partial class LifeGame
     {
         npcFigures.TryGetValue(npc, out var fig);
         var info = Session.Npc(npc);
+        holdToasts = true;   // 대화를 시작하며 생기는 퀘스트 알림부터 모은다
         var run = Session.BeginTalk(npc);
         Persist();
         State = Mode.Minigame;
@@ -457,6 +463,9 @@ public partial class LifeGame
         {
             labelRoot.gameObject.SetActive(true);
             toastRoot.gameObject.SetActive(true);
+            holdToasts = false;
+            foreach (var t in heldToasts) Toast(t.icon, t.title, t.text, t.tone);
+            heldToasts.Clear();
             hudRoot.gameObject.SetActive(true);
             State = Mode.Play;
             Persist();
