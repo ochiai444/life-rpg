@@ -33,6 +33,7 @@ public partial class StoryStage
     public void Held(string name, float p, bool on)
     {
         if (name == "thread") threadGrow = Mathf.Max(0.001f, p);
+        else HeldHigh(name, p, on);
     }
 
     // ---------------- 인물 ----------------
@@ -242,6 +243,7 @@ public partial class StoryStage
         }
         LateElementary();
         LateMiddle();
+        LateHigh();
         foreach (var d in drops)
         {
             if (!d) continue;
@@ -256,6 +258,7 @@ public partial class StoryStage
         Track(null);
         EndElementary();
         EndMiddle();
+        EndHigh();
         foreach (var (t, pos, rot) in borrowed) if (t) { Pace(t, 0); t.SetPositionAndRotation(pos, rot); }
         borrowed.Clear();
         if (temp) Destroy(temp.gameObject);

@@ -259,6 +259,7 @@ public partial class StoryView : MonoBehaviour
         ["slots"] = "소리 빈칸 다섯 개", ["sun"] = "어제 칸 옆의 해",
         ["snap"] = "끊어진 밴드", ["fray"] = "해진 실", ["yarn"] = "주황 실", ["unfold"] = "펴진 밴드", ["long"] = "길어진 밴드", ["forward"] = "카드 뒷면",
         ["form"] = "축제 신청서", ["form2"] = "축제 신청서", ["mic"] = "작년에 쓴 마이크",
+        ["whistle"] = "낡은 호루라기", ["rice"] = "식은 떡볶이", ["plain"] = "무늬 없는 밴드",
     };
 
     void ShowCard(string prop)
@@ -315,6 +316,16 @@ public partial class StoryView : MonoBehaviour
                 Art(0x2A2F37, 26, -52, 40, 150, 24); Art(0x4A505C, -20, 50, 96, 96, 24); Art(0x6A7180, -20, 50, 96, 10, 24); Art(0x6A7180, -20, 50, 10, 96, 24);
                 Art(0xF4F1E8, 18, -34, 44, 18, 24);
                 break;
+            case "whistle":
+                Art(0xC9A23A, 34, -12, 120, 120); Art(0xC9A23A, -52, 26, 130, 44); Art(0x8A6B1E, 34, -12, 62, 62); Art(0x2B211C, -2, 34, 34, 16);
+                Art(0xE8D08A, 40, 40, 80, 8); Art(0xE8343A, 104, 40, 10, 130, 24);
+                break;
+            case "rice":
+                Art(0xF4F1E8, 0, -50, 250, 60); Art(0xC8331E, 0, -14, 230, 60);
+                Art(0xF2E3CF, 0, 14, 190, 66, 4); Art(0xE86A4A, 0, 46, 170, 10, 4);   // 한 덩어리가 된 떡
+                Art(0xC79A5A, 62, 76, 8, 110, -24);
+                break;
+            case "plain": Art(0x1B2A5A, 0, 0, 290, 92); Art(0x2A3F85, 0, 38, 290, 10); break;
             case "slots":
                 Art(0xF4F1E8, 0, 0, 290, 210);
                 for (int i = 0; i < 5; i++) { Art(0xFF6B1A, -108 + i * 54, -40, 44, 60); Art(0xF4F1E8, -108 + i * 54, -40, 36, 52); }

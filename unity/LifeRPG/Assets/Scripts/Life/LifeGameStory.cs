@@ -275,6 +275,17 @@ public partial class LifeGame
     {
         bool over = false;
         var game = Activities.GameFor(step.Activity, JsRandom.FromSystem(new System.Random()), Session.Data);
+        if (game is FreeThrowGame ft && FreeThrow)
+        {
+            // 농구는 골대 앞에서 직접 던진다. 자기 카메라를 쓰므로 장면 카메라를 치웠다가 끝나면 다시 잡는다
+            StorySet.DropCam();
+            StorySet.DrillCoachAt(StoryStage.DrillCoach + new Vector3(2.2f, 0, 3.6f), StoryStage.DrillCoach + new Vector3(4, 0, 0));
+            FreeThrow.Begin(ft, player, step.Goal, Activities.HelpText[step.Activity], g => { done(g); over = true; });
+            while (!over) yield return null;
+            npcFigures.TryGetValue("stage", out var friend);
+            Stand(step, friend);
+            yield break;
+        }
         Minigame.Begin(game, step.Goal, Activities.HelpText[step.Activity], g => { done(g); over = true; });
         while (!over) yield return null;
         if (Session.Stage.Key == StageKey.Kinder) StorySet.Show(StoryStage.Castle.Standing);

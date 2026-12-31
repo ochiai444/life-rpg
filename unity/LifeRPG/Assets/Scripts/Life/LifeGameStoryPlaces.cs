@@ -19,6 +19,7 @@ public partial class LifeGame
             case StageKey.Kinder: return;
             case StageKey.Elementary: PlaceElementary(e, step); return;
             case StageKey.Middle: PlaceMiddle(e, step); return;
+            case StageKey.High: PlaceHigh(e, step); break;
         }
         StorySet.Dress("");
         StorySet.DismissAll();
@@ -32,6 +33,8 @@ public partial class LifeGame
         switch (Session.Stage.Key)
         {
             case StageKey.Elementary: return step.At.District == "school" ? StoryStage.SchoolFriend + Vector3.left * 1.4f : StoryStage.PartyHero + Vector3.right * 0.9f + Vector3.back * 0.8f;
+            case StageKey.High when step.At.Near == "crosswalk-west": return StoryStage.Crossing + new Vector3(0.7f, 0, 1.4f);
+            case StageKey.High when step.At.Near == "bakery-door": return StoryStage.Eaves + new Vector3(-1.6f, 0, -1.2f);
             case StageKey.Middle when step.At.District == "culture": return StoryStage.FestCenter + new Vector3(0, 0, 3.0f);
         }
         return null;
@@ -46,6 +49,7 @@ public partial class LifeGame
         {
             case StageKey.Elementary: return StandElementary(step, friend);
             case StageKey.Middle: return StandMiddle(step, friend);
+            case StageKey.High: return StandHigh(step, friend);
         }
         return false;
     }
@@ -157,5 +161,50 @@ public partial class LifeGame
         }
         StorySet.FrameFest();
         return true;
+    }
+
+    // ---------------- 고등 「결승 전날」 ----------------
+    void PlaceHigh(StoryEvent e, StoryStep step)
+    {
+        // 되감기를 본 뒤로는 그날 밤이 이어진다
+        if (e != null && e.Id == "high-main" && e.StepIndex(step.Id) >= e.StepIndex("night")) storyLight = 2;
+        // 처마 밑(벽 바로 앞)에서 장면이 끝나면 길 쪽으로 나와 선다
+        if (step != null && step.Id == "ask" && Flat(player.transform.position - StoryStage.Eaves) < 1.5f) StandAt(StoryStage.Eaves + new Vector3(-3.4f, 0, -2.8f), StoryStage.Eaves + new Vector3(-9, 0, -2.8f));
+    }
+
+    bool StandHigh(StoryStep step, Transform friend)
+    {
+        switch (step.Id)
+        {
+            case "drill":
+                StandAt(StoryStage.DrillHero, StoryStage.DrillCoach);
+                StorySet.DrillCoachAt(StoryStage.DrillCoach, StoryStage.DrillHero);
+                StorySet.FrameDrill();
+                return true;
+            case "run":
+                SceneLight(2);
+                StandAt(StoryStage.RunFrom, StoryStage.RunFrom + new Vector3(3, 0, 1.5f));
+                StorySet.FillPower = 2;   // 흑백 화면은 어두워서 얼굴이 보이게 더 밝힌다
+                StorySet.FrameRun();
+                return true;
+            case "night":
+                SceneLight(2);
+                StorySet.DressCrossing();
+                StorySet.Rain(0.7f);
+                if (friend) friend.gameObject.SetActive(false);
+                StandAt(StoryStage.Crossing, StoryStage.Crossing + new Vector3(1.2f, 0, -2));
+                StorySet.FrameCrossing();
+                return true;
+            case "rice":
+                SceneLight(2);
+                StorySet.ClearEaves();
+                StorySet.Rain(0.5f);
+                StandAt(StoryStage.Eaves, StoryStage.Eaves + Vector3.right);
+                if (friend) { StorySet.Put(friend, StoryStage.Eaves + new Vector3(1.4f, -0.1f, 0), StoryStage.Eaves); StorySet.FoldUmbrella(); }
+                StorySet.FrameEaves();
+                return true;
+            case "ask" or "tomorrow": SceneLight(2); return false;
+        }
+        return false;
     }
 }
