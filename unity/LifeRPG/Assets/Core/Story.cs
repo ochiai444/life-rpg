@@ -52,7 +52,7 @@ namespace LifeRpg.Core
     public sealed class StoryEvent
     {
         /// <summary>게임에서 열리는 이벤트</summary>
-        public static readonly string[] Ready = { "baby-main", "kinder-main", "elementary-main", "middle-main", "high-main", "university-main" };
+        public static readonly string[] Ready = { "baby-main", "kinder-main", "elementary-main", "middle-main", "high-main", "university-main", "epilogue" };
         static readonly string[] DoTypes = { "talk", "minigame", "pickup", "goto", "watch", "touchBand", "tomorrow", "beat", "followColor", "listen", "run", "openDoor", "fasten" };
 
         public string Id, Title, StartNpc, HeartNpc;

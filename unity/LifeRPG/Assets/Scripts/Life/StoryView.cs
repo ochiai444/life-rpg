@@ -262,6 +262,7 @@ public partial class StoryView : MonoBehaviour
         ["form"] = "축제 신청서", ["form2"] = "축제 신청서", ["mic"] = "작년에 쓴 마이크",
         ["whistle"] = "낡은 호루라기", ["rice"] = "식은 떡볶이", ["plain"] = "무늬 없는 밴드",
         ["needle"] = "뜨개바늘", ["letter"] = "밴드 안쪽의 글자", ["bread"] = "마지막 단팥빵", ["candy"] = "할머니의 사탕",
+        ["cake"] = "옆으로 누운 케이크", ["forward-band"] = "직접 뜬 작은 밴드", ["towel"] = "마른 수건", ["dino-box"] = "공룡 스티커 상자", ["new-day"] = "새 내일 칸",
     };
 
     void ShowCard(string prop)
@@ -348,6 +349,32 @@ public partial class StoryView : MonoBehaviour
             case "candy":
                 Art(0xFFD23F, 0, 0, 110, 84); Art(0xFFF1B0, -18, 18, 40, 16, 20); Art(0xFF8FB0, -84, 0, 56, 56, 45); Art(0xFF8FB0, 84, 0, 56, 56, 45);
                 Art(0xFFD23F, -66, 0, 30, 30, 45); Art(0xFFD23F, 66, 0, 30, 30, 45);
+                break;
+            case "cake":
+                Art(0xF4F1E8, 0, -96, 270, 14); Art(0xF4F1E8, -128, 0, 14, 200); Art(0xF4F1E8, 128, 0, 14, 200);
+                Art(0xFFF6E6, 20, -22, 118, 132, 90); Art(0xFF8FB0, -44, -22, 26, 132); Art(0xE0B98A, 26, -22, 14, 132);
+                foreach (float y in new[] { -62f, -22f, 18f }) Art(0xE8343A, -70, y, 28, 28, 45);
+                break;
+            case "forward-band":
+            {
+                Art(0x1B2A5A, 0, 0, 250, 84, 2);
+                var m2 = UiKit.Label(card, "art", "»", 92, Palette.Sodium, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(4, 40), new Vector2(160, 120));
+                m2.fontStyle = FontStyle.Bold; m2.rectTransform.localRotation = Quaternion.Euler(0, 0, -7);
+                for (int i = 0; i < 7; i++) Art(0x2A3F85, -108 + i * 36, i % 2 * 8 + 34, 24, 7, i % 3 * 12 - 12);   // 삐뚤빼뚤한 코
+                break;
+            }
+            case "towel":
+                Art(0xF4F1E8, 0, 10, 250, 190); Art(0xE6E0D0, 0, -80, 250, 14);
+                for (int i = 0; i < 3; i++) Art(0xFF8A3A, -84 + i * 34, 10, 12, 190);
+                break;
+            case "dino-box":
+                Art(0xC79A5A, 0, -30, 220, 150); Art(0xDDB072, 0, 56, 240, 34);
+                Art(0x8FCB9B, -8, -22, 96, 54); Art(0x8FCB9B, 44, 12, 26, 70); Art(0x8FCB9B, 60, 44, 48, 26); Art(0x8FCB9B, -30, -56, 20, 30); Art(0x8FCB9B, 14, -56, 20, 30);   // 바랜 공룡
+                break;
+            case "new-day":
+                Art(0xF4F1E8, -76, 0, 146, 210); Art(0xF4F1E8, 76, 0, 146, 210);
+                for (int i = 0; i < 6; i++) Art(0xD8D4C8, -76, 78 - i * 31, 112, 9);
+                Art(0xFF6B1A, 76, 0, 112, 176); Art(0xFFFDF6, 76, 0, 100, 164);
                 break;
             case "slots":
                 Art(0xF4F1E8, 0, 0, 290, 210);

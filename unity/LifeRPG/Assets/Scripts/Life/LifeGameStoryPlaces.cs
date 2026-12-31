@@ -14,6 +14,7 @@ public partial class LifeGame
     void PlaceStory(StoryEvent e, StoryStep step)
     {
         storyLight = null;
+        StorySet.Rain(0);
         switch (Session.Stage.Key)
         {
             case StageKey.Kinder: return;
@@ -34,6 +35,8 @@ public partial class LifeGame
         switch (Session.Stage.Key)
         {
             // 병원 복도는 걸어서 갈 수 없다: 그 단계에서 그만뒀으면 벤치에서 다시 이어진다
+            case StageKey.University when step.At.Near == "bakery-door": return StoryStage.Bakery + new Vector3(-1.6f, 0, -2.6f);
+            case StageKey.University when step.At.Near == "crosswalk-west" || (step.At.Near == "corridor" && Session.Save.StoryActive == "epilogue"): return StoryStage.Crossing + new Vector3(0.9f, 0, 0.6f);
             case StageKey.University when step.At.Near is "bench" or "corridor": return StoryStage.Bench + new Vector3(0.4f, 0, -1.9f);
             case StageKey.Elementary: return step.At.District == "school" ? StoryStage.SchoolFriend + Vector3.left * 1.4f : StoryStage.PartyHero + Vector3.right * 0.9f + Vector3.back * 0.8f;
             case StageKey.High when step.At.Near == "crosswalk-west": return StoryStage.Crossing + new Vector3(0.7f, 0, 1.4f);
@@ -219,14 +222,53 @@ public partial class LifeGame
         StorySet.DressBench();
         // 해 질 무렵에 만나기로 한 뒤로는 저녁 (대학생의 하루에는 저녁이 따로 없다)
         if (e != null && e.Id == "university-main" && e.StepIndex(step.Id) >= e.StepIndex("bench")) storyLight = 2;
+        // 에필로그의 비 오는 밤: 기숙사를 나선 뒤로 빵집에 돌아올 때까지
+        if (e != null && e.Id == "epilogue" && e.StepIndex(step.Id) is var at && at >= e.StepIndex("oven") && at < e.StepIndex("dawn")) { storyLight = 2; StorySet.Rain(0.4f); }
         PlaceFriend(null);
+        if (PlaceEpilogue(e, step)) return;
         // 장면이 병원 복도나 벤치 위에서 끝나면 벤치 앞으로
         var p = player.transform.position;
         if (p.x > StorySet.Home.x - 20 || Flat(p - StoryStage.Bench) < 1.1f) StandAt(StoryStage.Bench + new Vector3(0.4f, 0.1f, -3), StoryStage.Bench);
     }
 
+    /// <summary>에필로그: 장면이 끝난 자리에서 다음 할 일이 있는 쪽으로 나와 선다</summary>
+    bool PlaceEpilogue(StoryEvent e, StoryStep step)
+    {
+        if (e == null || e.Id != "epilogue") return false;
+        var p = player.transform.position;
+        if (step.Id is "night" or "oven" && p.x > StorySet.Home.x - 20) StandAt(new Vector3(-34, 0.1f, -32.4f), new Vector3(-20, 0, -36));
+        else if (step.At.Near is "crosswalk-west" or "corridor" && p.x > StorySet.Home.x - 20) StandAt(StoryStage.Crossing + new Vector3(0.9f, 0, -1.4f), StoryStage.Crossing);
+        else if (Flat(p - StoryStage.Bakery) < 5.5f) StandAt(StoryStage.Bakery + new Vector3(-3.2f, 0.1f, -3.6f), StoryStage.Bakery + (step.At.Near == "bakery-door" ? Vector3.zero : new Vector3(-20, 0, -8)));
+        return true;
+    }
+
+    bool StandEpilogue(StoryStep step)
+    {
+        switch (step.Id)
+        {
+            case "night": SceneLight(2); StorySet.EnterDorm(player); return true;
+            case "oven" or "door": SceneLight(2); StorySet.Rain(0.6f); StorySet.BakeNight(player, step.Id == "door"); return true;
+            case "rain": SceneLight(2); StorySet.Rain(0.8f); StorySet.RainyCrossing(player); return true;
+            case "corridor" or "band":
+                if (!StorySet.InCorridor) { Story.Dark(1, 0); Story.Dark(0, 1.4f); }
+                SceneLight(2);
+                StorySet.Rain(0);
+                StorySet.EnterCorridor();
+                StorySet.DawnCorridor(player, step.Id == "band");
+                return true;
+            case "dawn":
+                Story.Dark(1, 0); Story.Dark(0, 1.6f);
+                storyLight = 0; SyncSlot(false);
+                StorySet.LeaveCorridor();
+                StorySet.BakeMorning(player);
+                return true;
+        }
+        return false;
+    }
+
     bool StandUniversity(StoryStep step, Transform friend)
     {
+        if (Session.Save.StoryActive == "epilogue") return StandEpilogue(step);
         switch (step.Id)
         {
             case "bench":

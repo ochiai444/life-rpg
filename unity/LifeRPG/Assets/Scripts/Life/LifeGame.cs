@@ -524,6 +524,7 @@ public partial class LifeGame : MonoBehaviour
 
     void DormSleep()
     {
+        if (Session.StoryAtRest() is { } story) { StartStory(story); return; }   // 에필로그는 쉬려고 할 때 열린다
         Session.DormSleep();
         Persist();
         State = Mode.Busy;

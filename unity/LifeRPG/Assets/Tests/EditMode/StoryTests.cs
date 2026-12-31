@@ -38,7 +38,11 @@ namespace LifeRpg.Tests
         LifeSession Opened(string id)
         {
             var e = data.StoryEvents.Single(x => x.Id == id);
-            return At(e.MinLevel, Array.IndexOf(Rules.Slots, e.Slots[0]));
+            if (e.Routes.Count == 0) return At(e.MinLevel, Array.IndexOf(Rules.Slots, e.Slots[0]));
+            // 에필로그: 성적의 길 (앞 이야기를 보고 정해진 밤이 지난 아침)
+            var save = SaveData.FreshRun("하늘", "male-a", null, new Random(3));
+            foreach (var before in e.After) { save.StorySeen[before] = 1; save.StoryDone.Add(before + "/next"); save.StoryDone.Add(before + "/later"); }
+            return At(e.Routes[0].MinLevel, (1 + e.NightsAfter) * 3 - 3, save);
         }
 
         [Test] public void 대본_19개를_읽고_열리는_이벤트는_빠진_기능이_없다()
@@ -147,13 +151,14 @@ namespace LifeRpg.Tests
             {
                 var s = Opened(id);
                 var e = s.StoryById(id);
-                Assert.AreEqual(e, s.StoryToStart(e.StartNpc), id);
+                Assert.AreEqual(e, e.StartRest ? s.StoryAtRest() : s.StoryToStart(e.StartNpc), id);
                 double coins = s.Save.Coins, fatigue = s.C.Fatigue;
                 var before = (s.C.Xp, Turn: s.C.Turn);
                 s.StartStory(e);
                 foreach (var step in e.Steps)
                 {
                     Assert.AreEqual(step.Id, s.ActiveStep.Id);
+                    foreach (var b in step.Beats.Where(b => b.ByEnding != null)) Assert.AreEqual(Rules.Endings.Count(), b.ByEnding.Count, "엔딩마다 한 줄");
                     foreach (var talk in Flat(step.Beats).Where(b => b.Talk != null))
                         for (var run = s.StoryTalk(talk); !run.Done;) Assert.IsNotEmpty(run.Choose(0).Reply, talk.Talk.Id);
                     s.AdvanceStory();
@@ -164,6 +169,7 @@ namespace LifeRpg.Tests
                 if (e.Overnight) before.Turn = (before.Turn / 3 + 1) * 3;
                 Assert.AreEqual((before, fatigue), ((s.C.Xp, s.C.Turn), s.C.Fatigue), id);
                 CollectionAssert.IsSubsetOf(e.Sets, s.Save.StorySets, id);
+                if (e.NextDay == null) continue;
                 var next = At(e.MinLevel, e.Overnight ? s.C.Turn : (s.C.Turn / 3 + 1) * 3, SaveData.FromJson(s.Save.ToJson()));
                 Assert.AreEqual(e, next.StoryNextDay(), id);
                 int lines = next.Save.Diary.Count;
@@ -229,6 +235,48 @@ namespace LifeRpg.Tests
             Assert.IsFalse(Later(), "하룻밤 뒤에는 아직");
             for (int i = 0; i < 3; i++) { s.DormSleep(); s.NewDaySetup(true); Assert.IsTrue(Later()); }
             Assert.AreEqual(1, s.Save.Diary.Count(d => d.Text.Contains("첫 줄은 삐뚤빼뚤하다")), "한 번만");
+        }
+
+        [Test] public void 에필로그는_메인_뒤_세_밤과_두_길_중_하나로_쉴_때_열린다()
+        {
+            LifeSession With(int level, int day, Action<SaveData> set = null)
+            {
+                var save = SaveData.FreshRun("하늘", "male-a", null, new Random(3));
+                save.StorySeen["university-main"] = 2;
+                save.StoryDone.Add("university-main/next");
+                set?.Invoke(save);
+                return At(level, (day - 1) * 3, save);
+            }
+            Assert.IsNull(With(26, 4).StoryAtRest(), "두 밤");
+            Assert.IsNull(With(25, 9).StoryAtRest(), "3학년이고 이웃 이야기도 다 못 들었다");
+            Assert.IsNull(With(26, 5, s => s.StorySeen.Clear()).StoryAtRest(), "대학 메인을 안 봤다");
+            var grades = With(26, 5);
+            Assert.AreEqual("epilogue", grades.StoryAtRest().Id);
+            Assert.AreNotEqual("epilogue", grades.StoryToStart("doyun")?.Id, "말을 걸어서는 안 열린다");
+            StoryBeat First(LifeSession s) => s.StoryById("epilogue").Steps[0].Beats.Single(b => b.IfKind == "route");
+            grades.StartStory(grades.StoryAtRest());
+            Assert.IsTrue(grades.StoryIf(First(grades)));
+
+            void Neighbors(SaveData s)
+            {
+                foreach (var r in data.Residents) foreach (var t in r.Stories) s.Stories.Add($"{r.Id}:{t.Value.Title}");
+                s.StorySeen["university-q1"] = s.StorySeen["university-q2"] = 2;
+            }
+            var near = With(14, 5, Neighbors);
+            Assert.AreEqual(10, near.Save.Stories.Count);
+            near.StartStory(near.StoryAtRest());
+            near = new LifeSession(SaveData.FromJson(near.Save.ToJson()));
+            Assert.IsFalse(near.StoryIf(First(near)));
+            while (near.ActiveStory != null) near.AdvanceStory();
+            Assert.IsNull(near.StoryAtRest(), "한 번만");
+            bool Later(LifeSession s) => s.Save.Diary.Any(d => d.Text.Contains("그 비 오던 봄밤이"));
+            near.NewDaySetup(true);
+            Assert.IsFalse(Later(near));
+            near.GradeXp(12 * Rules.XpPerLevel);
+            Assert.IsTrue(Later(near), "이웃의 길로 먼저 봤으면 4학년이 되는 날");
+            while (grades.ActiveStory != null) grades.AdvanceStory();
+            grades.NewDaySetup(true);
+            Assert.IsFalse(Later(grades), "성적의 길로 봤으면 남지 않는다");
         }
 
         [Test] public void 예전_저장에는_줄거리_칸이_없어도_열린다()

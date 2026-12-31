@@ -191,13 +191,13 @@ public partial class StoryStage
         FrameHall();
     }
 
-    /// <summary>빵집 수건에 싸인 아기. 얼굴은 보이지 않는다</summary>
-    Transform Swaddle(Transform parent, Vector3 pos)
+    /// <summary>빵집 수건(또는 담요)에 싸인 아기. 얼굴은 보이지 않는다</summary>
+    Transform Swaddle(Transform parent, Vector3 pos, int cloth = 0xF4F1E8, int stripe = 0xFF8A3A)
     {
         var b = Group(parent, "Swaddled Baby", pos);
-        Box(b, Vector3.zero, new Vector3(0.46f, 0.22f, 0.24f), 0xF4F1E8);
-        Box(b, new Vector3(-0.22f, 0.05f, 0), new Vector3(0.2f, 0.24f, 0.26f), 0xF4F1E8);   // 머리까지 덮은 수건
-        for (int i = 0; i < 3; i++) Box(b, new Vector3(-0.02f + i * 0.1f, 0, 0), new Vector3(0.03f, 0.226f, 0.246f), 0xFF8A3A);
+        Box(b, Vector3.zero, new Vector3(0.46f, 0.22f, 0.24f), cloth);
+        Box(b, new Vector3(-0.22f, 0.05f, 0), new Vector3(0.2f, 0.24f, 0.26f), cloth);   // 머리까지 덮은 수건
+        for (int i = 0; i < 3; i++) Box(b, new Vector3(-0.02f + i * 0.1f, 0, 0), new Vector3(0.03f, 0.226f, 0.246f), stripe);
         return b;
     }
 
@@ -502,6 +502,7 @@ public partial class StoryStage
                 Round(PrimitiveType.Sphere, Temp, minjun.TransformPoint(-0.33f, 0.44f, 0.14f), Vector3.one * 0.14f, 0xFF9A2E);
                 for (int i = 0; i < 2; i++) { Bow(minjun, 20); yield return new WaitForSeconds(0.4f); Bow(minjun, 0); yield return new WaitForSeconds(0.3f); }
                 break;
+            default: yield return PlayEpilogue(fx); break;
         }
     }
 
@@ -515,15 +516,15 @@ public partial class StoryStage
         if (knit) { Destroy(knit.gameObject); knit = null; }
     }
 
-    /// <summary>작은 남색 밴드 (주황 « 하나)</summary>
-    void SmallBand(Transform parent, Vector3 pos)
+    /// <summary>작은 남색 밴드 (주황 « 하나, 직접 뜬 것은 »)</summary>
+    void SmallBand(Transform parent, Vector3 pos, bool forward = false)
     {
         if (knit) Destroy(knit.gameObject);
         if (!parent) return;
         knit = Group(parent, "Small Band", pos);
         Box(knit, Vector3.zero, new Vector3(0.13f, 0.07f, 0.07f), 0x1B2A5A);
         foreach (int s in new[] { -1, 1 }) foreach (float x in new[] { -0.025f, 0.02f })
-            Lit(Box(knit, new Vector3(x, s * 0.012f, 0.037f), new Vector3(0.032f, 0.01f, 0.006f), 0xFF6B1A), 0xFF6B1A, 1.2f).localRotation = Quaternion.Euler(0, 0, -s * 42);
+            Lit(Box(knit, new Vector3(x, s * 0.012f, 0.037f), new Vector3(0.032f, 0.01f, 0.006f), 0xFF6B1A), 0xFF6B1A, 1.2f).localRotation = Quaternion.Euler(0, 0, (forward ? s : -s) * 42);
     }
 
     void Bag(Transform who)
@@ -571,6 +572,7 @@ public partial class StoryStage
         if (hidden.Count > 0) Hide(null, false);
         rock = 0;
         LeaveCorridor();
+        EndEpilogue();
         if (knit) Destroy(knit.gameObject);
         if (bag) Destroy(bag.gameObject);
         knit = bag = null;

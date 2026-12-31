@@ -27,6 +27,14 @@ public static class TryStory
         save.Character.Xp = (e.MinLevel - 1) * Rules.XpPerLevel;
         save.Character.Turn = System.Array.IndexOf(Rules.Slots, e.Slots[0]);
         int i = step == "" ? -1 : e.StepIndex(step);
+        if (e.Routes.Count > 0)
+        {
+            // 에필로그: 성적의 길로, 앞 이야기를 보고 사흘 밤이 지난 아침
+            save.Character.Xp = (e.Routes[0].MinLevel - 1) * Rules.XpPerLevel;
+            save.Character.Turn = (1 + e.NightsAfter) * Rules.Slots.Length;
+            foreach (var before in e.After) { save.StorySeen[before] = 1; save.StoryDone.Add(before + "/next"); save.StoryDone.Add(before + "/later"); }
+            if (i >= 0) save.StoryDone.Add(id + "/route-" + e.Routes[0].Route);
+        }
         if (step == "next" || step == "end")
         {
             save.StorySeen[id] = 1;
@@ -43,6 +51,11 @@ public static class TryStory
         g.Begin(save);
         await Task.Delay(1200);
         while (g.CardsOpen) { g.NextCard(); await Task.Delay(100); }
+        if (e.StartRest)
+        {
+            if (step == "") g.player.Teleport(LifeSpot.All.First(s => s.key == "rest").transform.position + new Vector3(1.2f, 0.1f, -1.2f));
+            return $"준비됨: {e.Title} {(step == "" ? "기숙사에서 E 로 쉬기" : "/ " + step)}";
+        }
         string npc = g.Session.Data.Friends[e.Stage].Id == e.StartNpc ? "stage" : e.StartNpc;
         var spot = LifeSpot.All.FirstOrDefault(s => s.key == "friend" && s.npc == npc);
         if (step == "" && spot)

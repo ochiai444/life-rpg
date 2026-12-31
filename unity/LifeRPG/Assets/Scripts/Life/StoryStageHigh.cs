@@ -88,7 +88,7 @@ public partial class StoryStage
 
     void HeldHigh(string name, float p, bool on)
     {
-        if (name != "run") return;
+        if (name != "run") { HeldEpilogue(name, p, on); return; }
         var x = Vector3.Lerp(RunFrom, RunEnd, p);
         x.y = 0;
         var coach = Who("coach_then");
