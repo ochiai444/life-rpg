@@ -1,0 +1,292 @@
+// 본편에 줄거리 붙이기 (LifeGame 의 한 부분): 지금 할 일 안내 · 갈 곳 표시 · 장면 시작과 끝 · 성과 민준의 자리.
+// 진행과 저장은 Core 의 LifeSession(LifeStory.cs), 화면은 StoryView, 무대는 StoryStage.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using LifeRpg.Core;
+using UnityEngine;
+using UnityEngine.UI;
+
+public partial class LifeGame
+{
+    public StoryView Story { get; private set; }
+    public StoryStage StorySet { get; private set; }
+    /// <summary>줄거리 장면을 보는 중</summary>
+    public bool StoryOpen => Story && Story.Open;
+
+    const string CastleStory = "kinder-main";
+    const float StoryReach = 1.9f, StoryAuto = 4.5f;
+
+    RectTransform goalPanel;
+    Text goalText;
+    Transform storyMarks;
+    readonly List<Transform> marks = new();
+    Vector3? friendHome;
+    /// <summary>다가가면 저절로 시작하는 단계: Esc 로 그만둔 뒤에는 한 번 멀어져야 다시 시작한다</summary>
+    bool autoArmed = true;
+
+    void BuildStoryUi(Transform canvas)
+    {
+        StorySet = new GameObject("Story Stage").AddComponent<StoryStage>();
+        Story = gameObject.AddComponent<StoryView>();
+        Story.Build(canvas, StorySet);
+        goalPanel = UiKit.Panel(hudRoot, "Story Goal", new Vector2(0, 1), new Vector2(24, -340), new Vector2(560, 104));
+        UiKit.Label(goalPanel, "T", "« 이야기", 24, Palette.Sodium, TextAnchor.UpperLeft, new Vector2(0, 1), new Vector2(28, -14), new Vector2(500, 32), true);
+        goalText = UiKit.Label(goalPanel, "Goal", "", 26, UiKit.Ink, TextAnchor.UpperLeft, new Vector2(0, 1), new Vector2(28, -52), new Vector2(510, 40));
+        goalPanel.gameObject.SetActive(false);
+    }
+
+    // ---------------- 자리 ----------------
+    /// <summary>성의 모습과 민준의 자리를 지금 진행에 맞춘다 (장소가 바뀔 때, 하루가 넘어갈 때, 단계가 끝날 때)</summary>
+    void RefreshStory(bool moveFriend = true)
+    {
+        var s = Session;
+        var e = s.StoryById(CastleStory);
+        bool here = e != null && s.Stage.Key == e.Stage;
+        bool active = here && s.ActiveStory == e, seen = here && s.StorySeen(CastleStory);
+        int step = s.Save.StoryStep;
+        var c = StoryStage.Castle.None;
+        if (active && step >= e.StepIndex("build"))
+            c = step == e.StepIndex("build") ? StoryStage.Castle.Building : step <= e.StepIndex("fall") ? StoryStage.Castle.Standing : StoryStage.Castle.Rubble;
+        else if (seen) c = s.Day > s.Save.StorySeen[CastleStory] ? StoryStage.Castle.Big : StoryStage.Castle.Rubble;
+        StorySet.Show(c);
+
+        // 민준은 이야기하는 동안 성 옆에 있다 (말 걸기 자리도 같이 옮긴다)
+        if (moveFriend)
+        {
+            bool atCastle = c != StoryStage.Castle.None && (active || !s.StoryDone(CastleStory, "next"));
+            PlaceFriend(atCastle ? StoryStage.MinjunPos : null);
+            StorySet.Sad(active && step > e.StepIndex("fall"));
+        }
+        BuildMarks();
+    }
+
+    void PlaceFriend(Vector3? at)
+    {
+        var spot = LifeSpot.All.FirstOrDefault(x => x.key == "friend" && x.npc == "stage" && x.world == "town");
+        if (!spot) return;
+        friendHome ??= spot.transform.position;
+        var pos = at ?? friendHome.Value;
+        spot.transform.position = pos;
+        if (!npcFigures.TryGetValue("stage", out var t) || !t) return;
+        t.gameObject.SetActive(true);
+        var to = at != null ? StoryStage.Front : new Vector3(0, 0, -10);
+        t.SetPositionAndRotation(pos, Quaternion.LookRotation(new Vector3(to.x - pos.x, 0, to.z - pos.z)));
+        StorySet.BeginScene(player, t);
+    }
+
+    /// <summary>지금 할 일: 진행 중인 단계, 아니면 다음 날 장면</summary>
+    StoryStep StoryNow => Session?.ActiveStep ?? Session?.StoryNextDay()?.NextDay;
+
+    void BuildMarks()
+    {
+        if (!storyMarks) storyMarks = new GameObject("Story Marks").transform;
+        UiKit.Clear(storyMarks);
+        marks.Clear();
+        var step = StoryNow;
+        if (step == null) return;
+        int n = step.Do == "pickup" ? step.Count : 1;
+        for (int i = 0; i < n; i++)
+            marks.Add(Figure.Pickup(storyMarks, StoryPoint(step) + Vector3.right * (n > 1 ? (i - (n - 1) * 0.5f) * 2.4f : 0), true));
+    }
+
+    Vector3 StoryPoint(StoryStep step)
+    {
+        if (step.At.District == "school") return StoryStage.Front;
+        var spot = LifeSpot.All.FirstOrDefault(s => s.key == step.At.Spot && (s.key != "friend" || s.npc == (step.At.Npc ?? "stage")));
+        if (!spot) return player.transform.position;
+        // 말 걸기 자리는 사람 바로 앞, 게시판은 조금 옆 (게시판 보기와 겹치지 않게)
+        return spot.transform.position + (spot.key == "friend" ? Vector3.back * 1.2f : new Vector3(-1.9f, 0, -0.9f));
+    }
+
+    int NearMark()
+    {
+        int best = -1;
+        float bd = StoryReach;
+        for (int i = 0; i < marks.Count; i++)
+        {
+            if (!marks[i]) continue;
+            float d = Flat(marks[i].position - player.transform.position);
+            if (d < bd) { bd = d; best = i; }
+        }
+        return best;
+    }
+
+    /// <summary>E: 줄거리에 쓸 것이 앞에 있으면 그것부터</summary>
+    bool StoryInteract()
+    {
+        var step = StoryNow;
+        int i = step == null ? -1 : NearMark();
+        if (i < 0) return false;
+        if (step.Do == "pickup")
+        {
+            Destroy(marks[i].gameObject);
+            marks.RemoveAt(i);
+            Sfx.I?.Play("hit");
+            if (marks.Count > 0) return true;   // 두 개를 찾아야 하면 하나 더
+        }
+        StartCoroutine(RunStory());
+        return true;
+    }
+
+    string StoryPrompt() => StoryNow is { } step && NearMark() >= 0 ? step.Goal : null;
+
+    void UpdateStory()
+    {
+        bool show = false;
+        if (Session != null && State == Mode.Play)
+        {
+            foreach (var m in marks) if (m) m.Rotate(0, 90 * Time.deltaTime, 0, Space.World);
+            var step = StoryNow;
+            if (step != null && marks.Count == 0) BuildMarks();   // 저녁이 지나 아침이 되면 다음 날 장면이 생긴다
+            if (step == null && marks.Count > 0) BuildMarks();
+            string goal = null;
+            if (step != null && marks.Count > 0)
+            {
+                float d = marks.Where(m => m).Min(m => Flat(m.position - player.transform.position));
+                goal = $"{step.Goal}   <color=#FFD23F>{Mathf.RoundToInt(d)} m</color>";
+                if (d > StoryAuto + 1.5f) autoArmed = true;
+                if (step.Do == "goto" && autoArmed && d < StoryAuto) StartCoroutine(RunStory());
+            }
+            else if (Session.StoryToStart() is { } e) goal = $"{Session.StoryName(e.StartNpc)}에게 말 걸어 보기";
+            show = goal != null;
+            if (show && goalText.text != goal) goalText.text = goal;
+        }
+        if (goalPanel.gameObject.activeSelf != show) goalPanel.gameObject.SetActive(show);
+    }
+
+    // ---------------- 장면 ----------------
+    void OpenStoryScreen()
+    {
+        State = Mode.Minigame;
+        holdToasts = true;
+        hudRoot.gameObject.SetActive(false);
+        labelRoot.gameObject.SetActive(false);
+        toastRoot.gameObject.SetActive(false);
+        storyMarks.gameObject.SetActive(false);
+        Story.Show();
+    }
+
+    void CloseStoryScreen()
+    {
+        Story.Hide();
+        StorySet.EndScene();
+        hudRoot.gameObject.SetActive(true);
+        labelRoot.gameObject.SetActive(true);
+        toastRoot.gameObject.SetActive(true);
+        storyMarks.gameObject.SetActive(true);
+        holdToasts = false;
+        foreach (var t in heldToasts) Toast(t.icon, t.title, t.text, t.tone);
+        heldToasts.Clear();
+        State = Mode.Play;
+    }
+
+    /// <summary>친구에게 말을 걸어 이야기를 시작한다</summary>
+    public void StartStory(StoryEvent e)
+    {
+        Session.StartStory(e);
+        Persist();
+        BuildMarks();
+        StartCoroutine(RunStory());
+    }
+
+    /// <summary>지금 단계(와 바로 이어지는 단계들)를 보여 준다. 끝난 단계마다 저장하고, Esc 면 그 단계 처음으로 남는다</summary>
+    IEnumerator RunStory()
+    {
+        if (State != Mode.Play) yield break;
+        var next = Session.ActiveStory == null ? Session.StoryNextDay() : null;
+        var step = StoryNow;
+        if (step == null) yield break;
+        npcFigures.TryGetValue("stage", out var friend);
+        OpenStoryScreen();
+        StorySet.BeginScene(player, friend);
+        bool first = true;
+        StoryEvent finished = null;
+        while (true)
+        {
+            Stand(step, friend);
+            if (step.Rewind != StorySet.InRewind) StorySet.Rewind(step.Rewind);
+            if (step.Do == "touchBand") yield return Story.Press(step.Goal, step.Prop);
+            if (!Story.Aborted) yield return Story.Play(step.Beats, Session, step.Do == "minigame" ? done => StoryMinigame(step, done) : null);
+            if (Story.Aborted) break;
+            first = false;
+            if (next != null) { Session.FinishNextDay(next); Persist(); break; }
+            finished = Session.AdvanceStory();
+            Persist();
+            var prev = step;
+            step = Session.ActiveStep;
+            if (finished != null || step == null || !step.Chains || !step.At.Same(prev.At)) break;
+        }
+        autoArmed = !Story.Aborted;
+        bool stay = next != null && !first;   // 다음 날 장면이 막 끝났으면 민준은 그대로 성 옆에
+        CloseStoryScreen();
+        RefreshStory(!stay);
+        if (finished != null) Toast("📖", $"「{finished.Title}」", $"일기에 남겼어요 · 🪙 +{finished.Coins}", "pink");
+        RefreshHud();
+    }
+
+    /// <summary>장면이 시작될 때 주인공이 설 자리와 카메라</summary>
+    void Stand(StoryStep step, Transform friend)
+    {
+        if (step.At.District == "school")
+        {
+            var look = StoryStage.CastlePos - StoryStage.Front;
+            if (step.Id == "fall") player.Teleport(StoryStage.Front + new Vector3(-3.6f, 0, -3.2f));   // 깃발을 들고 뛰어오는 자리
+            else if (Flat(player.transform.position - StoryStage.Front) > 0.4f) player.Teleport(StoryStage.Front);
+            look.y = 0;
+            player.transform.rotation = Quaternion.LookRotation(look);
+            StorySet.FrameCastle();
+            return;
+        }
+        if (step.At.Spot == "friend" && friend) FaceFriend(friend);
+        else StorySet.FramePeople(player.transform, null);
+    }
+
+    void FaceFriend(Transform friend)
+    {
+        var away = player.transform.position - friend.position;
+        away.y = 0;
+        away = away.sqrMagnitude < 0.01f ? Vector3.back : away.normalized;
+        player.Teleport(friend.position + away * 1.45f + Vector3.up * 0.05f);
+        player.transform.rotation = Quaternion.LookRotation(-away);
+        friend.rotation = Quaternion.LookRotation(away);
+        StorySet.FramePeople(player.transform, friend);
+    }
+
+    /// <summary>이벤트 안의 미니게임: 등급은 대사에만 쓰이고 경험치 · 피로 · 시간은 그대로</summary>
+    IEnumerator StoryMinigame(StoryStep step, Action<Grade> done)
+    {
+        bool over = false;
+        var game = Activities.GameFor(step.Activity, JsRandom.FromSystem(new System.Random()), Session.Data);
+        Minigame.Begin(game, step.Goal, Activities.HelpText[step.Activity], g => { done(g); over = true; });
+        while (!over) yield return null;
+        StorySet.Show(StoryStage.Castle.Standing);
+    }
+
+    /// <summary>시기가 끝날 때의 장면 (저녁 광장). 성장 카드보다 먼저 나온다</summary>
+    void PlayStageEnd(StoryEvent e, Action then)
+    {
+        npcFigures.TryGetValue("stage", out var friend);
+        StartCoroutine(Fade(() =>
+        {
+            StorySet.Show(StoryStage.Castle.None);
+            StorySet.Sad(false);
+            PlaceFriend(null);
+            BuildMarks();
+            if (dayCycle) dayCycle.Go(2);
+            shownSlot = -1;
+            if (friend) FaceFriend(friend);
+        }, "", () => StartCoroutine(Run())));
+
+        IEnumerator Run()
+        {
+            OpenStoryScreen();
+            StorySet.BeginScene(player, friend);
+            if (friend) FaceFriend(friend);
+            yield return Story.Play(e.EndBeats, Session);
+            CloseStoryScreen();
+            then();
+        }
+    }
+}

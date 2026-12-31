@@ -31,6 +31,8 @@ namespace LifeRpg.Core
         public int Coins, Pay;
         public bool WeatherBonus, LevelUp;
         public List<StoryCard> Cards = new();
+        /// <summary>시기가 바뀔 때 성장 카드보다 먼저 보여 줄 줄거리 장면 (없으면 null)</summary>
+        public StoryEvent StageEnd;
     }
 
     public sealed class TalkOutcome
@@ -47,7 +49,7 @@ namespace LifeRpg.Core
         public bool Star;
     }
 
-    public sealed class LifeSession
+    public sealed partial class LifeSession
     {
         public readonly SaveData Save;
         public readonly GameData Data;
@@ -303,6 +305,7 @@ namespace LifeRpg.Core
             if (result.StageChanged != null)
             {
                 var s = result.StageChanged;
+                o.StageEnd = CloseStage(Rules.StageOf(before).Key);
                 AddDiary($"{s.Icon} {s.Name}이(가) 되었다!");
                 if (s.Key != StageKey.University)
                     o.Cards.Add(new StoryCard { Emblem = s.Icon, Title = $"{s.Name}이 되었어요!", Text = Data.StageTexts.TryGetValue(s.Key, out var t) ? t : "", Tone = "pink", Confetti = true });

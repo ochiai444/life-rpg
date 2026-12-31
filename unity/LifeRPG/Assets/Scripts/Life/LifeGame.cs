@@ -65,7 +65,7 @@ public partial class LifeGame : MonoBehaviour
         FreeThrowConfig.Current = FreeThrowConfig.FromJson(Resources.Load<TextAsset>("Data/freethrow").text);
         Store = new SaveStore(Application.persistentDataPath);
         Loaded = Store.Load();
-        PlayerController.MoveGate = () => State == Mode.Play;
+        PlayerController.MoveGate = () => State == Mode.Play || (StorySet && StorySet.Moving);
         PlayerController.UseOverride = Interact;
         lifeCam.InputGate = () => State == Mode.Play;
         BuildUi();
@@ -91,6 +91,7 @@ public partial class LifeGame : MonoBehaviour
     public void Begin(SaveData save)
     {
         Session = new LifeSession(save, GameData.Current);
+        Session.SettleStories();
         shownStage = (StageKey)(-1);
         HideTitle();
         EnterWorld(true);
@@ -187,6 +188,7 @@ public partial class LifeGame : MonoBehaviour
             AddCat(new Vector3(-30, 0, -38), new Vector3(-52, 0, -44), new Vector3(-16, 0, -32), Palette.Hex(0x333333));
             AddCat(new Vector3(26, 0, -26), new Vector3(18, 0, -44), new Vector3(54, 0, -22), Palette.Hex(0xFFFFFF));
         }
+        RefreshStory();
         SpawnPickups();
         if (moveToSpawn) ToSpawn();
         else lifeCam.Snap(scale, lifeCam.Yaw);
@@ -271,6 +273,7 @@ public partial class LifeGame : MonoBehaviour
         }
         foreach (var n in Session?.DrainNotices() ?? new List<Notice>()) Toast(n.Icon, n.Title, n.Text, n.Tone);
         UpdateUi();
+        UpdateStory();
     }
 
     void UpdateWorld()
@@ -351,6 +354,7 @@ public partial class LifeGame : MonoBehaviour
     {
         if (State == Mode.Card) { NextCard(); return; }
         if (State != Mode.Play || Session == null) return;
+        if (StoryInteract()) return;
         var (spot, cat) = Target();
         if (cat >= 0) { PetCat(cat); return; }
         if (spot != null) UseSpot(spot);
@@ -482,8 +486,13 @@ public partial class LifeGame : MonoBehaviour
             else if (r.NewDay) Night();
             else { SyncSlot(false); State = Mode.Play; }
         }
-        if (o.Cards.Count > 0) ShowCards(o.Cards, After);
-        else After();
+        void Cards()
+        {
+            if (o.Cards.Count > 0) ShowCards(o.Cards, After);
+            else After();
+        }
+        if (o.StageEnd != null) PlayStageEnd(o.StageEnd, Cards);   // 시기가 끝나는 장면이 성장 카드보다 먼저
+        else Cards();
     }
 
     public ActionOutcome lastOutcome;
@@ -497,6 +506,7 @@ public partial class LifeGame : MonoBehaviour
         {
             ToSpawn();
             Session.NewDaySetup(true);
+            RefreshStory();
             SpawnPickups();
             SyncSlot(true);
             Persist();

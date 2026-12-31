@@ -52,6 +52,7 @@ public partial class LifeGame
         BookRead.Build(mg.transform);
         Talk = gameObject.AddComponent<TalkView>();
         Talk.Build(mg.transform);
+        BuildStoryUi(mg.transform);
         FreeThrow.Build(mg.transform);
         var fc = UiKit.Canvas("FadeUI", 30);
         fade = UiKit.Img(fc.transform, "Fade", Color.black, C, Vector2.zero, Vector2.zero);
@@ -187,7 +188,7 @@ public partial class LifeGame
         if (State == Mode.Play)
         {
             var (spot, cat) = Target();
-            string p = cat >= 0 ? "고양이 쓰다듬기" : spot == null ? "" : spot.key switch
+            string p = StoryPrompt() is { } story ? story : cat >= 0 ? "고양이 쓰다듬기" : spot == null ? "" : spot.key switch
             {
                 "friend" => $"{spot.label}에게 말 걸기",
                 "board" => "퀘스트 게시판 보기",
@@ -406,6 +407,13 @@ public partial class LifeGame
             string hearts = new string('♥', h) + new string('♡', Math.Max(0, Extras.HeartMax - h));
             Row($"<size=34><color=#FF6B9A>{hearts}</color></size>   하트 {h}/{Extras.HeartMax}", 70);
             Row(friendLine == "" ? "무슨 이야기를 할까?" : $"“{friendLine}”", 40 + 34 * Lines(friendLine == "" ? "x" : friendLine, 44));
+            if (Session.StoryToStart(info.Key) is { } story)
+                Row($"« 「{story.Title}」   (이야기 · 시간이 흐르지 않아요)", 76, Palette.Sodium * new Color(1, 1, 1, 0.35f), ("시작하기", () =>
+                {
+                    afterModal = null;
+                    CloseModal();
+                    StartStory(story);
+                }, true));
             bool talked = Session.Save.TalkedDay.TryGetValue(info.Key, out var td) && td == Session.Day;
             int? next = info.Resident != null ? Session.Data.StoryHearts.Cast<int?>().FirstOrDefault(x => x > h) : null;
             Row("💬 이야기하기   " + (talked ? "(오늘은 이미 하트를 받았어요)" : $"(하트 +1{(next != null ? $" · {next}개면 숨은 이야기" : "")})"), 76, null, ("이야기하기", () =>

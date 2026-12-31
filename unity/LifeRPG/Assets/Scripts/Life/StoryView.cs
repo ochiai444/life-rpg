@@ -1,0 +1,323 @@
+// 줄거리 장면 화면: 자막(연출) · 대사 · 고르기 · 그림 카드 · 되감기 표시(«). 한 단계(step)의 조각(beat)을 위에서부터 차례로 보여 준다.
+//   넘기기 Space · Enter · E · 클릭 (가만히 두어도 읽을 시간이 지나면 넘어간다). 고르기 1 · 2 · 3, ↑↓ 와 Space, 마우스. 시간 제한 없음.
+//   Esc 는 언제든 그만두기: 그 단계 처음부터 다시 할 수 있다.
+// 무엇을 말하고 기억하는지는 Core(StoryEvent · TalkRun), 몸으로 보여 주는 것은 StoryStage.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using LifeRpg.Core;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+
+public class StoryView : MonoBehaviour
+{
+    public bool Open { get; private set; }
+    /// <summary>Esc 로 그만뒀는지</summary>
+    public bool Aborted { get; private set; }
+    /// <summary>지금 기다리는 것 (Play 모드 확인용): text · choose · press</summary>
+    public string Waiting { get; private set; } = "";
+    public string Shown => text.text;
+
+    static readonly Color SelInk = new(0.03f, 0.025f, 0.03f);
+
+    RectTransform root, panel, choiceBox, card, marks;
+    Text nameText, text, hint, cardName;
+    Image nameTag;
+    CanvasGroup marksGroup;
+    readonly List<(Image bg, Text num, Text text, Text tone)> rows = new();
+    bool advance;
+    int pick = -1, selected, count;
+    float openedAt;
+    StoryStage stage;
+
+    public void Build(Transform canvas, StoryStage storyStage)
+    {
+        stage = storyStage;
+        root = UiKit.Stretch(canvas, "Story");
+        var catcher = UiKit.Img(UiKit.Stretch(root, "ClickArea"), "Click", new Color(0, 0, 0, 0), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+        catcher.rectTransform.anchorMin = Vector2.zero; catcher.rectTransform.anchorMax = Vector2.one;
+        catcher.raycastTarget = true;
+        var cb = catcher.gameObject.AddComponent<Button>();
+        cb.transition = Selectable.Transition.None;
+        cb.onClick.AddListener(() => Advance());
+        foreach (float y in new[] { 0f, 1f })
+        {
+            var b = UiKit.Img(root, "Band", new Color(0.02f, 0.025f, 0.04f, 0.88f), new Vector2(0.5f, y), Vector2.zero, Vector2.zero);
+            b.rectTransform.anchorMin = new Vector2(0, y); b.rectTransform.anchorMax = new Vector2(1, y);
+            b.rectTransform.sizeDelta = new Vector2(0, y > 0.5f ? 84 : 250);
+        }
+        // 되감기 표시: 양쪽 가장자리의 «
+        marks = UiKit.Stretch(root, "Rewind Marks");
+        marksGroup = marks.gameObject.AddComponent<CanvasGroup>();
+        marksGroup.blocksRaycasts = false;
+        marksGroup.alpha = 0;
+        foreach (float x in new[] { 0f, 1f })
+            UiKit.Label(marks, "Mark", "«", 170, Palette.Sodium, TextAnchor.MiddleCenter, new Vector2(x, 0.55f), new Vector2(x > 0.5f ? -50 : 50, 0), new Vector2(160, 220));
+
+        panel = UiKit.Rect(root, "Text", new Vector2(0.5f, 0), new Vector2(0, 0), new Vector2(1240, 250));
+        nameTag = UiKit.Img(panel, "Name", Palette.Sodium, new Vector2(0, 1), new Vector2(0, 26), new Vector2(240, 50), UiKit.Cut);
+        nameText = UiKit.Label(nameTag.transform, "T", "", 28, UiKit.Ink, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(240, 50), true);
+        text = UiKit.Label(panel, "Line", "", 38, UiKit.Ink, TextAnchor.UpperLeft, new Vector2(0.5f, 1), new Vector2(0, -44), new Vector2(1200, 140), false, true);
+        text.lineSpacing = 1.2f;
+        hint = UiKit.Label(root, "Hint", "", 24, UiKit.Soft, TextAnchor.MiddleCenter, new Vector2(0.5f, 0), new Vector2(0, 16), new Vector2(1600, 34));
+
+        choiceBox = UiKit.Rect(root, "Choices", new Vector2(0.5f, 0), new Vector2(0, 286), new Vector2(1180, 228));
+        for (int i = 0; i < 3; i++)
+        {
+            int k = i;
+            var bg = UiKit.Img(choiceBox, "Choice" + i, UiKit.Fill, new Vector2(0.5f, 1), new Vector2(0, -i * 76), new Vector2(1180, 68), UiKit.Cut);
+            bg.raycastTarget = true;
+            var btn = bg.gameObject.AddComponent<Button>();
+            btn.transition = Selectable.Transition.None;
+            btn.onClick.AddListener(() => Pick(k));
+            var trig = bg.gameObject.AddComponent<EventTrigger>();
+            var enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
+            enter.callback.AddListener(_ => Select(k));
+            trig.triggers.Add(enter);
+            var num = UiKit.Label(bg.transform, "Num", (i + 1).ToString(), 34, Palette.Sodium, TextAnchor.MiddleCenter, new Vector2(0, 0.5f), new Vector2(16, 0), new Vector2(60, 70), true);
+            var t = UiKit.Label(bg.transform, "Text", "", 32, UiKit.Ink, TextAnchor.MiddleLeft, new Vector2(0, 0.5f), new Vector2(96, 0), new Vector2(880, 72), false, true);
+            t.fontStyle = FontStyle.Bold;
+            var tone = UiKit.Label(bg.transform, "Tone", "", 24, UiKit.Soft, TextAnchor.MiddleRight, new Vector2(1, 0.5f), new Vector2(-24, 0), new Vector2(200, 60));
+            rows.Add((bg, num, t, tone));
+        }
+        card = UiKit.Panel(root, "Prop Card", new Vector2(0.5f, 0.5f), new Vector2(0, 90), new Vector2(360, 380));
+        cardName = UiKit.Label(card, "Name", "", 34, UiKit.Ink, TextAnchor.MiddleCenter, new Vector2(0.5f, 0), new Vector2(0, 20), new Vector2(340, 50), true);
+        root.gameObject.SetActive(false);
+    }
+
+    public void Show()
+    {
+        Open = true;
+        Aborted = false;
+        openedAt = Time.unscaledTime;
+        root.gameObject.SetActive(true);
+        root.SetAsLastSibling();
+        Clear();
+    }
+
+    public void Hide()
+    {
+        Open = false;
+        Waiting = "";
+        marksGroup.alpha = 0;
+        root.gameObject.SetActive(false);
+    }
+
+    void Clear()
+    {
+        text.text = ""; hint.text = "";
+        nameTag.gameObject.SetActive(false);
+        choiceBox.gameObject.SetActive(false);
+        card.gameObject.SetActive(false);
+    }
+
+    // ---------------- 조각 보여 주기 ----------------
+    /// <summary>조각들을 차례로. minigame 은 미니게임을 열고 끝나면 등급을 넣어 주는 함수 (없는 단계면 null)</summary>
+    public IEnumerator Play(List<StoryBeat> beats, LifeSession session, Func<Action<Grade>, IEnumerator> minigame = null)
+    {
+        var grade = Grade.Good;
+        foreach (var b in beats)
+        {
+            if (Aborted) yield break;
+            if (b.ByGrade != null) yield return Play(b.ForGrade(grade), session);
+            else if (b.Talk != null) yield return Talk(session.StoryTalk(b), session);
+            else if (b.Line != null) { Say(b.Who, session.StoryName(b.Who), b.Line); yield return Read(b.Line); }
+            else if (minigame != null && b.Cue.Contains("미니게임"))
+            {
+                Clear();
+                root.gameObject.SetActive(false);
+                yield return minigame(g => grade = g);
+                root.gameObject.SetActive(true);
+            }
+            else yield return Cue(b.Cue);
+        }
+    }
+
+    IEnumerator Cue(string cue)
+    {
+        Clear();
+        string fx = StoryStage.FxOf(cue);
+        bool silent = fx != null && fx[0] == '!';   // 만드는 사람에게 하는 말은 글로 보여 주지 않는다
+        if (silent) fx = fx.Substring(1);
+        text.text = silent ? "" : cue;
+        text.color = UiKit.Soft;
+        text.fontStyle = FontStyle.Italic;
+        bool hasCard = fx != null && fx.StartsWith("card:");
+        if (hasCard) ShowCard(fx.Substring(5));
+        if (!string.IsNullOrEmpty(fx)) yield return stage.Play(fx);
+        if (!silent || hasCard) yield return Read(cue);
+        else for (float t = 0; t < 0.4f && !Aborted; t += Time.deltaTime) yield return null;
+        card.gameObject.SetActive(false);
+    }
+
+    void Say(string who, string speaker, string line)
+    {
+        Clear();
+        bool named = !string.IsNullOrEmpty(speaker);
+        nameTag.gameObject.SetActive(named);
+        nameTag.color = who == "hero" ? Palette.Sodium : Palette.Hex(0x2B7FD6);
+        nameText.text = speaker;
+        text.fontStyle = FontStyle.Bold;
+        text.color = UiKit.Ink;
+        IconText.Set(text, line);
+        Sfx.I?.Play("click", 0.4f);
+    }
+
+    IEnumerator Talk(TalkRun run, LifeSession session)
+    {
+        while (!run.Done)
+        {
+            Say(run.NpcKey, run.NpcName, run.NpcLine);
+            count = run.Choices.Count;
+            for (int i = 0; i < rows.Count; i++)
+            {
+                rows[i].bg.gameObject.SetActive(i < count);
+                if (i >= count) continue;
+                IconText.Set(rows[i].text, run.ChoiceText(i));
+                rows[i].tone.text = run.Choices[i].Tone;
+            }
+            choiceBox.sizeDelta = new Vector2(1180, count * 76);
+            choiceBox.gameObject.SetActive(true);
+            hint.text = $"1~{count} · ↑↓ 와 Space · 마우스로 골라요      Esc: 그만두기";
+            selected = 0;
+            pick = -1;
+            Paint();
+            Waiting = "choose";
+            while (pick < 0 && !Aborted) yield return null;
+            Waiting = "";
+            if (Aborted) yield break;
+            var turn = run.Choose(pick);
+            Sfx.I?.Play("good");
+            Say("hero", session.C.Name, turn.Hero);
+            yield return Read(turn.Hero);
+            if (Aborted) yield break;
+            Say(run.NpcKey, run.NpcName, turn.Reply);
+            if (stage.InRewind && turn.Reply.Contains("와르르")) stage.GhostFall();
+            yield return Read(turn.Reply);
+            if (Aborted) yield break;
+        }
+    }
+
+    /// <summary>읽을 시간을 주고, 넘기면 바로</summary>
+    IEnumerator Read(string s)
+    {
+        hint.text = "Space · 클릭: 넘기기      Esc: 그만두기";
+        advance = false;
+        Waiting = "text";
+        float until = Time.unscaledTime + 1.6f + s.Length * 0.075f;
+        while (!advance && !Aborted && Time.unscaledTime < until) yield return null;
+        Waiting = "";
+    }
+
+    /// <summary>밴드에 대기처럼, 누를 때까지 기다린다</summary>
+    public IEnumerator Press(string goal, string prop)
+    {
+        Clear();
+        text.fontStyle = FontStyle.Bold;
+        text.color = UiKit.Ink;
+        text.text = goal;
+        if (prop != null) ShowCard(prop);
+        hint.text = "E · Space · 클릭: 밴드에 대기      Esc: 그만두기";
+        advance = false;
+        Waiting = "press";
+        while (!advance && !Aborted) yield return null;
+        Waiting = "";
+        card.gameObject.SetActive(false);
+    }
+
+    // ---------------- 그림 카드 ----------------
+    static readonly Dictionary<string, string> CardNames = new()
+    {
+        ["flag"] = "종이 깃발", ["block"] = "빨간 블록", ["band"] = "남색 밴드", ["dolls"] = "인형 두 개", ["diary"] = "내일 칸",
+    };
+
+    void ShowCard(string prop)
+    {
+        for (int i = card.childCount - 1; i >= 0; i--) if (card.GetChild(i).name == "art") Destroy(card.GetChild(i).gameObject);
+        cardName.text = CardNames.TryGetValue(prop, out var n) ? n : prop;
+        void Art(int hex, float x, float y, float w, float h, float rot = 0)
+        {
+            var img = UiKit.Img(card, "art", Palette.Hex(hex), new Vector2(0.5f, 0.5f), new Vector2(x, y + 30), new Vector2(w, h));
+            img.rectTransform.localRotation = Quaternion.Euler(0, 0, rot);
+        }
+        switch (prop)
+        {
+            case "flag": Art(0x8B5E3C, -60, 0, 12, 230); Art(0xFF6B1A, 14, 65, 140, 90); Art(0xFFD23F, 14, 65, 40, 40, 45); break;
+            case "block": Art(0xB52222, 0, -8, 170, 170); Art(0xFF3B3B, 0, 8, 170, 150); Art(0xFF7A6B, 0, 72, 170, 22); break;
+            case "band":
+                Art(0x1B2A5A, 0, 0, 280, 92); Art(0x2A3F85, 0, 38, 280, 10);
+                var mark = UiKit.Label(card, "art", "«", 100, Palette.Sodium, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0, 38), new Vector2(160, 120));
+                mark.fontStyle = FontStyle.Bold;
+                break;
+            case "dolls":
+                foreach (var (x, shirt, hair) in new[] { (-62f, 0x3D7BFF, 0x4A2E1E), (62f, 0xFFD23F, 0x1A1414) })
+                {
+                    Art(shirt, x, -50, 80, 100); Art(0xE0A27A, x, 38, 96, 84); Art(hair, x, 84, 104, 26);
+                    Art(0x1A1414, x - 20, 36, 11, 16); Art(0x1A1414, x + 20, 36, 11, 16);
+                }
+                break;
+            case "diary":
+                Art(0xF4F1E8, -76, 0, 146, 210); Art(0xF4F1E8, 76, 0, 146, 210);
+                for (int i = 0; i < 6; i++) Art(0x9AA0AA, -76, 78 - i * 31, 112, 9);   // 어제 칸은 꽉 찼다
+                Art(0xFF6B1A, 76, 0, 112, 176); Art(0xF4F1E8, 76, 0, 100, 164);          // 내일 칸은 비어 있다
+                break;
+        }
+        card.gameObject.SetActive(true);
+        Sfx.I?.Play("open", 0.6f);
+    }
+
+    // ---------------- 입력 ----------------
+    /// <summary>넘기기 (Play 모드 확인에서도 부른다)</summary>
+    public void Advance()
+    {
+        EventSystem.current?.SetSelectedGameObject(null);
+        if (Open && Time.unscaledTime - openedAt > 0.2f) advance = true;
+    }
+
+    public void Pick(int i)
+    {
+        EventSystem.current?.SetSelectedGameObject(null);
+        if (Waiting == "choose" && i >= 0 && i < count) { selected = i; pick = i; }
+    }
+
+    public void Abort() { if (Open) Aborted = true; }
+
+    void Select(int i)
+    {
+        if (Waiting != "choose" || selected == i) return;
+        selected = i;
+        Sfx.I?.Play("click", 0.4f);
+        Paint();
+    }
+
+    void Paint()
+    {
+        for (int i = 0; i < rows.Count; i++)
+        {
+            bool sel = i == selected;
+            rows[i].bg.color = sel ? Palette.Sodium : UiKit.Fill;
+            rows[i].num.color = sel ? SelInk : Palette.Sodium;
+            rows[i].text.color = sel ? SelInk : UiKit.Ink;
+            rows[i].tone.color = sel ? SelInk : UiKit.Soft;
+        }
+    }
+
+    void Update()
+    {
+        if (!Open || !root.gameObject.activeSelf) return;
+        marksGroup.alpha = stage.Gray * (0.65f + 0.35f * Mathf.Sin(Time.time * 3.2f));
+        var kb = Keyboard.current;
+        if (kb == null) return;
+        if (kb.escapeKey.wasPressedThisFrame) { Abort(); return; }
+        bool go = kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame;
+        if (Waiting != "choose") { if (go || kb.eKey.wasPressedThisFrame) Advance(); return; }
+        if (kb.upArrowKey.wasPressedThisFrame || kb.wKey.wasPressedThisFrame) Select((selected + count - 1) % count);
+        if (kb.downArrowKey.wasPressedThisFrame || kb.sKey.wasPressedThisFrame) Select((selected + 1) % count);
+        if (kb.digit1Key.wasPressedThisFrame || kb.numpad1Key.wasPressedThisFrame) Pick(0);
+        else if (kb.digit2Key.wasPressedThisFrame || kb.numpad2Key.wasPressedThisFrame) Pick(1);
+        else if (kb.digit3Key.wasPressedThisFrame || kb.numpad3Key.wasPressedThisFrame) Pick(2);
+        else if (go) Pick(selected);
+    }
+}

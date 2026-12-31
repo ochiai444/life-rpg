@@ -38,6 +38,9 @@ public class Sfx : MonoBehaviour
         clips["rim"] = Ring(new[] { 520f, 1180f, 1930f, 2870f }, new[] { 1f, 0.6f, 0.35f, 0.2f }, 0.7f, 5.5f, 0.5f);
         clips["board"] = Ring(new[] { 140f, 310f, 620f }, new[] { 1f, 0.5f, 0.25f }, 0.25f, 16f, 0.55f, 0.35f);
         clips["net"] = Noise(0.32f, 0.22f);
+        // 줄거리: 블록 무너지는 소리(여러 번 부딪침) · 테이프 감기는 소리
+        clips["crash"] = Clatter();
+        clips["tape"] = Tape();
         clips["bounce"] = Ring(new[] { 95f, 190f, 410f }, new[] { 1f, 0.45f, 0.2f }, 0.22f, 20f, 0.7f, 0.25f);
     }
 
@@ -67,6 +70,51 @@ public class Sfx : MonoBehaviour
     public void Play(string name, float volume)
     {
         if (clips.TryGetValue(name, out var c)) sfx.PlayOneShot(c, sfxVolume * Mathf.Clamp01(volume));
+    }
+
+    /// <summary>배경 음악을 멈추거나 다시 튼다 (줄거리 장면)</summary>
+    public void Music(bool on)
+    {
+        if (on) music.UnPause();
+        else music.Pause();
+    }
+
+    /// <summary>나무 블록 여러 개가 와르르</summary>
+    static AudioClip Clatter()
+    {
+        var data = new float[(int)(Rate * 1.1f)];
+        var r = new System.Random(5);
+        for (int k = 0; k < 16; k++)
+        {
+            int at = (int)(Rate * (0.02f + 0.75f * Mathf.Pow(k / 16f, 1.3f)));
+            float f = 260 + (float)r.NextDouble() * 520, amp = 0.34f * (1 - k / 22f);
+            for (int i = 0; i < Rate / 8 && at + i < data.Length; i++)
+            {
+                float t = i / (float)Rate;
+                data[at + i] += (Mathf.Sin(2 * Mathf.PI * f * t) + 0.5f * Mathf.Sin(2 * Mathf.PI * f * 2.7f * t) + ((float)r.NextDouble() * 2 - 1) * 0.6f * Mathf.Exp(-t * 90)) * Mathf.Exp(-t * 38) * amp;
+            }
+        }
+        var c = AudioClip.Create("crash", data.Length, 1, Rate, false);
+        c.SetData(data, 0);
+        return c;
+    }
+
+    /// <summary>카세트 되감기: 점점 빨라지는 끽끽거림</summary>
+    static AudioClip Tape()
+    {
+        var data = new float[(int)(Rate * 1.0f)];
+        var r = new System.Random(9);
+        float ph = 0, lp = 0;
+        for (int i = 0; i < data.Length; i++)
+        {
+            float t = i / (float)data.Length;
+            ph += (500 + 1500 * t + 260 * Mathf.Sin(2 * Mathf.PI * (14 + 20 * t) * t)) / Rate;
+            lp += ((float)r.NextDouble() * 2 - 1 - lp) * 0.3f;
+            data[i] = (Mathf.Sin(ph * 2 * Mathf.PI) * 0.10f + lp * 0.16f) * Mathf.Sin(t * Mathf.PI);
+        }
+        var c = AudioClip.Create("tape", data.Length, 1, Rate, false);
+        c.SetData(data, 0);
+        return c;
     }
 
     /// <summary>울리는 소리: 배음 여러 개가 decay 로 줄어든다. noise 는 처음 치는 소리의 거친 정도</summary>

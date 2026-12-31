@@ -210,3 +210,16 @@
 - [x] 대화 고르기(`LifeSession.BeginTalk`): 지금 하트 단계의 대화 3개 + 일상 대사(짧은 대답 붙임) 중에서 방금 한 대화는 빼고. recall 이 있으면 예전에 고른 값에 맞춰 첫마디가 바뀐다.
 - [x] 저장(버전 2 그대로, 칸만 더함 · 없으면 빈 값): 고른 대답 `talkAnswers`, 기억한 값 `talkMemory`, NPC 마다 방금 한 대화 `lastTalk` · 일상 대사 `lastLine`, 방금 읽은 책 `lastBook`. 예전 저장 · 웹판 저장도 그대로 열린다.
 - [x] 테스트 `ConversationTests` 9개. 바로 해 보기: Play 모드에서 `unity command script run --file AgentScripts/TryTalk.cs --entry TryTalk.Go` (`--args '["coach","high",7]'` 로 NPC · 시기 · 하트).
+
+## 본편 줄거리 1단계: 되감기 화면 + 내일 칸 + 저장 (브랜치 `life-merge-season`, 2027-01-01)
+
+`docs/STORY.md` 11장의 「넣는 순서 제안」 1번. 유치원 메인 「무너진 블록 성」 하나를 처음부터 끝까지 할 수 있다.
+
+- [x] `docs/content/story_events.json` → `Assets/Resources/Data/story_events.json` (이벤트 19개를 모두 읽는다). 게임에서 열리는 것은 `StoryEvent.Ready` 에 적은 것뿐이고, 아직 안 만든 기능을 쓰는 이벤트는 `Missing` 에 이름이 남는다. 다음 이벤트를 넣을 때는 `Missing` 을 비우고 `Ready` 에 더한다.
+- [x] 진행은 Core(`Story.cs` 대본, `LifeStory.cs` 규칙): 레벨 4 · 아침이나 오후에 민준에게 말을 걸면 창에 「시작하기」가 생긴다. 단계 10개, 단계가 끝날 때마다 저장, Esc 로 그만두면 그 단계 처음부터. 경험치 · 피로 · 시간은 그대로이고 끝나면 80코인과 일기.
+- [x] 다음 날 장면(내일 칸에서 고른 것에 따라 첫마디와 일기가 다름), 못 보고 초등학생이 됐을 때의 일기, 시기가 끝날 때의 이사 장면(봤든 못 봤든, 성장 카드보다 먼저).
+- [x] 화면(`StoryView`): 자막 · 대사 · 고르기 · 그림 카드 · 되감기 «. 무대(`StoryStage`): 블록 성(서 있음 · 무너짐 · 다음 날의 더 큰 성), 흑백 화면, 까만 그림자, 장면 카메라. 연출 글 중 만드는 사람에게 하는 말("조작이 멈춘다" 등)은 `Fx` 표에서 `!` 를 붙여 자막 없이 몸으로만 보여 준다.
+- [x] 왼쪽 위 「« 이야기」 칸에 지금 할 일과 거리. 이야기하는 동안 민준(말 걸기 자리 포함)은 성 옆에 있다.
+- [x] 저장(버전 2 그대로, 칸만 더함): `storySeen` · `storyActive` · `storyStep` · `storySets` · `storyDone`. 예전 저장도 그대로 열린다.
+- [x] 테스트 `StoryTests` 8개 (모두 122개). 바로 해 보기: Play 모드에서 `unity command script run --file AgentScripts/TryStory.cs --entry TryStory.Go` (`--args '["fall"]'` 로 단계, `'["next"]'` 는 다음 날).
+- [ ] 다음: 아기 · 초등 · 중학 · 고등 메인 (2번) → 병원 복도와 대학 메인 · 에필로그 (3번) → 의뢰 12개 (4번).

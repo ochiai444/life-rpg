@@ -145,6 +145,8 @@ namespace LifeRpg.Core
         public int[] StoryHearts = { 5, 10 };
         public List<Resident> Residents = new();
         public List<ShopItem> ShopItems = new();
+        /// <summary>큰 줄거리 이벤트 (story_events.json). 게임에서 열리는 것은 StoryEvent.Ready 뿐</summary>
+        public List<StoryEvent> StoryEvents = new();
 
         public static readonly string[] FileNames = { "dialogue", "quests", "residents", "shop" };
 
@@ -262,6 +264,9 @@ namespace LifeRpg.Core
                     });
             }
 
+            string story = null;
+            try { story = read("story_events"); } catch (Exception) { }   // 없으면 줄거리 없이
+            if (!string.IsNullOrEmpty(story)) d.StoryEvents = StoryEvent.Parse(MiniJson.Parse(story));
             var shop = MiniJson.Parse(read("shop"));
             foreach (var i in J.Arr(J.Get(shop, "items")) ?? new List<object>())
                 d.ShopItems.Add(new ShopItem
@@ -316,25 +321,29 @@ namespace LifeRpg.Core
         }
 
         static Conversation[][] Convs(object o) =>
-            (J.Arr(o) ?? new List<object>()).Select(tier => (J.Arr(tier) ?? new List<object>()).Select(c =>
+            (J.Arr(o) ?? new List<object>()).Select(tier => (J.Arr(tier) ?? new List<object>()).Select(ReadConversation)
+                .Where(c => c.Id != null && c.First.Choices.Count > 0).ToArray()).ToArray();
+
+        /// <summary>고르는 대화 하나 (줄거리 대본의 talk 도 같은 형식)</summary>
+        internal static Conversation ReadConversation(object c)
+        {
+            var conv = new Conversation
             {
-                var conv = new Conversation
-                {
-                    Id = J.Str(c, "id"),
-                    First = new ConvStep { Npc = J.Str(c, "npc", ""), Choices = Choices(J.Get(c, "choices")) },
-                };
-                var next = J.Get(c, "next");
-                if (next is Dictionary<string, object>)
-                    conv.Next = new ConvStep { Npc = J.Str(next, "npc", ""), Choices = Choices(J.Get(next, "choices")) };
-                var recall = J.Get(c, "recall");
-                if (recall is Dictionary<string, object>)
-                {
-                    conv.RecallMemory = J.Str(recall, "memory");
-                    if (J.Get(recall, "lines") is Dictionary<string, object> lines)
-                        foreach (var kv in lines) if (kv.Value is string line) conv.RecallLines[kv.Key] = line;
-                }
-                return conv;
-            }).Where(c => c.Id != null && c.First.Choices.Count > 0).ToArray()).ToArray();
+                Id = J.Str(c, "id"),
+                First = new ConvStep { Npc = J.Str(c, "npc", ""), Choices = Choices(J.Get(c, "choices")) },
+            };
+            var next = J.Get(c, "next");
+            if (next is Dictionary<string, object>)
+                conv.Next = new ConvStep { Npc = J.Str(next, "npc", ""), Choices = Choices(J.Get(next, "choices")) };
+            var recall = J.Get(c, "recall");
+            if (recall is Dictionary<string, object>)
+            {
+                conv.RecallMemory = J.Str(recall, "memory");
+                if (J.Get(recall, "lines") is Dictionary<string, object> lines)
+                    foreach (var kv in lines) if (kv.Value is string line) conv.RecallLines[kv.Key] = line;
+            }
+            return conv;
+        }
 
         static List<ConvChoice> Choices(object o) =>
             (J.Arr(o) ?? new List<object>()).Select(ch =>

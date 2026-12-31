@@ -1,0 +1,116 @@
+// 줄거리 진행 (LifeSession 의 한 부분): 언제 열리는지 → 단계 진행 → 보상 · 일기 → 다음 날 → 놓쳤을 때 · 시기가 끝날 때.
+// 저장은 단계가 끝날 때마다. 중간에 그만두면 그 단계 처음부터 다시 한다.
+// 이벤트는 경험치 · 피로 · 시간을 바꾸지 않는다 (이벤트 안의 미니게임도).
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace LifeRpg.Core
+{
+    public sealed partial class LifeSession
+    {
+        IEnumerable<StoryEvent> ReadyStories => Data.StoryEvents.Where(e => Array.IndexOf(StoryEvent.Ready, e.Id) >= 0);
+        public StoryEvent StoryById(string id) => ReadyStories.FirstOrDefault(e => e.Id == id);
+
+        /// <summary>진행 중인 이벤트 (없으면 null)</summary>
+        public StoryEvent ActiveStory => Save.StoryActive == null ? null : StoryById(Save.StoryActive);
+        /// <summary>지금 할 단계 (없으면 null)</summary>
+        public StoryStep ActiveStep => ActiveStory is { } e && Save.StoryStep >= 0 && Save.StoryStep < e.Steps.Count ? e.Steps[Save.StoryStep] : null;
+
+        public bool StorySeen(string id) => Save.StorySeen.ContainsKey(id);
+        public bool StoryDone(string id, string part) => Save.StoryDone.Contains(id + "/" + part);
+        void MarkStory(StoryEvent e, string part) { if (!StoryDone(e.Id, part)) Save.StoryDone.Add(e.Id + "/" + part); }
+
+        /// <summary>지금 열 수 있는 이벤트. npcKey 를 주면 그 사람에게 말을 걸어 시작하는 것만</summary>
+        public StoryEvent StoryToStart(string npcKey = null)
+        {
+            if (ActiveStory != null) return null;
+            return ReadyStories.FirstOrDefault(e =>
+                e.Stage == Stage.Key && !StorySeen(e.Id) && !StoryDone(e.Id, "missed")
+                && Rules.Level(C) >= e.MinLevel && Array.IndexOf(e.Slots, Slot) >= 0
+                && (e.HeartNpc == null || Hearts(e.HeartNpc) >= e.HeartMin)
+                && e.After.All(StorySeen)
+                && (npcKey == null || e.StartNpc == npcKey));
+        }
+
+        public void StartStory(StoryEvent e)
+        {
+            if (StoryToStart(e.StartNpc) != e) throw new InvalidOperationException("지금은 열 수 없는 이야기예요.");
+            Save.StoryActive = e.Id;
+            Save.StoryStep = 0;
+        }
+
+        /// <summary>지금 단계를 마친다. 마지막 단계였으면 보상 · 일기를 남기고 그 이벤트를 돌려준다</summary>
+        public StoryEvent AdvanceStory()
+        {
+            var e = ActiveStory ?? throw new InvalidOperationException("진행 중인 이야기가 없어요.");
+            if (++Save.StoryStep < e.Steps.Count) return null;
+            Save.StoryActive = null;
+            Save.StoryStep = 0;
+            Save.StorySeen[e.Id] = Day;
+            Save.Coins += e.Coins;
+            AddSets(e.Sets);
+            if (!string.IsNullOrEmpty(e.Diary)) AddDiary("« " + e.Diary);
+            AfterChange();
+            return e;
+        }
+
+        void AddSets(IEnumerable<string> sets)
+        {
+            foreach (var s in sets) if (!Save.StorySets.Contains(s)) Save.StorySets.Add(s);
+        }
+
+        /// <summary>다음 날 이어지는 짧은 장면이 남은 이벤트 (아침이나 오후, 같은 시기에만)</summary>
+        public StoryEvent StoryNextDay() => Slot == "저녁" ? null : ReadyStories.FirstOrDefault(e =>
+            e.NextDay != null && e.Stage == Stage.Key && Save.StorySeen.TryGetValue(e.Id, out var day) && Day > day && !StoryDone(e.Id, "next"));
+
+        public void FinishNextDay(StoryEvent e)
+        {
+            if (StoryDone(e.Id, "next")) return;
+            MarkStory(e, "next");
+            if (Save.TalkMemory.TryGetValue(e.TomorrowMemory, out var v) && e.NextDiary.TryGetValue(v, out var text)) AddDiary("« " + text);
+        }
+
+        /// <summary>지나간 시기의 이야기 정리: 못 본 것은 놓친 것으로 (일기 한 줄), 다음 날 장면이 남았으면 일기만</summary>
+        public void SettleStories()
+        {
+            foreach (var e in ReadyStories.Where(e => e.Stage < Stage.Key))
+            {
+                if (Save.StoryActive == e.Id) { Save.StoryActive = null; Save.StoryStep = 0; }
+                if (StorySeen(e.Id)) { if (e.NextDay != null) FinishNextDay(e); continue; }
+                if (StoryDone(e.Id, "missed")) continue;
+                MarkStory(e, "missed");
+                AddSets(e.MissedSets);
+                if (!string.IsNullOrEmpty(e.MissedDiary)) AddDiary("« " + e.MissedDiary);
+            }
+        }
+
+        /// <summary>시기가 막 바뀌었을 때: 정리하고, 봤든 못 봤든 나오는 마지막 장면이 있는 이벤트를 돌려준다 (없으면 null)</summary>
+        StoryEvent CloseStage(StageKey ended)
+        {
+            SettleStories();
+            var e = ReadyStories.FirstOrDefault(x => x.Stage == ended && x.EndBeats != null && !StoryDone(x.Id, "end"));
+            if (e == null) return null;
+            MarkStory(e, "end");
+            if (!string.IsNullOrEmpty(e.EndDiary)) AddDiary("« " + e.EndDiary);
+            return e;
+        }
+
+        /// <summary>말하는 사람 이름 (자막 narrator 는 빈 글)</summary>
+        public string StoryName(string who) => who switch
+        {
+            null or "narrator" => "",
+            "hero" => C.Name,
+            "voice" => "???",
+            _ => Data.Friends.Values.FirstOrDefault(f => f.Id == who)?.Name ?? Data.ResidentById(who)?.Name ?? who,
+        };
+
+        /// <summary>이벤트 안의 고르기: 하트 · 퀘스트와 상관없고, 고른 답과 기억한 값만 저장에 남는다</summary>
+        public TalkRun StoryTalk(StoryBeat b)
+        {
+            string line = b.Talk.First.Npc;
+            if (b.Talk.RecallMemory != null && Save.TalkMemory.TryGetValue(b.Talk.RecallMemory, out var v) && b.Talk.RecallLines.TryGetValue(v, out var recalled)) line = recalled;
+            return new TalkRun(Save, new NpcInfo { Key = b.Who, Name = StoryName(b.Who), Face = "" }, Rules.Id(Stage.Key), new TalkOutcome(), b.Talk, line, b.Talk.First.Choices);
+        }
+    }
+}

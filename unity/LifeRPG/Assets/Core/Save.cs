@@ -78,6 +78,12 @@ namespace LifeRpg.Core
         public Dictionary<string, string> LastTalk = new();
         public Dictionary<string, string> LastLine = new();
         public string LastBook;
+        /// <summary>줄거리: 끝낸 이벤트(id → 끝낸 날), 진행 중인 이벤트와 단계, 얻은 표시(rewind-learned …),
+        /// 끝낸 덧붙임(id/next 다음 날 · id/missed 놓침 · id/end 시기 끝 장면). 예전 저장에는 없으니 빈 값 (버전은 그대로 2)</summary>
+        public Dictionary<string, int> StorySeen = new();
+        public string StoryActive;
+        public int StoryStep;
+        public List<string> StorySets = new(), StoryDone = new();
         public int Pets;
         public int PetDayDay, PetDayCount;
         public QuestState Quests = new();
@@ -153,6 +159,11 @@ namespace LifeRpg.Core
                 ["lastTalk"] = LastTalk.ToDictionary(kv => kv.Key, kv => (object)kv.Value),
                 ["lastLine"] = LastLine.ToDictionary(kv => kv.Key, kv => (object)kv.Value),
                 ["lastBook"] = LastBook,
+                ["storySeen"] = StorySeen.ToDictionary(kv => kv.Key, kv => (object)kv.Value),
+                ["storyActive"] = StoryActive,
+                ["storyStep"] = StoryStep,
+                ["storySets"] = StorySets.Cast<object>().ToList(),
+                ["storyDone"] = StoryDone.Cast<object>().ToList(),
                 ["pets"] = Pets,
                 ["petDay"] = new Dictionary<string, object> { ["day"] = PetDayDay, ["count"] = PetDayCount },
                 ["quests"] = new Dictionary<string, object>
@@ -280,6 +291,11 @@ namespace LifeRpg.Core
             s.LastTalk = StrMap(J.Get(r, "lastTalk"));
             s.LastLine = StrMap(J.Get(r, "lastLine"));
             s.LastBook = J.Str(r, "lastBook");
+            s.StorySeen = IntMap(J.Get(r, "storySeen"));
+            s.StoryActive = J.Str(r, "storyActive");
+            s.StoryStep = Math.Max(0, J.Int(r, "storyStep"));
+            s.StorySets = J.Strings(J.Get(r, "storySets"));
+            s.StoryDone = J.Strings(J.Get(r, "storyDone"));
             s.Pets = J.Int(r, "pets");
             s.PetDayDay = J.Int(J.Get(r, "petDay"), "day");
             s.PetDayCount = J.Int(J.Get(r, "petDay"), "count");
