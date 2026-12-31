@@ -1,4 +1,5 @@
 // 행동마다 "진짜 그 행동"을 하는 미니게임 표: 단계 × 행동 → 장면 이름과 미니게임. 웹판 activities.ts 와 같다.
+// 다른 점 하나: 농구(basketball)는 Unity 본편에서 자유투(FreeThrowGame, Core/FreeThrow.cs)로 바꿨다.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -45,7 +46,7 @@ namespace LifeRpg.Core
             { "drums", "음표가 북에 닿을 때 ← → (1 2)로 드럼을 쳐요" },
             { "council", "1 · 2 · 3 으로 회의에서 할 말을 골라요" },
             { "night_study", "졸음 게이지가 빨간 칸에 오면 Space로 정신 차리고 계속 공부해요" },
-            { "basketball", "Space를 꾹 눌러 힘을 모으고 초록 칸에서 떼면 슛! 골대에 넣어요" },
+            { "basketball", "Space를 누르면 무릎을 굽히며 힘을 모으고, 떼면 던져요. 연습 공 1개 뒤에 5개!" },
             { "dance", "화살표가 판정선에 닿을 때 ← ↓ → 로 춤 동작을 맞춰요" },
             { "volunteer", "방향키(WASD)로 공원을 돌아다니며 쓰레기를 모두 주워요" },
             { "memory", "1~8 (또는 클릭)으로 카드를 뒤집어 같은 그림 짝을 찾아요" },
@@ -73,7 +74,7 @@ namespace LifeRpg.Core
                 case "study": return new QuizGame(new[] { 0, 1, 2 }.Select(_ => Minigames.MathQuestion(rng)).ToList());
                 case "taekwondo": return new PowerGame(rng, 3, 0.2);
                 case "soccer": return new PowerGame(rng, 3, 0.18);
-                case "basketball": return new PowerGame(rng, 4, 0.16);
+                case "basketball": return new FreeThrowGame(rng); // Unity 본편: 자유투 (웹판은 PowerGame)
                 case "party":
                 case "council": return new TalkGame(rng, data);
                 case "night_study": return new AwakeGame(rng);

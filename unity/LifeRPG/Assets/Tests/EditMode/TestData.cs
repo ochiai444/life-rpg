@@ -17,6 +17,7 @@ namespace LifeRpg.Tests
         {
             data ??= GameData.FromFolder(DataFolder);
             GameData.Current = data;
+            FreeThrowConfig.Current ??= FreeThrowConfig.FromJson(File.ReadAllText(Path.Combine(DataFolder, "freethrow.json")));
             return data;
         }
 

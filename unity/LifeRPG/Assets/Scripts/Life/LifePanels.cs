@@ -47,6 +47,8 @@ public partial class LifeGame
         var mg = UiKit.Canvas("MinigameUI", 20);
         Minigame = gameObject.AddComponent<MinigameView>();
         Minigame.Build(mg.transform);
+        FreeThrow = gameObject.AddComponent<FreeThrowView>();
+        FreeThrow.Build(mg.transform);
         var fc = UiKit.Canvas("FadeUI", 30);
         fade = UiKit.Img(fc.transform, "Fade", Color.black, C, Vector2.zero, Vector2.zero);
         fade.rectTransform.anchorMin = Vector2.zero;

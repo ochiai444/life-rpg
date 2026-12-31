@@ -409,15 +409,7 @@ public static class BuildLife
         Spot("friend", "친구", 7.6f, 10.4f, 2.6f, "all", "stage");
 
         // 햇살 공원 (서쪽): 농구 코트(체력) · 놀이터 · 연못
-        Court(-36, -8);   // 바닥 · 철망 · 벤치 · 조명탑 · 전봇대
-        foreach (int sx in new[] { -1, 1 })
-        {
-            float hx = -36 + sx * 7.1f;
-            Cyl(0x2A2F37, hx + sx * 0.5f, 1.6f, -8, 0.13f, 3.2f, true);
-            Cube(0xF1EFE8, hx, 3.1f, -8, 0.1f, 1.1f, 1.8f);
-            Cube(0xE8662A, hx - sx * 0.02f, 3.0f, -8, 0.12f, 0.5f, 0.7f);
-            Cyl(0xFF6B1A, hx - sx * 0.35f, 2.75f, -8, 0.28f, 0.04f, false, 1.5f);
-        }
+        Court(-36, -8);   // 바닥 · 철망 · 벤치 · 조명탑 · 전봇대 · 골대 둘 (림 · 그물은 LifeHoop)
         Ball(0xE8662A, -37.5f, 0.32f, -7, 0.32f);
         Spot("strength", "운동", -36, -8, 5, "notUni");
         Cube(0xFF6B6B, -24, 1.0f, -22, 1.6f, 2.0f, 1.6f, true);
@@ -1083,6 +1075,50 @@ public static class BuildLife
         Neon(0xFF4FA3, x0 - 1.42f, 1.8f, cz - 3.5f, 0.04f, 0.12f, 2.6f, 2.5f);
         Neon(0x29E3FF, x0 - 1.42f, 1.2f, cz - 1.0f, 0.04f, 0.12f, 3.2f, 2.5f);
         TierLight("Graffiti Neon Glow", LightType.Point, x0 - 0.8f, 1.6f, cz - 2, 0xB45CFF, 5, 1.6f, 1);
+        Hoop(cx, cz, 1, L);
+        Hoop(cx, cz, -1, L);
+    }
+
+    /// <summary>
+    /// 골대 (코트 양 끝): 기둥 · 팔 · 백보드는 상자, 림 고리와 그물은 실행할 때 LifeHoop 이 만든다 (그물이 흔들려야 해서).
+    /// 치수는 자유투 설정(Resources/Data/freethrow.json)과 같게: 림 3.05 m, 림 가운데 → 백보드 앞면 0.38 m.
+    /// </summary>
+    static void Hoop(float cx, float cz, int sx, float L)
+    {
+        var cfg = LifeRpg.Core.FreeThrowConfig.FromJson(System.IO.File.ReadAllText("Assets/Resources/Data/freethrow.json"));
+        float rimH = (float)cfg.RimHeight, off = (float)cfg.BoardOffset;
+        float hx = cx + sx * (L / 2 - 0.85f);                 // 바닥 무늬의 림 자리와 같다
+        float bx = hx + sx * (off + 0.025f);                   // 백보드 가운데 (두께 0.05)
+        float bh = (float)(cfg.BoardTop - cfg.BoardBottom), by = (float)(cfg.BoardTop + cfg.BoardBottom) / 2, bw = (float)cfg.BoardWidth;
+        float px = cx + sx * (L / 2 + 0.55f);                  // 끝선 밖 기둥
+        Cyl(0x2A2F37, px, 1.9f, cz, 0.09f, 3.8f, true);
+        Cube(0x1F5EFF, px, 0.9f, cz, 0.36f, 1.8f, 0.36f, true);   // 기둥 보호대
+        Cube(0x2A2F37, (px + bx) / 2, by + 0.1f, cz, Mathf.Abs(px - bx), 0.09f, 0.09f);
+        Cube(0x2A2F37, (px + bx) / 2, by - 0.35f, cz, Mathf.Abs(px - bx), 0.07f, 0.07f);
+        Cube(0xE8EEF5, bx, by, cz, 0.05f, bh, bw);
+        float fx = hx + sx * (off - 0.004f);                    // 백보드 앞면 위 줄
+        Cube(0x14171C, fx, (float)cfg.BoardTop - 0.02f, cz, 0.012f, 0.05f, bw);
+        Cube(0x14171C, fx, (float)cfg.BoardBottom + 0.02f, cz, 0.012f, 0.05f, bw);
+        foreach (float z in new[] { -1f, 1f }) Cube(0x14171C, fx, by, cz + z * (bw / 2 - 0.02f), 0.012f, bh, 0.05f);
+        // 림 위 네모 (0.59 x 0.45)
+        float sq = rimH + 0.15f + 0.225f;
+        Cube(0xFF3B3B, fx, sq + 0.225f, cz, 0.012f, 0.05f, 0.59f);
+        Cube(0xFF3B3B, fx, sq - 0.225f, cz, 0.012f, 0.05f, 0.59f);
+        foreach (float z in new[] { -1f, 1f }) Cube(0xFF3B3B, fx, sq, cz + z * 0.27f, 0.012f, 0.45f, 0.05f);
+        Cube(0xFF6B1A, hx + sx * (off - 0.08f), rimH - 0.03f, cz, 0.16f, 0.05f, 0.12f);   // 림 받침
+        var go = new GameObject(sx > 0 ? "Hoop East" : "Hoop West");
+        go.transform.SetParent(root, false);
+        go.transform.localPosition = P(hx, cz, rimH);
+        go.transform.localRotation = Quaternion.LookRotation(new Vector3(-sx, 0, 0));   // +Z = 코트 쪽
+        var h = go.AddComponent<LifeHoop>();
+        h.rimMat = Hex(0xFF6B1A, 0.55f, 0.6f);
+        var net = M("HoopNet", new Color(0.93f, 0.94f, 0.96f), 0.1f);
+        net.SetFloat("_Cull", 0);   // 그물 띠는 양면
+        EditorUtility.SetDirty(net);
+        h.netMat = net;
+        h.rimRadius = (float)cfg.RimRadius;
+        h.rimTube = (float)cfg.RimTube;
+        h.netLength = (float)cfg.NetLength;
     }
 
     // ---------- 전봇대 · 전선 ----------

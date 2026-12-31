@@ -30,6 +30,7 @@ public partial class LifeGame : MonoBehaviour
     public SaveStore Store { get; private set; }
     public LoadResult Loaded { get; private set; }
     public MinigameView Minigame { get; private set; }
+    public FreeThrowView FreeThrow { get; private set; }
     public bool InHome => Session != null && Session.Stage.Key == StageKey.Baby;
 
     static readonly Dictionary<StageKey, string> Places = new()
@@ -59,6 +60,7 @@ public partial class LifeGame : MonoBehaviour
         I = this;
         UiKit.Init();
         GameData.Current = GameData.FromJson(name => Resources.Load<TextAsset>("Data/" + name).text);
+        FreeThrowConfig.Current = FreeThrowConfig.FromJson(Resources.Load<TextAsset>("Data/freethrow").text);
         Store = new SaveStore(Application.persistentDataPath);
         Loaded = Store.Load();
         PlayerController.MoveGate = () => State == Mode.Play;
@@ -430,6 +432,18 @@ public partial class LifeGame : MonoBehaviour
         }
         State = Mode.Minigame;
         hudRoot.gameObject.SetActive(false);
+        if (act.Game is FreeThrowGame ft && FreeThrow)
+        {
+            // 농구: 농구장 골대 앞에서 피규어가 직접 자유투를 던진다 (2D 화면 대신)
+            labelRoot.gameObject.SetActive(false);
+            FreeThrow.Begin(ft, player, title, act.Help, g =>
+            {
+                labelRoot.gameObject.SetActive(true);
+                hudRoot.gameObject.SetActive(true);
+                Finish(key, g, variant, true);
+            });
+            return;
+        }
         Minigame.Begin(act.Game, title, act.Help, g =>
         {
             hudRoot.gameObject.SetActive(true);

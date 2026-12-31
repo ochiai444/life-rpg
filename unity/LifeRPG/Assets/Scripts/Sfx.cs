@@ -34,6 +34,11 @@ public class Sfx : MonoBehaviour
         clips["swish"] = Noise(0.25f, 0.25f);
         clips["hit"] = Tone(new[] { 880f, 1320f }, 0.05f, 0.35f, Wave.Square);
         clips["bump"] = Tone(new[] { 180f }, 0.08f, 0.35f, Wave.Triangle);
+        // 본편 자유투: 림(쇠 울림) · 백보드(둔탁) · 그물(쉭) · 공 튀김(퉁)
+        clips["rim"] = Ring(new[] { 520f, 1180f, 1930f, 2870f }, new[] { 1f, 0.6f, 0.35f, 0.2f }, 0.7f, 5.5f, 0.5f);
+        clips["board"] = Ring(new[] { 140f, 310f, 620f }, new[] { 1f, 0.5f, 0.25f }, 0.25f, 16f, 0.55f, 0.35f);
+        clips["net"] = Noise(0.32f, 0.22f);
+        clips["bounce"] = Ring(new[] { 95f, 190f, 410f }, new[] { 1f, 0.45f, 0.2f }, 0.22f, 20f, 0.7f, 0.25f);
     }
 
     void OnDestroy() { if (I == this) I = null; }
@@ -56,6 +61,30 @@ public class Sfx : MonoBehaviour
     public void Play(string name)
     {
         if (clips.TryGetValue(name, out var c)) sfx.PlayOneShot(c, sfxVolume);
+    }
+
+    /// <summary>크기를 정해서 (0~1, 부딪친 세기 등)</summary>
+    public void Play(string name, float volume)
+    {
+        if (clips.TryGetValue(name, out var c)) sfx.PlayOneShot(c, sfxVolume * Mathf.Clamp01(volume));
+    }
+
+    /// <summary>울리는 소리: 배음 여러 개가 decay 로 줄어든다. noise 는 처음 치는 소리의 거친 정도</summary>
+    static AudioClip Ring(float[] freqs, float[] amps, float len, float decay, float vol, float noise = 0.15f)
+    {
+        int n = (int)(Rate * len);
+        var data = new float[n];
+        var r = new System.Random(7);
+        for (int i = 0; i < n; i++)
+        {
+            float t = i / (float)Rate, v = 0;
+            for (int k = 0; k < freqs.Length; k++) v += Mathf.Sin(2 * Mathf.PI * freqs[k] * t) * amps[k] * Mathf.Exp(-t * decay * (1 + k * 0.6f));
+            v += ((float)r.NextDouble() * 2 - 1) * noise * Mathf.Exp(-t * 60f);
+            data[i] = v * Mathf.Min(1, i / 40f) * vol;
+        }
+        var c = AudioClip.Create("ring", n, 1, Rate, false);
+        c.SetData(data, 0);
+        return c;
     }
 
     enum Wave { Square, Triangle, Saw, Sine }
