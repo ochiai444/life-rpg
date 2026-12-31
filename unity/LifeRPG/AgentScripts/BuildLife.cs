@@ -56,6 +56,7 @@ public static class BuildLife
         lq.cam = cam;
         lq.volume = vols.main;
         dc.nightGrade = vols.night;
+        go.AddComponent<LifeReflections>().probes = probes.ToArray();
         dc.sun = sun;
         dc.cam = cam;
         var g = go.AddComponent<LifeGame>();
@@ -345,6 +346,7 @@ public static class BuildLife
     {
         var r = new System.Random(7);
         poleTops.Clear();
+        probes.Clear();
         MakeTextures();
         winR = new System.Random(11);
         double[] wb = Extras.WorldBounds; // 웹 좌표 [x0, z0, x1, z1]
@@ -451,6 +453,9 @@ public static class BuildLife
         LampPost(38, -12.6f, true, true);
         LampPost(24, -12.6f, true, true);
         LampPost(52, -12.6f, true, true);
+        WetProbe("Wet Street Reflections", 34.5f, -13f, 47, 23);
+        WetProbe("Wet Court Reflections", -36, -8, 22, 18);
+        RainAfter("Alley Steam", 37.7f, 0.05f, -29.5f, 1, true);
         Wires();
         foreach (var (x, z) in new[] { (52f, 4f), (22f, 6f), (36f, 6f) }) Tree(x, z);
 
@@ -1128,6 +1133,7 @@ public static class BuildLife
             s.transform.localRotation = Quaternion.Euler(-20, 0, 0);
         }
         Cube(awningA, x, 2.42f, front + 1.42f, shopW + 0.4f, 0.22f, 0.04f);
+        RainAfter("Awning Drips", x, 2.3f, front + 1.46f, shopW, false);
         // 위층 창문: 창틀 · 창턱 · 유리 (일부는 꺼짐)
         for (float y = 4.6f; y < h - 0.9f; y += 2.3f)
             for (float wx = x - w / 2 + 1.3f; wx <= x + w / 2 - 1.1f; wx += 2.0f)
@@ -1171,6 +1177,83 @@ public static class BuildLife
             TierLight("Neon Sign Glow", LightType.Point, nx, 4.2f, front + 1.1f, neon, 6, 2.2f, 1);
         }
     }
+    static readonly List<ReflectionProbe> probes = new();
+
+    /// <summary>젖은 바닥용 상자 투영 실시간 반사 프로브 (중간부터 켜짐, 갱신은 LifeReflections)</summary>
+    static void WetProbe(string name, float x, float z, float w, float d)
+    {
+        var go = new GameObject(name);
+        go.transform.SetParent(root, false);
+        go.transform.localPosition = P(x, z, 1.6f);
+        var p = go.AddComponent<ReflectionProbe>();
+        p.mode = ReflectionProbeMode.Realtime;
+        p.refreshMode = ReflectionProbeRefreshMode.ViaScripting;
+        p.timeSlicingMode = ReflectionProbeTimeSlicingMode.IndividualFaces;
+        p.resolution = 64;
+        p.boxProjection = true;
+        p.size = new Vector3(w, 9, d);
+        p.center = new Vector3(0, 2.9f, 0);
+        p.nearClipPlane = 0.3f;
+        p.farClipPlane = 60;
+        p.hdr = true;
+        p.shadowDistance = 0;
+        p.clearFlags = ReflectionProbeClearFlags.SolidColor;
+        p.backgroundColor = Palette.Hex(0x2C2552);
+        p.intensity = 1.6f;   // 젖은 바닥에서 간판 · 가로등이 또렷하게
+        p.enabled = true;
+        go.AddComponent<LifeTierObject>().minTier = 1;
+        probes.Add(p);
+    }
+
+    /// <summary>비 온 뒤: 차양 끝에서 떨어지는 물방울, 골목 하수구 김 (중간부터)</summary>
+    static void RainAfter(string name, float x, float y, float z, float w, bool steam)
+    {
+        var go = new GameObject(name);
+        go.transform.SetParent(root, false);
+        go.transform.localPosition = P(x, z, y);
+        var ps = go.AddComponent<ParticleSystem>();
+        ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        var m = ps.main;
+        m.loop = true; m.playOnAwake = true;
+        m.maxParticles = steam ? 40 : 30;
+        m.simulationSpace = ParticleSystemSimulationSpace.World;
+        var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Box;
+        var em = ps.emission;
+        if (steam)
+        {
+            m.startLifetime = 4f; m.startSpeed = 0.35f; m.startSize = new ParticleSystem.MinMaxCurve(1.4f, 2.6f);
+            m.startColor = new Color(0.8f, 0.8f, 0.9f, 0.045f); m.gravityModifier = -0.02f;
+            sh.scale = new Vector3(0.8f, 0.1f, 0.8f); sh.rotation = new Vector3(-90, 0, 0);
+            em.rateOverTime = 6;
+            var col = ps.colorOverLifetime; col.enabled = true;
+            var gr = new Gradient(); gr.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) }, new[] { new GradientAlphaKey(0, 0), new GradientAlphaKey(1, 0.3f), new GradientAlphaKey(0, 1) });
+            col.color = gr;
+        }
+        else
+        {
+            m.startLifetime = 0.9f; m.startSpeed = 0f; m.startSize = 0.035f;
+            m.startColor = new Color(0.8f, 0.85f, 1f, 0.55f); m.gravityModifier = 1f;
+            sh.scale = new Vector3(w, 0.02f, 0.05f);
+            em.rateOverTime = w * 1.5f;
+            var r2 = ps.GetComponent<ParticleSystemRenderer>(); r2.renderMode = ParticleSystemRenderMode.Stretch; r2.lengthScale = 6f;
+        }
+        var rend = ps.GetComponent<ParticleSystemRenderer>();
+        var mat = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit"));
+        mat.SetFloat("_Surface", 1); mat.SetFloat("_Blend", 0);
+        mat.SetOverrideTag("RenderType", "Transparent");
+        mat.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha); mat.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha); mat.SetInt("_ZWrite", 0);
+        mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+        mat.renderQueue = 3000;
+        mat.SetColor("_BaseColor", Color.white);
+        string mp = $"Assets/Materials/Life/Particle{(steam ? "Steam" : "Drip")}.mat";
+        var existing = AssetDatabase.LoadAssetAtPath<Material>(mp);
+        if (existing) { existing.CopyPropertiesFromMaterial(mat); existing.shader = mat.shader; mat = existing; } else AssetDatabase.CreateAsset(mat, mp);
+        rend.sharedMaterial = mat;
+        rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        rend.receiveShadows = false;
+        go.AddComponent<LifeTierObject>().minTier = 1;
+    }
+
     static readonly float[] WinGlow = { 1.2f, 1.7f, 2.4f };
     static System.Random winR = new(11);
     static int Darker(int rgb) { int r = (rgb >> 16) & 255, g = (rgb >> 8) & 255, b = rgb & 255; return ((r * 7 / 10) << 16) | ((g * 7 / 10) << 8) | (b * 7 / 10); }
