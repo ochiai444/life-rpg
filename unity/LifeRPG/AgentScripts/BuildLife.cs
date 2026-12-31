@@ -84,9 +84,14 @@ public static class BuildLife
         {
             m.EnableKeyword("_EMISSION");
             m.SetColor("_EmissionColor", c * emission);
-            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+            // URP 는 재질을 다시 검사할 때(빌드 · 가져오기) GI 플래그에 Realtime/Baked 가 없으면 _EMISSION 을 끈다 (BaseShaderGUI.SetMaterialKeywords)
+            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
         }
-        else m.DisableKeyword("_EMISSION");
+        else
+        {
+            m.DisableKeyword("_EMISSION");
+            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.EmissiveIsBlack;
+        }
         EditorUtility.SetDirty(m);
         mats[name] = m;
         return m;

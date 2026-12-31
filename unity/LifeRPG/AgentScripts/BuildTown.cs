@@ -45,7 +45,8 @@ public static class BuildTown
         Game(player, cam, sun);
 
         EditorSceneManager.SaveScene(scene, "Assets/Scenes/Town.unity");
-        EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene("Assets/Scenes/Town.unity", true) };
+        // 본편(Life)이 첫 씬, 시즌 모드(Town)는 메뉴에서
+        EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene("Assets/Scenes/Life.unity", true), new EditorBuildSettingsScene("Assets/Scenes/Town.unity", true) };
         QualitySettings.SetQualityLevel(QualitySettings.names.Length - 1, true);
         AssetDatabase.SaveAssets();
         return $"ok: {world.childCount} world objects, {mats.Count} materials";
@@ -68,9 +69,14 @@ public static class BuildTown
         {
             m.EnableKeyword("_EMISSION");
             m.SetColor("_EmissionColor", (emit ?? c) * emission);
-            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+            // URP 는 재질을 다시 검사할 때(빌드 · 가져오기) GI 플래그에 Realtime/Baked 가 없으면 _EMISSION 을 끈다 (BaseShaderGUI.SetMaterialKeywords)
+            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
         }
-        else m.DisableKeyword("_EMISSION");
+        else
+        {
+            m.DisableKeyword("_EMISSION");
+            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.EmissiveIsBlack;
+        }
         EditorUtility.SetDirty(m);
         mats[name] = m;
         return m;

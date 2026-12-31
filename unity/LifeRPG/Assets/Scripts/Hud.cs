@@ -18,7 +18,7 @@ public class Hud : MonoBehaviour
     Text ovrText, nameText, subText, dayText, goalText, promptText, bannerText, toastText, bestText;
     readonly List<Image>[] segs = { new(), new(), new(), new(), new() };
     readonly Text[] statNums = new Text[5];
-    GameObject card, dayBox, prompt, gamePanel, titleScreen, endScreen;
+    GameObject card, dayBox, prompt, gamePanel, titleScreen, endScreen, pauseMenu;
     RectTransform needle, zone, perfect, track;
     Text gameTitle, gameTab, helpText, statusText, countText, judgeText, endTitle, endOvr, endStats, endHint;
     float bannerT, toastT, judgeT;
@@ -42,6 +42,25 @@ public class Hud : MonoBehaviour
         startB.started += OnStartKey;
     }
 
+    public bool Paused => pauseMenu != null && pauseMenu.activeSelf;
+
+    /// <summary>경기 중 메뉴. 열려 있는 동안 시간을 멈춘다</summary>
+    public void SetPause(bool on)
+    {
+        if (pauseMenu == null) return;
+        pauseMenu.SetActive(on);
+        pauseMenu.transform.SetAsLastSibling();
+        Time.timeScale = on ? 0f : 1f;
+    }
+
+    /// <summary>본편(Life 씬)으로 돌아간다. 본편 저장은 시즌 모드가 건드리지 않으니 그대로 이어서 한다</summary>
+    public void ToMain()
+    {
+        Time.timeScale = 1f;
+        LifeGame.ResumeOnLoad = true;
+        UnityEngine.SceneManagement.SceneManager.LoadScene("Life");
+    }
+
     void OnDisable()
     {
         if (startA != null) startA.started -= OnStartKey;
@@ -54,7 +73,7 @@ public class Hud : MonoBehaviour
     public void StartOrRestart()
     {
         var g = GameLoop.I;
-        if (g == null || g.State == RunState.Running) return;
+        if (g == null || g.State == RunState.Running || Paused) return;
         player.Teleport(new Vector3(0, 0.1f, -4));
         g.StartRun();
     }
@@ -137,6 +156,8 @@ public class Hud : MonoBehaviour
 
     void Update()
     {
+        var kb = UnityEngine.InputSystem.Keyboard.current;
+        if (kb != null && kb.escapeKey.wasPressedThisFrame && GameLoop.I != null && GameLoop.I.State == RunState.Running && (ActivityGame.I == null || !ActivityGame.I.Open)) SetPause(!Paused);
         var ag = ActivityGame.I;
         if (ag != null && ag.Open) UpdateActivity(ag);
         var near = player != null ? player.Nearby : null;
@@ -354,6 +375,7 @@ public class Hud : MonoBehaviour
         Label(titleScreen.transform, "desc", body, 28, Palette.Chalk, TextAnchor.UpperLeft, new Vector2(0, 0.5f), new Vector2(150, -150), new Vector2(1100, 130)).text =
             "7일 안에 OVR 72 를 찍어 리그 스카우트의 눈에 들어라.\n농구 코트 · 도서관 · 그래피티 벽 · 광장에서 훈련하고, 지치면 집에서 쉰다.\nWASD 이동 · Shift 달리기 · E 상호작용 · Space 판정";
         Button(titleScreen.transform, "시작하기  ▶", new Vector2(0, 0.5f), new Vector2(150, -250 - 40));
+        Button(titleScreen.transform, "◀  본편으로", new Vector2(0, 0.5f), new Vector2(550, -250 - 40), ToMain, Palette.Court);
 
         // 엔딩
         endScreen = Full("Ending", new Color(0.07f, 0.08f, 0.11f, 0.82f));
@@ -365,7 +387,16 @@ public class Hud : MonoBehaviour
         Label(eo, "l", display, 30, Palette.Asphalt, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0, -60), new Vector2(200, 40)).text = "OVR";
         endStats = Label(ec, "stats", body, 28, Palette.Chalk, TextAnchor.UpperLeft, new Vector2(0, 1), new Vector2(290, -200), new Vector2(640, 140));
         Button(ec, "다시 하기  ↻", new Vector2(0, 1), new Vector2(50, -410));
+        Button(ec, "◀  본편으로", new Vector2(0, 1), new Vector2(450, -410), ToMain, Palette.Court);
         endScreen.SetActive(false);
+
+        // 경기 중 메뉴 (Esc): 계속하기 · 본편으로
+        pauseMenu = Full("Pause", new Color(0.07f, 0.08f, 0.11f, 0.75f));
+        var pc = Panel(pauseMenu.transform, "Card", new Vector2(0.5f, 0.5f), new Vector2(-260, 170), new Vector2(520, 340), true);
+        Label(pc, "t", display, 48, Palette.Chalk, TextAnchor.MiddleCenter, new Vector2(0, 1), new Vector2(0, -50), new Vector2(520, 70)).text = "일시 정지";
+        Button(pc, "계속하기  ▶", new Vector2(0, 1), new Vector2(70, -110), () => SetPause(false));
+        Button(pc, "◀  본편으로", new Vector2(0, 1), new Vector2(70, -220), ToMain, Palette.Court);
+        pauseMenu.SetActive(false);
     }
 
     GameObject Full(string name, Color c)
@@ -375,12 +406,13 @@ public class Hud : MonoBehaviour
         return rt.gameObject;
     }
 
-    void Button(Transform parent, string label, Vector2 anchor, Vector2 pos)
+    void Button(Transform parent, string label, Vector2 anchor, Vector2 pos, System.Action onClick = null, Color? color = null)
     {
-        var rt = Img(parent, "Button", cut, Palette.Sodium, anchor, pos, new Vector2(380, 84));
+        var rt = Img(parent, "Button " + label.Trim(), cut, color ?? Palette.Sodium, anchor, pos, new Vector2(380, 84));
         rt.GetComponent<Image>().raycastTarget = true;
         var b = rt.gameObject.AddComponent<Button>();
-        b.onClick.AddListener(StartOrRestart);
+        if (onClick != null) b.onClick.AddListener(() => onClick());
+        else b.onClick.AddListener(StartOrRestart);
         var cb = b.colors; cb.highlightedColor = new Color(1.1f, 1.1f, 1.1f); b.colors = cb;
         Label(rt, "t", display, 36, Palette.Asphalt, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(380, 84)).text = label;
     }

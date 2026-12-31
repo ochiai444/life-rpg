@@ -169,5 +169,32 @@ namespace LifeRpg.Tests
             Assert.AreEqual("ceo", Rules.EndingFor(stats, new LifeContext(0, 10)).Key);
             Assert.AreEqual("top_student", Rules.EndingFor(new[] { 100, 90, 80, 80 }, new LifeContext(50, 50)).Key);
         }
+
+        /// <summary>행동 한 번 = 1턴 = 20 XP, 하루 3턴. 대학(Lv.14 = 1300 XP)은 정확히 65번째 행동, 22일차 오후 행동으로 합격 (웹판과 같은 규칙)</summary>
+        [Test] public void 대학_합격까지_65번_행동_22일차()
+        {
+            Assert.AreEqual(65, (Rules.StageForLevel(14).MinLevel - 1) * Rules.XpPerLevel / Rules.XpPerAction);
+            var c = Rules.NewCharacter();
+            var keys = new[] { ActionKey.Intel, ActionKey.Strength, ActionKey.Sense, ActionKey.Social };
+            int actions = 0;
+            ActionResult r = null;
+            int dayBefore = 0; string slotBefore = "";
+            while (Rules.StageOf(c).Key != StageKey.University)
+            {
+                dayBefore = Rules.Day(c); slotBefore = Rules.Slot(c);
+                var key = c.Fatigue >= 70 ? ActionKey.Rest : keys[actions % keys.Length];
+                r = Rules.ApplyAction(c, key, Grade.Good);
+                c = r.State;
+                actions++;
+                Assert.AreEqual(actions, c.Turn, "행동마다 1턴");
+                Assert.AreEqual(actions * Rules.XpPerAction, c.Xp, "행동마다 20 XP (휴식 포함)");
+                Assert.Less(actions, 66);
+            }
+            Assert.AreEqual(65, actions);
+            Assert.IsTrue(r.Admitted);
+            Assert.AreEqual(22, dayBefore, "합격한 행동은 22일차");
+            Assert.AreEqual("오후", slotBefore);
+            Assert.AreEqual("저녁", Rules.Slot(c), "합격 뒤에는 22일차 저녁");
+        }
     }
 }

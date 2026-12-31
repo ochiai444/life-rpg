@@ -11,6 +11,8 @@ using UnityEngine.InputSystem;
 public partial class LifeGame : MonoBehaviour
 {
     public static LifeGame I { get; private set; }
+    /// <summary>시즌 모드에서 돌아올 때: 타이틀을 건너뛰고 본편 저장을 바로 이어 한다</summary>
+    public static bool ResumeOnLoad;
 
     public enum Mode { Title, Play, Minigame, Modal, Card, Busy }
     public Mode State { get; private set; } = Mode.Title;
@@ -74,7 +76,10 @@ public partial class LifeGame : MonoBehaviour
     void Start()
     {
         dynamicRoot = new GameObject("Dynamic").transform;
-        ShowTitle();
+        bool resume = ResumeOnLoad && Loaded?.Data?.Character != null && Loaded.CanWrite;
+        ResumeOnLoad = false;
+        if (resume) Begin(Loaded.Data);
+        else ShowTitle();
     }
 
     /// <summary>저장(또는 새 판)으로 게임을 시작한다</summary>
