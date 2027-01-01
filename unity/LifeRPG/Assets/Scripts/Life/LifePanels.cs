@@ -13,9 +13,6 @@ public partial class LifeGame
     RectTransform titleRoot, hudRoot, modalRoot, cardRoot, toastRoot, labelRoot;
     Image fade;
     Text fadeText;
-    // HUD
-    Text hudName, hudLevel, hudStats, hudDay, hudCoins, hudQuests, hudPrompt, hudPlace;
-    Image xpBar, fatigueBar;
     readonly List<Text> spotLabels = new();
     // 카드
     readonly Queue<StoryCard> cards = new();
@@ -116,61 +113,7 @@ public partial class LifeGame
         modalRoot.gameObject.SetActive(false);
     }
 
-    // ---------------- HUD ----------------
-    void BuildHud()
-    {
-        var tl = UiKit.Panel(hudRoot, "Player", new Vector2(0, 1), new Vector2(24, -24), new Vector2(560, 300));
-        hudName = UiKit.Label(tl, "Name", "", 38, UiKit.Ink, TextAnchor.UpperLeft, new Vector2(0, 1), new Vector2(28, -20), new Vector2(510, 50), true);
-        hudLevel = UiKit.Label(tl, "Level", "", 26, Palette.Hazard, TextAnchor.UpperLeft, new Vector2(0, 1), new Vector2(28, -72), new Vector2(510, 36));
-        xpBar = UiKit.Bar(tl, "XP", new Vector2(0, 1), new Vector2(28, -114), new Vector2(504, 12), Palette.Hazard, out _);
-        hudStats = UiKit.Label(tl, "Stats", "", 28, UiKit.Ink, TextAnchor.UpperLeft, new Vector2(0, 1), new Vector2(28, -138), new Vector2(510, 90));
-        UiKit.Label(tl, "FatigueL", "피로", 24, UiKit.Soft, TextAnchor.MiddleLeft, new Vector2(0, 1), new Vector2(28, -254), new Vector2(80, 30));
-        fatigueBar = UiKit.Bar(tl, "Fatigue", new Vector2(0, 1), new Vector2(100, -262), new Vector2(432, 14), Palette.Sense, out _);
-
-        var tr = UiKit.Panel(hudRoot, "Day", new Vector2(1, 1), new Vector2(-24, -24), new Vector2(470, 160), Palette.Court);
-        hudDay = UiKit.Label(tr, "Day", "", 34, UiKit.Ink, TextAnchor.UpperLeft, new Vector2(0, 1), new Vector2(26, -18), new Vector2(430, 46), true);
-        hudPlace = UiKit.Label(tr, "Place", "", 26, UiKit.Soft, TextAnchor.UpperLeft, new Vector2(0, 1), new Vector2(26, -68), new Vector2(430, 36));
-        hudCoins = UiKit.Label(tr, "Coins", "", 28, Palette.Hazard, TextAnchor.UpperLeft, new Vector2(0, 1), new Vector2(26, -108), new Vector2(430, 40));
-
-        var q = UiKit.Panel(hudRoot, "Quests", new Vector2(1, 1), new Vector2(-24, -200), new Vector2(470, 210), Palette.Social);
-        UiKit.Label(q, "T", "📜 오늘의 퀘스트", 26, Palette.Social, TextAnchor.UpperLeft, new Vector2(0, 1), new Vector2(26, -16), new Vector2(430, 36), true);
-        hudQuests = UiKit.Label(q, "List", "", 23, UiKit.Ink, TextAnchor.UpperLeft, new Vector2(0, 1), new Vector2(26, -58), new Vector2(430, 140), false, true);
-
-        hudPrompt = UiKit.Label(hudRoot, "Prompt", "", 34, UiKit.Ink, TextAnchor.MiddleCenter, new Vector2(0.5f, 0), new Vector2(0, 150), new Vector2(1200, 60), true);
-        hudPrompt.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.8f);
-
-        var bar = UiKit.Rect(hudRoot, "Buttons", new Vector2(0, 0), new Vector2(24, 24), new Vector2(900, 70));
-        string[] names = { "🎒 가방 B", "📖 도감 C", "📝 일기 J", "☰ 메뉴" };
-        Action[] acts = { ShowBag, ShowCollection, ShowDiary, ShowMenu };
-        for (int i = 0; i < names.Length; i++)
-        {
-            int k = i;
-            UiKit.Button(bar, names[i], names[i], new Vector2(0, 0), new Vector2(i * 200, 0), new Vector2(188, 64), () => { if (State == Mode.Play) acts[k](); }, UiKit.Fill2, 26);
-        }
-    }
-
-    public void RefreshHud()
-    {
-        if (Session == null) return;
-        var c = Session.C;
-        var s = Session.Stage;
-        IconText.Set(hudName, $"{s.Icon} {c.Name}");
-        var (xpIn, xpLen) = Rules.XpProgress(c.Xp);
-        hudLevel.text = $"Lv.{Rules.Level(c)}  {Rules.StageTitle(c)}  ·  {Rules.Age(c)}살  ·  OVR {Rules.Overall(c)}";
-        xpBar.fillAmount = (float)xpIn / xpLen;
-        IconText.Set(hudStats, string.Join("    ", Rules.StatKeys.Take(2).Select(k => $"{Rules.StatIcons[(int)k]} {Rules.Name(k)} {c[k]}")) + "\n" +
-            string.Join("    ", Rules.StatKeys.Skip(2).Select(k => $"{Rules.StatIcons[(int)k]} {Rules.Name(k)} {c[k]}")));
-        fatigueBar.fillAmount = (float)(c.Fatigue / Rules.FatigueMax);
-        fatigueBar.color = c.Fatigue >= 80 ? Palette.Strength : Palette.Sense;
-        var w = Session.WeatherInfo;
-        IconText.Set(hudDay, $"{Session.Day}일차 {Session.Slot}  {w.Icon} {w.Name}");
-        string district = Session.District != null && !InHome ? $" · {Extras.DistrictOf(Session.District.Value).Name}" : "";
-        hudPlace.text = Place + district;
-        IconText.Set(hudCoins, $"🪙 {MiniJson.Number(Session.Save.Coins)}{(Session.Save.Luck ? "   🍀 행운" : "")}");
-        var qs = Session.Save.Quests.List;
-        IconText.Set(hudQuests, qs.Count == 0 ? "오늘은 퀘스트가 없어요" : string.Join("\n", qs.Select(x => $"{(x.Done ? "✅" : "▫")} {x.Text} ({Math.Min(x.Progress, x.Goal)}/{x.Goal})")));
-    }
-
+    // ---------------- 매 프레임 (HUD 는 LifeHud.cs) ----------------
     float hudTimer;
     void UpdateUi()
     {
@@ -180,9 +123,10 @@ public partial class LifeGame
         for (int i = 0; i < toasts.Count; i++)
         {
             var rt = toasts[i].rt;
-            rt.anchoredPosition = Vector2.Lerp(rt.anchoredPosition, new Vector2(-24, -430 - i * 100), 12 * Time.unscaledDeltaTime);
+            rt.anchoredPosition = Vector2.Lerp(rt.anchoredPosition, new Vector2(-HudMargin, toastTop - i * 82), 12 * Time.unscaledDeltaTime);
         }
-        if (Session == null || State == Mode.Title) { hudPrompt.text = ""; return; }
+        if (Session == null || State == Mode.Title) { SetPrompt(null); return; }
+        FitHud();
         if ((hudTimer -= Time.unscaledDeltaTime) <= 0) { hudTimer = 0.25f; RefreshHud(); }
         // E 안내
         if (State == Mode.Play)
@@ -198,9 +142,9 @@ public partial class LifeGame
                 "rest" when Session.InUniversity => "기숙사에서 하루 마무리",
                 _ => $"{spot.label} ({Session.Slot})",
             };
-            IconText.Set(hudPrompt, p == "" ? "" : $"<color=#FF6B1A>E</color>  {p}");
+            SetPrompt(p);
         }
-        else hudPrompt.text = "";
+        else SetPrompt(null);
         // 자리 이름표 (가까운 것만)
         var cam = Camera.main;
         int n = 0;
@@ -238,10 +182,13 @@ public partial class LifeGame
     {
         if (holdToasts) { heldToasts.Add((icon, title, text, tone)); return; }
         var col = UiKit.ToneColor(tone);
-        var rt = UiKit.Panel(toastRoot, "Toast", new Vector2(1, 1), new Vector2(-24, -430), new Vector2(560, 92), col);
-        UiKit.Label(rt, "Icon", icon, 46, UiKit.Ink, TextAnchor.MiddleCenter, new Vector2(0, 0.5f), new Vector2(20, 0), new Vector2(70, 70));
-        UiKit.Label(rt, "Title", title, 28, col, TextAnchor.UpperLeft, new Vector2(0, 1), new Vector2(96, -12), new Vector2(440, 36), true);
-        UiKit.Label(rt, "Text", text, 22, UiKit.Ink, TextAnchor.UpperLeft, new Vector2(0, 1), new Vector2(96, -50), new Vector2(440, 36));
+        var frame = HudFrame.Add(toastRoot, "Toast", new Vector2(1, 1), new Vector2(-HudMargin, toastTop), new Vector2(430, 74), new Vector4(16, 0, 16, 0), 0, col);
+        var rt = frame.rectTransform;
+        UiKit.Label(rt, "Icon", icon, 36, UiKit.Ink, TextAnchor.MiddleCenter, new Vector2(0, 0.5f), new Vector2(12, 0), new Vector2(54, 54));
+        bool one = string.IsNullOrEmpty(text);
+        UiKit.Label(rt, "Title", title, 25, Color.Lerp(col, Color.white, 0.35f), TextAnchor.MiddleLeft, new Vector2(0, one ? 0.5f : 1), new Vector2(74, one ? 0 : -8), new Vector2(340, 30), true);
+        var body = UiKit.Label(rt, "Text", text, 22, UiKit.Ink, TextAnchor.MiddleLeft, new Vector2(0, 1), new Vector2(74, -38), new Vector2(340, 28));
+        rt.sizeDelta = new Vector2(Mathf.Clamp(body.preferredWidth + 96, 430, 640), 74);
         toasts.Insert(0, (rt, Time.unscaledTime + 3.4f));
         if (toasts.Count > 5) { Destroy(toasts[^1].rt.gameObject); toasts.RemoveAt(toasts.Count - 1); }
     }
@@ -754,6 +701,7 @@ public partial class LifeGame
     {
         OpenModal("☰ 메뉴", () =>
         {
+            ProfileRow();
             Row($"💾 저장 위치: <size=22>{ShortPath(Store.PathMain)}</size>", 80, null, ("지금 저장", () => { Persist(); Toast("💾", "저장했어요", "", "mint"); }, true));
             Row("🎒 가방", 70, null, ("열기", () => { CloseModal(); ShowBag(); }, true));
             Row("📖 도감", 70, null, ("열기", () => { CloseModal(); ShowCollection(); }, true));

@@ -168,6 +168,7 @@ public partial class LifeGame : MonoBehaviour
             cc.center = new Vector3(0, cc.height / 2, 0);
             if (lifeCam) lifeCam.figure = on;
         }
+        TakePortrait();
         // 사람: 단계 친구 + (동네면) 주민. 피규어 프리팹(BuildFigures)이 있으면 그걸, 없으면 블록 사람
         foreach (var s in LifeSpot.All.Where(s => s.key == "friend").ToList())
         {

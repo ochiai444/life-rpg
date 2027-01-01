@@ -18,8 +18,6 @@ public partial class LifeGame
     const string CastleStory = "kinder-main";
     const float StoryReach = 1.9f, StoryAuto = 4.5f;
 
-    RectTransform goalPanel;
-    Text goalText;
     Transform storyMarks;
     readonly List<Transform> marks = new();
     Vector3? friendHome;
@@ -34,10 +32,6 @@ public partial class LifeGame
         StorySet.TimeOfDay = slot => { storyLight = slot; SyncSlot(false); };
         Story = gameObject.AddComponent<StoryView>();
         Story.Build(canvas, StorySet);
-        goalPanel = UiKit.Panel(hudRoot, "Story Goal", new Vector2(0, 1), new Vector2(24, -340), new Vector2(560, 104));
-        UiKit.Label(goalPanel, "T", "« 이야기", 24, Palette.Sodium, TextAnchor.UpperLeft, new Vector2(0, 1), new Vector2(28, -14), new Vector2(500, 32), true);
-        goalText = UiKit.Label(goalPanel, "Goal", "", 26, UiKit.Ink, TextAnchor.UpperLeft, new Vector2(0, 1), new Vector2(28, -52), new Vector2(510, 80));
-        goalPanel.gameObject.SetActive(false);
     }
 
     // ---------------- 자리 ----------------
@@ -152,7 +146,7 @@ public partial class LifeGame
 
     void UpdateStory()
     {
-        bool show = false;
+        string goal = null, other = null;
         if (Session != null && State == Mode.Play)
         {
             if (Session.ResumeStory()) { Persist(); RefreshStory(); }   // 하루가 지나 기다리던 의뢰를 이어서 할 때가 됐다
@@ -160,22 +154,19 @@ public partial class LifeGame
             var step = StoryNow;
             if (step != null && marks.Count == 0) BuildMarks();   // 저녁이 지나 아침이 되면 다음 날 장면이 생긴다
             if (step == null && marks.Count > 0) BuildMarks();
-            string goal = null;
             if (step != null && marks.Count > 0)
             {
                 float d = marks.Where(m => m).Min(m => Flat(m.position - player.transform.position));
                 goal = $"{step.Goal}   <color=#FFD23F>{Mathf.RoundToInt(d)} m</color>";
                 if (d > StoryAuto + 1.5f) autoArmed = true;
                 // 의뢰를 하는 중에도 메인은 열린다
-                if (Session.ActiveStory is { Quest: true } && Session.StoryToStart() is { Quest: false } main) goal += $"\n<size=22><color=#FF8A3A>«</color> {StartGoal(main)}</size>";
+                if (Session.ActiveStory is { Quest: true } && Session.StoryToStart() is { Quest: false } main) other = StartGoal(main);
                 if (step.Do == "action" && actionDone == step.Id && autoArmed) { StartCoroutine(RunStory()); return; }
                 if (step.Do == "goto" && !InHome && autoArmed && d < StoryAuto) StartCoroutine(RunStory());
             }
             else if (Session.StoryToStart() is { } e) goal = StartGoal(e);
-            show = goal != null;
-            if (show && goalText.text != goal) { goalText.text = goal; goalPanel.sizeDelta = new Vector2(560, goal.Contains('\n') ? 140 : 104); }
         }
-        if (goalPanel.gameObject.activeSelf != show) goalPanel.gameObject.SetActive(show);
+        SetGoal(goal, other);
     }
 
     // ---------------- 장면 ----------------
