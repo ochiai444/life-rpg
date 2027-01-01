@@ -2084,8 +2084,8 @@ public static class BuildLife
         Pool(0, 4, 0x2F8CFF, 0.35f, 6.2f); Streak(0, 4, 0x49A8FF, 1.1f, 2.6f);
 
         // 등불 · 깃발 (네 모퉁이), 벤치, 꽃밭, 나무
-        foreach (var (x, z, flag, tier) in new[] { (-11.6f, -5.1f, true, 0), (9.2f, -5.5f, true, 0), (-11.6f, 21, true, 0), (11.4f, 21, true, 0), (-11.6f, 4, false, 0), (11.2f, 4, false, 0), (15.9f, 1.6f, false, 1), (-11.6f, 12.6f, false, 1) }) Lantern(x, z, 3.3f, flag, tier);
-        Bench2(-9, 10, 90); Bench2(9, 10, -90); Bench2(-3.9f, 19.6f, 180); Bench2(3.9f, 19.6f, 180); Bench2(-10.6f, 0.6f, 90); Bench2(10.4f, 0.6f, -90, false);
+        foreach (var (x, z, flag, tier) in new[] { (-11.6f, -5.1f, true, 0), (9.2f, -5.5f, true, 0), (-11.6f, 21, true, 0), (11.4f, 21, true, 0), (-11.6f, 4, false, 0), (11.2f, 4, false, 0), (-11.6f, 12.6f, false, 1) }) Lantern(x, z, 3.3f, flag, tier);
+        Bench2(-9, 10, 90); Bench2(9, 10, -90, false); Bench2(-3.9f, 19.6f, 180); Bench2(3.9f, 19.6f, 180); Bench2(-10.6f, 0.6f, 90); Bench2(10.4f, 0.6f, -90, false);
         Planter(-8, -2, 3, 1.4f, 3); Planter(8, -2, 3, 1.4f, 5); Planter(-6, 16, 3, 1.4f, 7); Planter(6, 16, 3, 1.4f, 9);
         foreach (var (x, z, s, st) in new[] { (-11.4f, 16.8f, 0.95f, 0), (11.3f, 17.2f, 0.95f, 0), (-11.5f, 8.2f, 0.85f, 2), (11.3f, 7.8f, 0.85f, 2) })
         {
@@ -2178,7 +2178,7 @@ public static class BuildLife
         foreach (float x in new[] { -10.9f, 11.2f }) Bush(x, -23.8f, 1, (int)x + 30, 0xE88FB0);
 
         // 앞마당: 등불 · 벤치 · 자전거 · 길가 나무
-        Lantern(-7.5f, -14f, 3.3f, true, 0); Lantern(6.4f, -13.4f, 3.3f, false, 0); Lantern(-10.6f, -21.5f, 3.3f, false, 1); Lantern(11.1f, -21.6f, 3.3f, false, 1);
+        Lantern(-7.5f, -14f, 3.3f, true, 0); Lantern(-10.6f, -21.5f, 3.3f, false, 1); Lantern(11.1f, -21.6f, 3.3f, false, 1);
         Bench2(-8.6f, -20.8f, 90); Bench2(-10.9f, -16.8f, 90);
         foreach (float z in new[] { -19.4f }) { Rim(Hex(0x8E7F7A, 0.3f), Box2(-12.9f, z - 0.8f, -11.3f, z + 0.8f), 0.16f, 0.2f); Ground(Hex(0x3A2A20, 0.1f), Box2(-12.8f, z - 0.7f, -11.4f, z + 0.7f), 0.12f, 1); Tree2(-12.1f, z, 0.85f, (int)-z, 0); }
         for (int i = 0; i < 4; i++) Bike(-5.6f + i * 0.62f, -23.4f, new[] { 0xE8503A, 0x3E7CB8, 0xF2B132, 0x4B9140 }[i]);
@@ -2226,11 +2226,11 @@ public static class BuildLife
         var slide = Cube(0xFFC93C, -24, 0.95f, -19.6f, 1.1f, 0.1f, 3.5f); slide.transform.localRotation = Quaternion.Euler(-31, 0, 0);
         foreach (float s in new[] { -1f, 1f }) { var e = Cube(0xF2A01E, -24 + s * 0.57f, 1.08f, -19.6f, 0.08f, 0.3f, 3.5f); e.transform.localRotation = Quaternion.Euler(-31, 0, 0); }
         for (int i = 0; i < 5; i++) Cube(0xF4F1E8, -24.95f, 0.3f + i * 0.36f, -22, 0.25f, 0.07f, 0.7f);
-        foreach (float x in new[] { -30f, -27f }) { Cube(0x3E8FD8, x, 1.4f, -22, 0.15f, 2.8f, 0.15f, true); foreach (float s in new[] { -1f, 1f }) { var l = Cube(0x3E8FD8, x, 1.35f, -22 + s * 0.45f, 0.11f, 2.9f, 0.11f); l.transform.localRotation = Quaternion.Euler(s * 17, 0, 0); } }
+        foreach (float x in new[] { -30f, -27f }) { Cube(0x3E8FD8, x, 1.4f, -22, 0.15f, 2.8f, 0.15f, true); var l = Cube(0x3E8FD8, x, 1.35f, -22.45f, 0.11f, 2.9f, 0.11f); l.transform.localRotation = Quaternion.Euler(-17, 0, 0); }
         Cube(0x3E8FD8, -28.5f, 2.8f, -22, 3.4f, 0.15f, 0.15f);
         Cube(0x8B5E3C, -28.5f, 0.7f, -22, 0.9f, 0.08f, 0.5f); foreach (float o in new[] { -0.4f, 0.4f }) Cube(0xB9BDC4, -28.5f + o, 1.75f, -22, 0.03f, 2.1f, 0.03f);
         At(-28.6f, -24.2f, 4, () => { Cube(0x3E8FD8, 0, 0.3f, 0, 0.3f, 0.6f, 0.3f); var b = Cube(0xE8503A, 0, 0.62f, 0, 2.6f, 0.09f, 0.32f); b.transform.localRotation = Quaternion.Euler(0, 0, 11); });
-        Lantern(-31.4f, -16.6f, 3.2f, false, 0); Lantern(-22.6f, -16.6f, 3.2f, false, 1);
+        Lantern(-31.4f, -16.6f, 3.2f, false, 0); Lantern(-23.6f, -13.2f, 3.2f, false, 1);
 
         // 연못: 구불구불한 물가, 둘레 돌, 연잎, 갈대
         var shore = Enumerable.Range(0, 40).Select(i => { float a = i / 40f * 2 * Mathf.PI, k = 1 + 0.07f * Mathf.Sin(a * 3 + 1) + 0.04f * Mathf.Sin(a * 5); return V(-44 + Mathf.Cos(a) * 7.1f * k, 14 + Mathf.Sin(a) * 4.9f * k); }).ToArray();
@@ -2267,7 +2267,7 @@ public static class BuildLife
         int n = 0;
         foreach (var (x, z, s, st) in new[] {
             (-54f, -27f, 1.3f, 0), (-50f, -24.5f, 1.15f, 0), (-45.5f, -27.5f, 1.25f, 0), (-41f, -24.8f, 1.1f, 2), (-37f, -28f, 1.3f, 0), (-33.8f, -29.5f, 1.1f, 0), (-54.2f, -20.5f, 1.2f, 0), (-50.5f, -18f, 1.0f, 2), (-54f, -13.5f, 1.25f, 0), (-50.4f, -9f, 1.1f, 0), (-54.2f, -5f, 1.2f, 0),
-            (-54.3f, 8.6f, 1.1f, 0), (-54.6f, 14f, 1.2f, 0), (-54.4f, 19.5f, 1.15f, 0), (-46f, 3f, 1.05f, 0), (-41.6f, 3.2f, 1.1f, 2), (-25.4f, 6.6f, 1.15f, 0), (-23.6f, 12.5f, 1.1f, 2), (-26.6f, 17f, 1.2f, 0), (-31.2f, 14.2f, 0.95f, 0), (-40.8f, 19.6f, 0.9f, 0), (-25f, -28.5f, 1.2f, 0), (-29.5f, -28f, 1.1f, 2), (-23f, -9.5f, 1.0f, 0), (-23.2f, -36f, 1.2f, 0), (-28.5f, -39f, 1.3f, 0), (-36f, -40f, 1.35f, 0), (-44f, -38f, 1.3f, 0), (-51f, -41f, 1.35f, 0), (-47.5f, -33f, 1.2f, 2), (-40f, -33.5f, 1.15f, 0), (-54f, -34f, 1.3f, 0) })
+            (-54.3f, 8.6f, 1.1f, 0), (-54.6f, 14f, 1.2f, 0), (-54.4f, 19.5f, 1.15f, 0), (-46f, 3f, 1.05f, 0), (-41.6f, 3.2f, 1.1f, 2), (-25.4f, 6.6f, 1.15f, 0), (-23.6f, 12.5f, 1.1f, 2), (-26.6f, 17f, 1.2f, 0), (-40.8f, 19.6f, 0.9f, 0), (-25f, -28.5f, 1.2f, 0), (-29.5f, -28f, 1.1f, 2), (-23f, -9.5f, 1.0f, 0), (-23.2f, -36f, 1.2f, 0), (-28.5f, -39f, 1.3f, 0), (-36f, -40f, 1.35f, 0), (-44f, -38f, 1.3f, 0), (-51f, -41f, 1.35f, 0), (-47.5f, -33f, 1.2f, 2), (-40f, -33.5f, 1.15f, 0), (-54f, -34f, 1.3f, 0) })
             Tree2(x, z, s, n++, st);
         foreach (var (x, z, c) in new[] { (-23.4f, 4.6f, 0xE88FB0), (-28f, 0.4f, 0), (-33.4f, 5.9f, 0), (-38.4f, 9.2f, 0xF2C14E), (-33f, 17.6f, 0xE88FB0), (-49.6f, 9.4f, 0), (-47.8f, 0.2f, 0), (-26.8f, -13.6f, 0xF2C14E), (-33.4f, -18.6f, 0), (-23.4f, 19.2f, 0) }) Bush(x, z, 1.05f, n++, c);
         foreach (var (x, z) in new[] { (-28.2f, 10.8f), (-24.8f, 0.2f), (-39.6f, -19.8f), (-48.8f, -3.2f) }) for (int i = 0; i < 5; i++) { float a = i * 1.3f + x; Cube(new[] { 0xFFC93C, 0xF06A93, 0xFFF3E6 }[i % 3], x + Mathf.Cos(a) * 0.5f, 0.28f, z + Mathf.Sin(a) * 0.4f, 0.14f, 0.14f, 0.14f, false, 0, null, i * 30); Cube(0x3B7D3A, x + Mathf.Cos(a) * 0.5f, 0.12f, z + Mathf.Sin(a) * 0.4f, 0.04f, 0.24f, 0.04f); }
@@ -2373,14 +2373,14 @@ public static class BuildLife
         Hedge(35, 1.3f, 46, 1.3f, 0.7f); Bush(38.3f, 8.6f, 1, 5, 0xE88FB0); Bush(42.6f, 9.0f, 1, 6, 0xF2C14E); Bench2(40.5f, 9.6f, 0);
 
         // 거리 꾸밈: 등불 · 포스터 기둥 · 조각 · 벤치 · 꽃밭 · 꼬마전구
-        foreach (var (x, z, flag, t) in new[] { (26.2f, 13.2f, true, 0), (31.6f, 24.0f, true, 0), (48.6f, 24.0f, true, 0), (21.9f, 24.3f, false, 0), (54, 17, false, 1), (35.8f, 31.6f, false, 1) }) Lantern(x, z, 3.3f, flag, t);
+        foreach (var (x, z, flag, t) in new[] { (26.2f, 13.2f, true, 0), (31.6f, 24.0f, true, 0), (48.6f, 24.0f, true, 0), (24.8f, 27.8f, false, 0), (54, 17, false, 1), (35.8f, 31.6f, false, 1) }) Lantern(x, z, 3.3f, flag, t);
         Cyl(0x3A3F58, 29.2f, 1.1f, 13.6f, 0.45f, 2.2f, true); Cyl(0x2A2F45, 29.2f, 2.28f, 13.6f, 0.58f, 0.16f); foreach (var (a, c) in new[] { (0f, 0xFF7A26), (90f, 0xF4F1E8), (180f, 0x74C0FC), (270f, 0xFFC93C) }) At(29.2f, 13.6f, a, () => { Cube(c, 0, 1.2f, 0.45f, 0.52f, 0.8f, 0.03f); Cube(0x23262F, 0, 1.35f, 0.47f, 0.34f, 0.2f, 0.01f); });
         At(50.8f, 19, 0, () => { Cube(0xB7ABA2, 0, 0.3f, 0, 1.5f, 0.6f, 1.5f, true); int i = 0; foreach (var c in new[] { 0xFF7A26, 0xFFC93C, 0x3E8FD8, 0xF06A93 }) { var b = Cube(c, (i % 2 - 0.5f) * 0.3f, 0.95f + i * 0.62f, 0, 0.72f, 0.66f, 0.72f); b.transform.localRotation = Quaternion.Euler(0, i * 24, i * 5 - 6); i++; } });
         Bench2(36.6f, 26.2f, 0); Bench2(51.8f, 22.4f, -90);
         Planter(24.4f, 30.4f, 3.4f, 1.1f, 65); Planter(48, 30, 4, 1.4f, 67); Planter(32.6f, 30.6f, 2.8f, 1.1f, 69);
         Strings(26.2f, 13.2f, 31.6f, 24.0f, 3.4f); Strings(31.6f, 24.0f, 48.6f, 24.0f, 3.5f);
         // 남쪽 잔디와 나무 (무대 뒤쪽)
-        foreach (var (x, z, s, st) in new[] { (38.5f, 30, 1.1f, 0), (43.6f, 29.4f, 1.15f, 2), (53.6f, 28, 1.2f, 0), (52.8f, 32, 1.0f, 0), (22.6f, 32.2f, 0.9f, 0) }) Tree2(x, z, s, (int)(x * 2), st);
+        foreach (var (x, z, s, st) in new[] { (44.6f, 30.4f, 1.15f, 2), (53.6f, 28, 1.2f, 0), (52.8f, 32, 1.0f, 0), (22.6f, 32.2f, 0.9f, 0) }) Tree2(x, z, s, (int)(x * 2), st);
         Hedge(37, 32.6f, 46, 32.6f, 0.75f); Bush(46.4f, 27, 1.1f, 7, 0xE88FB0); Bush(41, 27.2f, 1, 8, 0);
         // 동쪽 끝 집들
         int k = 0; int[] walls = { 0xA8836A, 0x7C8C98, 0x6E7686, 0xB49A7C };
