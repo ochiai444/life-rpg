@@ -325,6 +325,15 @@ public partial class LifeGame
             Stand(step, friend);
             yield break;
         }
+        if (ActionView.Can(game) && Acting)
+        {
+            StorySet.DropCam();
+            Acting.Begin(game, player, step.Goal, Activities.HelpText[step.Activity], g => { done(g); over = true; });
+            while (!over) yield return null;
+            npcFigures.TryGetValue("stage", out var partner);
+            Stand(step, partner);
+            yield break;
+        }
         Minigame.Begin(game, step.Goal, Activities.HelpText[step.Activity], g => { done(g); over = true; });
         while (!over) yield return null;
         if (Session.Stage.Key == StageKey.Kinder) StorySet.Show(StoryStage.Castle.Standing);

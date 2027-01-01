@@ -48,6 +48,8 @@ public partial class LifeGame
         FreeThrow = gameObject.AddComponent<FreeThrowView>();
         BookRead = gameObject.AddComponent<BookView>();
         BookRead.Build(mg.transform);
+        Acting = gameObject.AddComponent<ActionView>();
+        Acting.Build(mg.transform);
         Talk = gameObject.AddComponent<TalkView>();
         Talk.Build(mg.transform);
         BuildStoryUi(mg.transform);

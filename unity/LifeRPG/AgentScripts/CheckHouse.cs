@@ -237,6 +237,7 @@ public static class CheckHouse
         var mute = typeof(StoryView).GetMethod("MuteSound", BF);
         G.Story.AutoHold = true;
         G.Minigame.Auto = true;
+        G.Acting.Auto = true;
         G.FreeThrow.Auto = true;
         double xp = G.Session.C.Xp;
         float began = Time.realtimeSinceStartup, acted = 0;
