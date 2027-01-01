@@ -373,6 +373,7 @@ public partial class LifeGame
                     CloseModal();
                     PlayCatchUp(late, info.Key);
                 }, true));
+            LeagueRows(info.Key);
             bool talked = Session.Save.TalkedDay.TryGetValue(info.Key, out var td) && td == Session.Day;
             int? next = info.Resident != null ? Session.Data.StoryHearts.Cast<int?>().FirstOrDefault(x => x > h) : null;
             Row("💬 이야기하기   " + (talked ? "(오늘은 이미 하트를 받았어요)" : $"(하트 +1{(next != null ? $" · {next}개면 숨은 이야기" : "")})"), 76, null, ("이야기하기", () =>

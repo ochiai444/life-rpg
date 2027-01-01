@@ -115,7 +115,7 @@ namespace LifeRpg.Tests
             var keys = Rules.AchievementsFor(c, null, true);
             foreach (var k in new[] { "first_step", "week", "school_kid", "specialist", "balanced", "first_grade" }) CollectionAssert.Contains(keys, k);
             CollectionAssert.DoesNotContain(keys, "teenager");
-            Assert.AreEqual(20, Rules.Achievements.Length);
+            Assert.AreEqual(22, Rules.Achievements.Length);
         }
 
         [Test] public void 행운_부적은_등급을_한_단계_올린다()

@@ -432,6 +432,8 @@ namespace LifeRpg.Core
             new Achievement { Key = "part_timer", Title = "알바 신입", Description = "카페 알바 5번 하기" },
             new Achievement { Key = "explorer", Title = "동네 탐험가", Description = "동네의 모든 구역 가 보기" },
             new Achievement { Key = "popular", Title = "인싸", Description = "동네 사람 3명과 하트 5개 이상" },
+            new Achievement { Key = "league_final", Title = "결승의 저녁", Description = "나이트 리그 결승에 오르기" },
+            new Achievement { Key = "league_champion", Title = "나이트 리그 우승", Description = "나이트 리그 결승에서 이기기" },
             new Achievement { Key = "story", Title = "이야기 수집가", Description = "동네 사람의 숨은 이야기 3개 듣기" },
         };
 

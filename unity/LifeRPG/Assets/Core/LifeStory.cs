@@ -166,6 +166,8 @@ namespace LifeRpg.Core
         {
             "seen" => StorySeen(b.IfValue),
             "route" => Save.StoryActive != null && StoryDone(Save.StoryActive, "route-" + b.IfValue),
+            "league" => LeagueIf(b.IfValue),
+            "cheer" => LeagueCheer().Contains(b.IfValue),
             _ => Save.Stories.Contains(b.IfValue),
         };
 
@@ -188,6 +190,7 @@ namespace LifeRpg.Core
         /// <summary>지나간 시기의 이야기 정리: 못 본 것은 놓친 것으로 (일기 한 줄), 다음 날 장면이 남았으면 일기만</summary>
         public void SettleStories()
         {
+            CloseLeague();
             foreach (var e in ReadyStories.Where(e => e.Stage < Stage.Key))
             {
                 if (Save.StoryActive == e.Id) { Save.StoryActive = null; Save.StoryStep = 0; }
@@ -220,7 +223,7 @@ namespace LifeRpg.Core
             "voice" => "???",
             "junior" => "후배",
             "guardian" => "보호자",
-            _ => Data.Friends.Values.FirstOrDefault(f => f.Id == who)?.Name ?? Data.ResidentById(who)?.Name ?? who,
+            _ => Data.League?.Rounds.FirstOrDefault(r => r.RivalId == who)?.Rival ?? Data.Friends.Values.FirstOrDefault(f => f.Id == who)?.Name ?? Data.ResidentById(who)?.Name ?? who,
         };
 
         /// <summary>이벤트 안의 고르기: 하트 · 퀘스트와 상관없고, 고른 답과 기억한 값만 저장에 남는다</summary>

@@ -372,6 +372,8 @@ namespace LifeRpg.Core
             if (Extras.DistrictIds.All(d => Save.Visited.Contains(d))) Add("explorer");
             if (Data.Residents.Count(r => (Save.Hearts.TryGetValue(r.Id, out var h) ? h : 0) >= 5) >= 3) Add("popular");
             if (Save.Stories.Count >= 3) Add("story");
+            if (League.Won >= 2) Add("league_final");
+            if (League.Champion) Add("league_champion");
             var fresh = new List<string>();
             foreach (var k in keys)
             {

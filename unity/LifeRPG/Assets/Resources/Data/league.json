@@ -1,0 +1,624 @@
+{
+ "설명": "나이트 리그 (고등학생, 저녁 농구장). 숫자만 바꾸면 된다. 자유투의 공과 골대는 freethrow.json 을 같이 쓴다.",
+ "shots": 5,
+ "maxExtra": 6,
+ "cheerHearts": 3,
+ "help": {
+  "half": 40,
+  "strengthCharge": 0.16,
+  "intelStep": 0.5,
+  "senseError": 0.25,
+  "socialRival": 0.2,
+  "설명": "키운 능력치의 작은 도움. 스탯이 half 면 절반만큼. 체력: 힘이 천천히 찬다. 지능: 거리가 조금씩만 바뀐다. 감성: 어긋난 힘이 줄어든다. 사회성: 응원 소리에 상대가 조금 흔들린다."
+ },
+ "rounds": [
+  {
+   "id": "league-prelim",
+   "name": "예선",
+   "rivalId": "rival-prelim",
+   "rival": "준혁",
+   "look": "prelim",
+   "distanceMin": 3.6,
+   "distanceMax": 4.6,
+   "chargeSeconds": 2.1,
+   "rivalError": 0.085,
+   "coins": 30,
+   "winDiary": "나이트 리그 예선, {my} 대 {their}. 이겼다! 상대는 공에게 존댓말도 했다.",
+   "loseDiary": "나이트 리그 예선, {my} 대 {their}. 졌다. 집에 오니 국이 뜨거웠다."
+  },
+  {
+   "id": "league-semi",
+   "name": "준결승",
+   "rivalId": "rival-semi",
+   "rival": "해나",
+   "look": "semi",
+   "distanceMin": 3.8,
+   "distanceMax": 5.2,
+   "chargeSeconds": 1.95,
+   "rivalError": 0.065,
+   "coins": 50,
+   "winDiary": "나이트 리그 준결승, {my} 대 {their}. 이겼다! 휘파람 소리가 아직 귀에 있다.",
+   "loseDiary": "나이트 리그 준결승, {my} 대 {their}. 졌다. 휘파람을 따라 불며 집에 왔다."
+  },
+  {
+   "id": "league-final",
+   "name": "결승",
+   "rivalId": "rival-final",
+   "rival": "태오",
+   "look": "final",
+   "distanceMin": 4.0,
+   "distanceMax": 5.7,
+   "chargeSeconds": 1.8,
+   "rivalError": 0.05,
+   "coins": 100,
+   "winDiary": "나이트 리그 결승, {my} 대 {their}. 우승했다! 컵으로 마신 물은 그냥 물맛이었다. 제일 맛있는 물맛.",
+   "loseDiary": "나이트 리그 결승, {my} 대 {their}. 졌다. 물통에 '결승 선수'라고 써 주셨다. 정말 안 샌다."
+  }
+ ],
+ "unfinishedDiary": "나이트 리그는 끝까지 못 가고 졸업했다. 저녁이면 코트의 불은 오늘도 켜진다.",
+ "events": [
+  {
+   "id": "league-invite",
+   "kind": "league",
+   "stage": "high",
+   "title": "나이트 리그",
+   "open": {
+    "stage": "high",
+    "minLevel": 13,
+    "slots": [
+     "아침",
+     "오후",
+     "저녁"
+    ],
+    "start": {
+     "talk": "coach"
+    }
+   },
+   "steps": [
+    {
+     "id": "go",
+     "goal": "나이트 리그",
+     "at": {
+      "district": "park",
+      "spot": "friend",
+      "npc": "coach"
+     },
+     "do": {
+      "type": "talk",
+      "target": "coach"
+     },
+     "beats": [
+      {
+       "cue": "박 코치가 접힌 종이를 등 뒤에 숨긴다"
+      },
+      {
+       "who": "coach",
+       "line": "나는 아무것도\n안 숨겼다! 봐라!"
+      },
+      {
+       "cue": "두 팔을 번쩍 든다. 종이가 팔랑 떨어진다. 「나이트 리그」"
+      },
+      {
+       "who": "coach",
+       "line": "…저녁 농구장에서\n자유투로 겨루는 대회다."
+      },
+      {
+       "who": "coach",
+       "line": "예선, 준결승, 결승.\n하루에 딱 한 경기씩!"
+      },
+      {
+       "who": "coach",
+       "line": "번갈아 다섯 개다. 깨끗하면\n3점, 스치고 들어가면 2점!"
+      },
+      {
+       "talk": {
+        "id": "league-1",
+        "who": "coach",
+        "npc": "나갈 생각이\n있으면 말이다.",
+        "choices": [
+         {
+          "tone": "씩씩하게",
+          "text": "나갈래요!",
+          "reply": "좋다! 물통은\n내가 여섯 개 든다!"
+         },
+         {
+          "tone": "솔직하게",
+          "text": "지면 어떡해요?",
+          "reply": "자고 일어나서\n또 오면 된다. 그게 리그다!"
+         },
+         {
+          "tone": "차분하게",
+          "text": "조금 생각해 볼게요.",
+          "reply": "그래라. 코트는\n어디 안 간다."
+         }
+        ]
+       }
+      },
+      {
+       "cue": "종이 뒷면에 작은 글씨. 「안 나와도 물은 줌」"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "league-prelim",
+   "kind": "league",
+   "stage": "high",
+   "title": "나이트 리그 예선",
+   "open": {
+    "stage": "high",
+    "minLevel": 13,
+    "slots": [
+     "아침",
+     "오후",
+     "저녁"
+    ],
+    "start": {
+     "talk": "coach"
+    }
+   },
+   "steps": [
+    {
+     "id": "go",
+     "goal": "나이트 리그 예선",
+     "at": {
+      "district": "park",
+      "spot": "friend",
+      "npc": "coach"
+     },
+     "do": {
+      "type": "minigame",
+      "activity": "basketball"
+     },
+     "beats": [
+      {
+       "cue": "저녁 농구장. 조명이 하나씩 켜진다"
+      },
+      {
+       "cue": "상대가 공에 대고 꾸벅 인사한다"
+      },
+      {
+       "who": "rival-prelim",
+       "line": "공아, 안녕.\n오늘도 잘 부탁해."
+      },
+      {
+       "who": "coach",
+       "line": "상대는 한 명이다!\n공까지 치면 두 명이다!"
+      },
+      {
+       "who": "mom",
+       "line": "우리 애 손목 보세요!\n…아니, 공을요! 공을!"
+      },
+      {
+       "if": {
+        "cheer": "yuna"
+       },
+       "then": [
+        {
+         "who": "yuna",
+         "line": "계획표에 적었어.\n'응원. 목이 쉴 때까지.'"
+        }
+       ],
+       "else": []
+      },
+      {
+       "talk": {
+        "id": "league-2",
+        "who": "rival-prelim",
+        "npc": "너도\n공한테 말 걸어?",
+        "choices": [
+         {
+          "tone": "장난스럽게",
+          "text": "어제 전화도 했어.",
+          "reply": "…번호를 알아?\n나도 알려 줘."
+         },
+         {
+          "tone": "솔직하게",
+          "text": "아니, 오늘 처음 봐.",
+          "reply": "이 공은 낯을 가려.\n천천히 친해져 봐."
+         },
+         {
+          "tone": "차분하게",
+          "text": "(공에게 고개를 끄덕인다)",
+          "reply": "봤지?\n공도 끄덕였어."
+         }
+        ]
+       }
+      },
+      {
+       "cue": "예선 자유투 미니게임"
+      },
+      {
+       "byGrade": {
+        "PERFECT,GREAT": [
+         {
+          "who": "rival-prelim",
+          "line": "공아, 괜찮아.\n저쪽이 더 친했나 봐."
+         },
+         {
+          "who": "coach",
+          "line": "이겼다! 물 마셔라!\n…내가 먼저 마셨다!"
+         },
+         {
+          "cue": "코치가 대진표에 동그라미를 그린다. 너무 커서 옆 칸까지 넘어간다"
+         }
+        ],
+        "GOOD,BAD": [
+         {
+          "who": "rival-prelim",
+          "line": "오늘은 공이\n내 말을 들어 줬어."
+         },
+         {
+          "who": "coach",
+          "line": "졌으면 자고,\n내일 또 온다! 리그다!"
+         },
+         {
+          "who": "mom",
+          "line": "가자. 국 데워 놨어.\n져도 국은 뜨거워."
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "league-semi",
+   "kind": "league",
+   "stage": "high",
+   "title": "나이트 리그 준결승",
+   "open": {
+    "stage": "high",
+    "minLevel": 13,
+    "slots": [
+     "아침",
+     "오후",
+     "저녁"
+    ],
+    "start": {
+     "talk": "coach"
+    }
+   },
+   "steps": [
+    {
+     "id": "go",
+     "goal": "나이트 리그 준결승",
+     "at": {
+      "district": "park",
+      "spot": "friend",
+      "npc": "coach"
+     },
+     "do": {
+      "type": "minigame",
+      "activity": "basketball"
+     },
+     "beats": [
+      {
+       "cue": "둘째 저녁. 어디선가 휘파람 소리가 난다"
+      },
+      {
+       "cue": "상대가 공을 손끝에 올려 돌린다. 휘파람은 여기서 났다"
+      },
+      {
+       "who": "rival-semi",
+       "line": "나는 던지기 전에\n휘파람을 불어."
+      },
+      {
+       "who": "rival-semi",
+       "line": "음이 안 맞으면\n공도 안 들어가거든."
+      },
+      {
+       "if": {
+        "cheer": "jiho"
+       },
+       "then": [
+        {
+         "who": "jiho",
+         "line": "…반음 낮아.\n지금은 맞고."
+        }
+       ],
+       "else": []
+      },
+      {
+       "if": {
+        "cheer": "baker"
+       },
+       "then": [
+        {
+         "who": "baker",
+         "line": "빵을 구워 왔다!\n이긴 사람도 진 사람도 먹어!"
+        }
+       ],
+       "else": []
+      },
+      {
+       "who": "coach",
+       "line": "어제는 내가 떨었다!\n오늘은 물통이 떤다!"
+      },
+      {
+       "talk": {
+        "id": "league-3",
+        "who": "rival-semi",
+        "npc": "너는 던지기 전에\n뭐 해?",
+        "choices": [
+         {
+          "tone": "솔직하게",
+          "text": "숨을 한 번 쉬어.",
+          "reply": "좋은데?\n그건 음이 틀릴 일도 없고."
+         },
+         {
+          "tone": "장난스럽게",
+          "text": "코치님 고함을 기다려.",
+          "reply": "하하, 그 소리면\n공도 놀라서 들어가겠다."
+         },
+         {
+          "tone": "다정하게",
+          "text": "응원석을 한 번 봐.",
+          "reply": "…부럽다.\n나도 한번 봐야겠어."
+         }
+        ]
+       }
+      },
+      {
+       "cue": "준결승 자유투 미니게임"
+      },
+      {
+       "byGrade": {
+        "PERFECT,GREAT": [
+         {
+          "who": "rival-semi",
+          "line": "네 숨소리가\n내 휘파람보다 정확했어."
+         },
+         {
+          "if": {
+           "cheer": "seoyeon"
+          },
+          "then": [
+           {
+            "who": "seoyeon",
+            "line": "결승이야, 결승!\n나 지금 안 뛰고 있지?"
+           },
+           {
+            "cue": "서연이 제자리에서 폴짝폴짝 뛰고 있다"
+           }
+          ],
+          "else": []
+         },
+         {
+          "who": "coach",
+          "line": "결승이다.\n…결승이란 말이다."
+         },
+         {
+          "cue": "코치가 말을 멈추고 코트를 한참 본다"
+         }
+        ],
+        "GOOD,BAD": [
+         {
+          "who": "rival-semi",
+          "line": "오늘은 음이\n딱 맞았어. 미안."
+         },
+         {
+          "who": "coach",
+          "line": "여기까지 온 다리로\n집까지도 걸어가라!"
+         },
+         {
+          "who": "coach",
+          "line": "자고 일어나면\n또 준결승이다!"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "league-final",
+   "kind": "league",
+   "stage": "high",
+   "title": "나이트 리그 결승",
+   "open": {
+    "stage": "high",
+    "minLevel": 13,
+    "slots": [
+     "아침",
+     "오후",
+     "저녁"
+    ],
+    "start": {
+     "talk": "coach"
+    }
+   },
+   "steps": [
+    {
+     "id": "go",
+     "goal": "나이트 리그 결승",
+     "at": {
+      "district": "park",
+      "spot": "friend",
+      "npc": "coach"
+     },
+     "do": {
+      "type": "minigame",
+      "activity": "basketball"
+     },
+     "beats": [
+      {
+       "cue": "셋째 저녁. 꼬마전구가 코트를 한 바퀴 두르고 있다"
+      },
+      {
+       "cue": "코치가 줄 바깥에 서 있다. 물통을 하나만 안고 있다"
+      },
+      {
+       "who": "coach",
+       "line": "결승 날 저녁의 코트는…\n나도 처음 와 본다."
+      },
+      {
+       "who": "hero",
+       "line": "안 떨리세요?"
+      },
+      {
+       "who": "coach",
+       "line": "떨린다! 물통을\n하나만 들어서 다행이다!"
+      },
+      {
+       "cue": "상대가 공을 안고 한 걸음 다가온다"
+      },
+      {
+       "who": "rival-final",
+       "line": "작년에는\n혼자 와서 이겼어."
+      },
+      {
+       "who": "rival-final",
+       "line": "박수 소리가 없어서\n내가 쳤지."
+      },
+      {
+       "who": "mom",
+       "line": "어머, 그럼 오늘은\n저쪽 것도 쳐야겠네!"
+      },
+      {
+       "if": {
+        "cheer": "grandma"
+       },
+       "then": [
+        {
+         "who": "grandma",
+         "line": "사탕 먹고 던져라.\n둘 다 이리 와."
+        }
+       ],
+       "else": []
+      },
+      {
+       "talk": {
+        "id": "league-4",
+        "who": "coach",
+        "npc": "마지막이다.\n할 말 있나?",
+        "choices": [
+         {
+          "tone": "다정하게",
+          "text": "코치님 몫까지 던질게요.",
+          "reply": "…네 몫만 던져라.\n그걸 보러 왔다."
+         },
+         {
+          "tone": "씩씩하게",
+          "text": "물통 잘 들고 계세요!",
+          "reply": "걱정 마라!\n두 손으로 들었다!"
+         },
+         {
+          "tone": "차분하게",
+          "text": "(무늬 없는 밴드를 고쳐 찬다)",
+          "reply": "꼭 맞는구나.\n그거면 됐다."
+         }
+        ]
+       }
+      },
+      {
+       "cue": "결승 자유투 미니게임"
+      },
+      {
+       "byGrade": {
+        "PERFECT,GREAT": [
+         {
+          "cue": "마지막 공이 떨어지고, 한 박자 늦게 모두가 소리친다"
+         },
+         {
+          "who": "rival-final",
+          "line": "졌는데\n박수를 받았어. 이상하다."
+         },
+         {
+          "cue": "코치가 우승컵을 들고 온다. 걸음이 아주 느리다"
+         },
+         {
+          "who": "coach",
+          "line": "받아라. 무겁다.\n…무거우니까 좋구나."
+         },
+         {
+          "who": "hero",
+          "line": "같이 들어요."
+         },
+         {
+          "cue": "컵을 둘이 든다. 코치가 컵에 물을 따른다"
+         },
+         {
+          "who": "coach",
+          "line": "물이다!\n한 모금씩 돌려라!"
+         },
+         {
+          "if": {
+           "cheer": "yuna"
+          },
+          "then": [
+           {
+            "who": "yuna",
+            "line": "계획표에\n이 칸은 없었는데."
+           }
+          ],
+          "else": []
+         },
+         {
+          "cue": "컵이 한 바퀴 돌아온다. 물이 한 모금 남아 있다"
+         },
+         {
+          "who": "rival-final",
+          "line": "내년에는\n나도 누구 데려올게."
+         },
+         {
+          "cue": "조명이 꺼진 뒤에도 꼬마전구는 켜져 있다"
+         }
+        ],
+        "GOOD,BAD": [
+         {
+          "cue": "마지막 공이 림을 한 바퀴 돌고 멎는다. 코트가 조용하다"
+         },
+         {
+          "who": "hero",
+          "line": "…졌어요."
+         },
+         {
+          "who": "coach",
+          "line": "그래. 졌다.\n결승에서 졌다!"
+         },
+         {
+          "who": "coach",
+          "line": "결승에서! 졌단 말이다!\n나는 그것도 못 해 봤다!"
+         },
+         {
+          "cue": "코치가 혼자 박수를 친다. 하나둘 따라 치더니 모두가 친다"
+         },
+         {
+          "who": "rival-final",
+          "line": "이겼는데\n저쪽 박수가 더 크네."
+         },
+         {
+          "who": "mom",
+          "line": "그래서 양쪽 다\n치고 있잖니!"
+         },
+         {
+          "cue": "코치가 물통에 테이프를 붙이고 글씨를 쓴다. 「결승 선수」"
+         },
+         {
+          "who": "coach",
+          "line": "컵은 저쪽 거다.\n이건 네 거다. 새지도 않는다!"
+         },
+         {
+          "who": "rival-final",
+          "line": "…나는\n그 물통이 더 좋은데."
+         },
+         {
+          "cue": "셋이 물통 하나를 돌려 마신다. 꼬마전구가 깜빡인다"
+         },
+         {
+          "who": "coach",
+          "line": "더 하고 싶으면 또 와라.\n불은 저녁마다 켜진다."
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

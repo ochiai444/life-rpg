@@ -86,6 +86,8 @@ namespace LifeRpg.Core
         /// <summary>미뤄 둔 의뢰(id → 다시 할 단계)와 기다리는 단계에 닿은 날(id → 날). 예전 저장에는 없으니 빈 값</summary>
         public Dictionary<string, int> StoryParked = new(), StoryWait = new();
         public List<string> StorySets = new(), StoryDone = new();
+        /// <summary>나이트 리그 기록. 예전 저장에는 없으니 빈 값, 한 번도 안 했으면 쓰지도 않는다 (버전은 그대로 2)</summary>
+        public LeagueState League = new();
         /// <summary>대학생이 된 날. 예전 저장에는 없으니 0 (버전은 그대로 2)</summary>
         public int UniversityDay;
         public int Pets;
@@ -150,7 +152,7 @@ namespace LifeRpg.Core
 
         public Dictionary<string, object> ToObject()
         {
-            return new Dictionary<string, object>
+            var d = new Dictionary<string, object>
             {
                 ["version"] = Version,
                 ["seed"] = Seed,
@@ -215,6 +217,8 @@ namespace LifeRpg.Core
                 ["settings"] = new Dictionary<string, object> { ["volume"] = Volume, ["muted"] = Muted, ["camera"] = Camera.ToObject() },
                 ["meta"] = new Dictionary<string, object> { ["source"] = Meta.Source, ["createdAt"] = Meta.CreatedAt, ["savedAt"] = Meta.SavedAt },
             };
+            if (!League.Empty) d["league"] = League.ToObject();
+            return d;
         }
 
         public static Dictionary<string, object> CharacterToObject(Character c) => new()
@@ -311,6 +315,7 @@ namespace LifeRpg.Core
             s.StoryWait = IntMap(J.Get(r, "storyWait"));
             s.StorySets = J.Strings(J.Get(r, "storySets"));
             s.StoryDone = J.Strings(J.Get(r, "storyDone"));
+            s.League = LeagueState.Read(J.Get(r, "league"));
             s.UniversityDay = Math.Max(0, J.Int(r, "universityDay", 0));
             s.Pets = J.Int(r, "pets");
             s.PetDayDay = J.Int(J.Get(r, "petDay"), "day");

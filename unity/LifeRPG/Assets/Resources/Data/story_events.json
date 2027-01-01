@@ -7442,6 +7442,44 @@
               "cue": "쟁반이 전부 떨어진다"
             },
             {
+              "if": {
+                "league": "champion"
+              },
+              "then": [
+                {
+                  "who": "coach",
+                  "line": "우승컵에 담았으면\n안 떨어졌을 텐데!"
+                }
+              ],
+              "else": [
+                {
+                  "if": {
+                    "league": "final"
+                  },
+                  "then": [
+                    {
+                      "who": "coach",
+                      "line": "괜찮다! '결승 선수' 물통은\n지금도 안 샌다!"
+                    }
+                  ],
+                  "else": [
+                    {
+                      "if": {
+                        "league": "played"
+                      },
+                      "then": [
+                        {
+                          "who": "coach",
+                          "line": "공은 그렇게 잘 던지더니!\n…떨어뜨린 건 나였나?"
+                        }
+                      ],
+                      "else": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
               "who": "cafe",
               "line": "어머, 주머니에\n지네가 있어요!"
             },

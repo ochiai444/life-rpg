@@ -180,6 +180,8 @@ public partial class LifeGame
                 if (step.Do == "goto" && !InHome && !BehindDoor(step) && autoArmed && d < StoryAuto) StartCoroutine(RunStory());
             }
             else if (Session.StoryToStart() is { } e) goal = StartGoal(e);
+            else goal = LeagueGoal();
+            if (goal != null && other == null && step != null) other = LeagueGoal();
         }
         SetGoal(goal, other);
     }

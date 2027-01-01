@@ -1,4 +1,5 @@
 // 본편 농구 미니게임 화면: 농구장 골대 앞에서 피규어 주인공이 직접 자유투를 던진다.
+// 나이트 리그(LeagueMatch)에서는 상대 몸과 번갈아 던지고, 위쪽에 두 사람의 점수판이 나온다.
 // 규칙 · 궤적 · 판정은 Core 의 FreeThrowGame / FreeThrowSim (같은 입력이면 같은 결과). 여기서는 그 궤적을 그대로 보여 준다.
 //   Space 를 누르면 무릎을 굽히며 공을 이마 위로 올리고(힘이 찰수록 더 깊이, 소리가 높아짐), 떼면 다리를 펴며 던진다.
 //   화면 아래 힘 게이지(PowerGauge)는 차오르기만 하고 정답 칸 · 성공 구간은 없다. 바로 전에 던진 힘만 선으로 남긴다. 카메라는 던지는 사람 옆 뒤에서 골대와 공을 함께 본다.
@@ -22,6 +23,14 @@ public class FreeThrowView : MonoBehaviour
     PlayerController pc;
     HeroRig rig;
     LifeHoop hoop;
+    /// <summary>던지는 몸 하나 (나 · 상대). 지금 던지는 쪽의 뼈를 아래 rig · thighL … 에 꺼내 쓴다</summary>
+    sealed class Body { public Transform root; public HeroRig rig; public bool me; public Vector3 wait, hips; public Transform[] bones; }
+    Body mine, rival, act, leaving;
+    Vector3 leaveFrom;
+    /// <summary>나이트 리그: 결과가 보인 순간 (상대가 던졌는지, 공). 관중이 반응한다</summary>
+    public Action<bool, ShotPath> Landed;
+    LeagueMatch Match => Game as LeagueMatch;
+
     Transform ball, thighL, thighR, shinL, shinR, footL, footR, armL, armR, foreL, foreR;
     Vector3 hipsRest;
     CinemachineCamera vcam;
@@ -42,6 +51,10 @@ public class FreeThrowView : MonoBehaviour
     PowerGauge gauge;
     Image[] pips;
     Text practiceTag;
+    Image pipsPlate, helpPlate;
+    RectTransform board;
+    Text boardMe, boardRival, boardScore, helpList;
+    Image[] pipsMe, pipsRival;
 
     static readonly Color Clean = Palette.Hazard, RimIn = Palette.Social, RimOut = Palette.Sodium, Miss = Palette.Strength, Empty = new(1, 1, 1, 0.18f);
 
@@ -55,13 +68,30 @@ public class FreeThrowView : MonoBehaviour
         help = UiKit.Label(root, "Help", "", 26, UiKit.Ink, TextAnchor.MiddleCenter, top, new Vector2(0, -104), new Vector2(1400, 40));
         help.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(2, -2);
         // 연습 · 결과 표시 뒤 어두운 판 (낮 하늘에 묻히지 않게)
-        UiKit.Img(root, "Pips Plate", new Color(UiKit.Fill.r, UiKit.Fill.g, UiKit.Fill.b, 0.85f), top, new Vector2(-38, -152), new Vector2(470, 54), UiKit.Cut);
+        pipsPlate = UiKit.Img(root, "Pips Plate", new Color(UiKit.Fill.r, UiKit.Fill.g, UiKit.Fill.b, 0.85f), top, new Vector2(-38, -152), new Vector2(470, 54), UiKit.Cut);
         practiceTag = UiKit.Label(root, "Practice", "연습", 24, UiKit.Ink, TextAnchor.MiddleCenter, top, new Vector2(-210, -152), new Vector2(80, 36));
         pips = new Image[6];
         for (int i = 0; i < 6; i++)
             pips[i] = UiKit.Img(root, "Pip" + i, Empty, top, new Vector2(i == 0 ? -150 : -90 + i * 50, -152), i == 0 ? new Vector2(26, 26) : new Vector2(34, 34), UiKit.Cut);
+        // 나이트 리그 점수판: 나 ●●●●● 7 : 5 ●●●●● 상대
+        board = UiKit.Rect(root, "League Board", top, new Vector2(0, -178), new Vector2(980, 78));
+        UiKit.Img(board, "Plate", new Color(UiKit.Fill.r, UiKit.Fill.g, UiKit.Fill.b, 0.9f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(980, 78), UiKit.Cut);
+        var mid = new Vector2(0.5f, 0.5f);
+        boardMe = UiKit.Label(board, "Me", "", 32, Palette.Sodium, TextAnchor.MiddleRight, mid, new Vector2(-400, 0), new Vector2(150, 50), true);
+        boardRival = UiKit.Label(board, "Rival", "", 32, Palette.Social, TextAnchor.MiddleLeft, mid, new Vector2(400, 0), new Vector2(150, 50), true);
+        boardScore = UiKit.Label(board, "Score", "0 : 0", 54, UiKit.Ink, TextAnchor.MiddleCenter, mid, Vector2.zero, new Vector2(200, 70), true);
+        pipsMe = new Image[5]; pipsRival = new Image[5];
+        for (int i = 0; i < 5; i++)
+        {
+            pipsMe[i] = UiKit.Img(board, "Me" + i, Empty, mid, new Vector2(-295 + i * 42, 0), new Vector2(30, 30), UiKit.Cut);
+            pipsRival[i] = UiKit.Img(board, "Rival" + i, Empty, mid, new Vector2(127 + i * 42, 0), new Vector2(30, 30), UiKit.Cut);
+        }
+        helpList = UiKit.Label(root, "League Help", "", 26, UiKit.Ink, TextAnchor.MiddleLeft, new Vector2(0, 0.5f), new Vector2(56, 60), new Vector2(600, 240), false, true);
+        helpPlate = UiKit.Img(root, "League Help Plate", new Color(UiKit.Fill.r, UiKit.Fill.g, UiKit.Fill.b, 0.85f), new Vector2(0, 0.5f), new Vector2(28, 60), new Vector2(620, 260), UiKit.Cut);
+        helpPlate.transform.SetSiblingIndex(helpList.transform.GetSiblingIndex());
+        helpList.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(2, -2);
         gauge = PowerGauge.Create(root);
-        result = UiKit.Label(root, "Result", "", 64, Palette.Hazard, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0, 250), new Vector2(1000, 90), true);
+        result = UiKit.Label(root, "Result", "", 64, Palette.Hazard, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0, 225), new Vector2(1000, 90), true);
         result.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(4, -4);
         big = UiKit.Label(root, "Big", "", 140, Palette.Sodium, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0, 40), new Vector2(1400, 200), true);
         big.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(5, -5);
@@ -69,14 +99,16 @@ public class FreeThrowView : MonoBehaviour
     }
 
     // ---------------- 시작과 끝 ----------------
-    public void Begin(FreeThrowGame game, PlayerController player, string titleText, string helpText, Action<Grade> done)
+    /// <param name="other">나이트 리그의 상대 몸 (혼자 던지면 null)</param>
+    public void Begin(FreeThrowGame game, PlayerController player, string titleText, string helpText, Action<Grade> done, HeroRig other = null)
     {
         Game = game;
         onDone = done;
         pc = player;
         Open = true;
-        countdown = Countdown;
+        countdown = game is LeagueMatch ? Countdown * 2 : Countdown;
         endTimer = -1;
+        leaving = null;
         seenResults = 0;
         contactIdx = 0;
         phaseShot = -1;
@@ -92,17 +124,18 @@ public class FreeThrowView : MonoBehaviour
         returnRot = player.transform.rotation;
         float y0 = player.transform.position.y;
         hoopFlat.y = y0;
-        StandAt(Spot(game.Distance));
 
-        rig = player.hero && player.hero.isActiveAndEnabled ? player.hero : null;
-        if (rig)
+        mine = MakeBody(player.transform, player.hero && player.hero.isActiveAndEnabled ? player.hero : null, true);
+        rival = other && game is LeagueMatch ? MakeBody(other.transform, other, false) : null;
+        mine.wait = hoopFlat - fwd * 7.0f - side * 1.5f;
+        if (rival != null)
         {
-            Transform F(string n) => Deep(rig.transform, n);
-            thighL = F("Thigh.L"); thighR = F("Thigh.R"); shinL = F("Shin.L"); shinR = F("Shin.R");
-            footL = F("Foot.L"); footR = F("Foot.R"); armL = F("UpperArm.L"); armR = F("UpperArm.R");
-            foreL = F("Forearm.L"); foreR = F("Forearm.R");
-            hipsRest = rig.hips.localPosition;
+            rival.wait = hoopFlat - fwd * 7.0f - side * 2.5f;
+            Move(rival, rival.wait);
+            rival.root.rotation = Quaternion.LookRotation(fwd);
         }
+        Use(mine);
+        StandAt(Spot(game.Distance));
 
         ball = MakeBall();
         ball.position = ChestPoint();
@@ -123,6 +156,19 @@ public class FreeThrowView : MonoBehaviour
         IconText.Set(help, helpText);
         result.text = "";
         foreach (var p in pips) p.color = Empty;
+        bool league = Match != null;
+        foreach (var p in pips) p.gameObject.SetActive(!league);
+        pipsPlate.gameObject.SetActive(!league);
+        practiceTag.gameObject.SetActive(!league);
+        board.gameObject.SetActive(league);
+        helpList.gameObject.SetActive(league);
+        helpPlate.gameObject.SetActive(league);
+        if (league)
+        {
+            boardMe.text = "나"; boardRival.text = Match.Round.Rival;
+            helpList.text = HelpLines(Match);
+            ShowBoard();
+        }
         help.gameObject.SetActive(true);
         gauge.Clear();
         root.gameObject.SetActive(true);
@@ -142,7 +188,9 @@ public class FreeThrowView : MonoBehaviour
         hoop.SetBall(null, BallR);
         pc.Teleport(returnPos);
         pc.transform.rotation = returnRot;
-        if (rig) rig.hips.localPosition = hipsRest;
+        foreach (var b in new[] { mine, rival }) if (b != null && b.rig) b.rig.hips.localPosition = b.hips;
+        mine = rival = act = leaving = null;
+        Landed = null;
         root.gameObject.SetActive(false);
         Game = null;
     }
@@ -171,9 +219,61 @@ public class FreeThrowView : MonoBehaviour
 
     void StandAt(Vector3 p)
     {
-        pc.Teleport(p);
-        pc.transform.rotation = Quaternion.LookRotation(fwd);
+        Move(act, p);
+        act.root.rotation = Quaternion.LookRotation(fwd);
         shotOrigin = p;
+    }
+
+    static Body MakeBody(Transform root, HeroRig rig, bool me)
+    {
+        var b = new Body { root = root, rig = rig, me = me };
+        if (!rig) return b;
+        b.hips = rig.hips.localPosition;
+        b.bones = Array.ConvertAll(new[] { "Thigh.L", "Thigh.R", "Shin.L", "Shin.R", "Foot.L", "Foot.R", "UpperArm.L", "UpperArm.R", "Forearm.L", "Forearm.R" }, n => Deep(rig.transform, n));
+        return b;
+    }
+
+    /// <summary>이 몸의 뼈를 꺼내 쓴다</summary>
+    void Use(Body b)
+    {
+        act = b;
+        rig = b.rig;
+        if (!rig) return;
+        var n = b.bones;
+        (thighL, thighR, shinL, shinR, footL, footR, armL, armR, foreL, foreR) = (n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9]);
+        hipsRest = b.hips;
+    }
+
+    void Move(Body b, Vector3 p)
+    {
+        if (b.me) pc.Teleport(p);
+        else b.root.position = new Vector3(p.x, b.root.position.y, p.z);
+    }
+
+    Body BodyOf(int shot) => rival != null && LeagueMatch.IsRival(shot) ? rival : mine;
+
+    /// <summary>키운 능력치가 어떻게 돕는지 (연습 공 동안만)</summary>
+    static string HelpLines(LeagueMatch m)
+    {
+        string P(double v) => $"{Mathf.RoundToInt((float)(v * 100))}%";
+        return "<b>키운 힘이 조금씩 도와요</b>\n"
+            + $"체력 · 힘이 {P(m.Data.HelpCharge * m.Help4.Strength)} 천천히 차요\n"
+            + $"지능 · 거리가 {P(m.Data.HelpStep * m.Help4.Intel)} 덜 바뀌어요\n"
+            + $"감성 · 어긋난 힘이 {P(m.Data.HelpError * m.Help4.Sense)} 줄어요\n"
+            + $"사회성 · 응원 소리에 상대가 {P(m.Data.HelpCheer * m.Help4.Social)} 흔들려요";
+    }
+
+    void ShowBoard()
+    {
+        var m = Match;
+        boardScore.text = $"{m.My} : {m.Theirs}";
+        void Row(Image[] row, System.Collections.Generic.List<int> pts)
+        {
+            int from = Mathf.Max(0, pts.Count - row.Length);   // 연장이면 마지막 다섯 개
+            for (int i = 0; i < row.Length; i++) row[i].color = from + i >= pts.Count ? Empty : pts[from + i] switch { 0 => Miss, 3 => Clean, _ => RimIn };
+        }
+        Row(pipsMe, m.MyPoints);
+        Row(pipsRival, m.TheirPoints);
     }
 
     // ---------------- 매 프레임 ----------------
@@ -196,7 +296,8 @@ public class FreeThrowView : MonoBehaviour
             {
                 endTimer = 1.6f;
                 var g = Game.Grade;
-                big.text = Rules.Id(g) + (g == Grade.Perfect ? "!" : "");
+                big.text = Match != null ? (Match.Won ? "이겼다!" : "졌다…") : Rules.Id(g) + (g == Grade.Perfect ? "!" : "");
+                if (Match != null) endTimer = 2.4f;
                 big.color = g switch { Grade.Perfect => Palette.Hazard, Grade.Great => Palette.Social, Grade.Good => Palette.Chalk, _ => Palette.Strength };
                 Sfx.I?.Play(g switch { Grade.Perfect => "perfect", Grade.Great => "great", Grade.Good => "good", _ => "miss" });
             }
@@ -245,18 +346,28 @@ public class FreeThrowView : MonoBehaviour
             heldAtRelease = ball.position;
             spin = 720;
             Sfx.I?.Play("swish", 0.35f);
-            help.gameObject.SetActive(false);   // 연습 공을 던지면 설명은 숨긴다
+            if (Match == null) help.gameObject.SetActive(false);   // 연습 공을 던지면 설명은 숨긴다
+            helpList.gameObject.SetActive(false);
+            helpPlate.gameObject.SetActive(false);
         }
         var phase = Game.Phase;
         if (phase != lastPhase)
         {
             if (phase == FreeThrowGame.Phases.Reset)
             {
-                standFrom = pc.transform.position;
+                var next = BodyOf(Game.Shot + 1);
+                leaving = next != act ? act : null;
+                if (leaving != null) { leaveFrom = leaving.root.position; Use(next); }
+                standFrom = act.root.position;
                 standTo = Spot(Game.Distances[Game.Shot + 1]);
                 standTo.y = standFrom.y;
             }
-            if (phase == FreeThrowGame.Phases.Ready) { StandAt(standTo); UpdateInfo(); }
+            if (phase == FreeThrowGame.Phases.Ready)
+            {
+                if (leaving != null) { if (leaving.rig) leaving.rig.hips.localPosition = leaving.hips; leaving.root.rotation = Quaternion.LookRotation(fwd); leaving = null; }
+                StandAt(standTo);
+                UpdateInfo();
+            }
             lastPhase = phase;
         }
         var cur = Game.Current;
@@ -286,17 +397,26 @@ public class FreeThrowView : MonoBehaviour
             // 공이 굴러 돌아오는 동안 다음 자리로 걸어간다
             float u = Mathf.Clamp01((float)Game.PhaseTime / ((float)Game.Config.ResetSeconds * 0.7f));
             var p = Vector3.Lerp(standFrom, standTo, Mathf.SmoothStep(0, 1, u));
-            if ((p - pc.transform.position).sqrMagnitude > 1e-8) walkPhase += dt * 9;
-            pc.Teleport(p);
-            pc.transform.rotation = Quaternion.LookRotation(fwd);
+            if ((p - act.root.position).sqrMagnitude > 1e-8) walkPhase += dt * 9;
+            Move(act, p);
+            act.root.rotation = Quaternion.LookRotation(fwd);
+            if (leaving != null)
+            {
+                Move(leaving, Vector3.Lerp(leaveFrom, leaving.wait, Mathf.SmoothStep(0, 1, u)));
+                var away = leaving.wait - leaveFrom; away.y = 0;
+                leaving.root.rotation = Quaternion.LookRotation(Vector3.Slerp(u < 0.7f ? away.normalized : fwd, fwd, Mathf.InverseLerp(0.7f, 1, u)));
+            }
         }
     }
 
     void ShowResult(ShotPath s)
     {
-        result.text = (Game.IsPractice ? "연습 · " : "") + FreeThrowGame.Label(s.Outcome);
+        var m = Match;
+        int pts = m == null || m.IsPractice ? 0 : m.RivalTurn ? m.TheirPoints[^1] : m.MyPoints[^1];
+        result.text = (Game.IsPractice ? "연습 · " : "") + FreeThrowGame.Label(s.Outcome) + (pts > 0 ? $"  +{pts}" : "");
         result.color = Tint(s.Outcome);
         resultT = 1.6f;
+        if (m != null) { ShowBoard(); if (!m.IsPractice) Landed?.Invoke(m.RivalTurn, s); }
         int i = Game.Results.Count - 1;
         if (i < pips.Length) pips[i].color = Tint(s.Outcome);
         var feel = FreeThrowSim.Feel(Game.Config, s);
@@ -314,6 +434,15 @@ public class FreeThrowView : MonoBehaviour
 
     void UpdateInfo()
     {
+        if (Match is { } m)
+        {
+            gauge.SetCaption(m.IsPractice ? "연습" : m.Extra ? "연장" : $"{m.Pair} / {m.Data.Shots}");
+            IconText.Set(help, m.IsPractice ? m.Help : m.RivalTurn ? $"{m.Round.Rival} 차례 · 던지는 힘을 잘 봐 두세요" : "내 차례! Space를 누르고 있다가 떼요");
+            help.color = m.IsPractice || m.RivalTurn ? UiKit.Ink : Palette.Sodium;
+            gauge.SetValue($"{Game.Distance:0.0}m");
+            return;
+        }
+        help.color = UiKit.Ink;
         gauge.SetCaption(Game.IsPractice ? "연습" : $"{Game.Shot} / {Game.Config.Shots}");
         gauge.SetValue($"{Game.Distance:0.0}m");
     }
@@ -358,10 +487,11 @@ public class FreeThrowView : MonoBehaviour
         Vector3 ballPos;
         if (phase == FreeThrowGame.Phases.Charging) k = Mathf.SmoothStep(0, 1, (float)Game.Power) * 0.85f + (Game.Power >= 1 ? 0.15f : 0.15f * (float)Game.Power);
         else if (phase == FreeThrowGame.Phases.Flight) { k = Mathf.Lerp(1, 0, t / 0.12f) * (float)Game.Current.Power; heel = Mathf.Clamp01(t / 0.1f) * (1 - Mathf.Clamp01((t - 0.5f) / 0.3f)); }
+        if (leaving != null && phase == FreeThrowGame.Phases.Reset) { var to = act; Use(leaving); Legs(0, 0, walkPhase); Use(to); }
         Legs(k, heel, phase == FreeThrowGame.Phases.Reset ? walkPhase : -1);
 
         Vector3 chest = ChestPoint(), set = SetPoint();
-        Vector3 shoulderMid = rig ? (armL.position + armR.position) * 0.5f : pc.transform.position + Vector3.up * 1.4f;
+        Vector3 shoulderMid = rig ? (armL.position + armR.position) * 0.5f : act.root.position + Vector3.up * 1.4f;
         Vector3? armTarget = null;    // 손이 공에 닿을 수 없을 때 팔을 뻗는 곳
         switch (phase)
         {
@@ -423,7 +553,7 @@ public class FreeThrowView : MonoBehaviour
 
     Vector3 ChestPoint()
     {
-        if (!rig) return pc.transform.position + Vector3.up * 1.15f + fwd * 0.3f;
+        if (!rig) return act.root.position + Vector3.up * 1.15f + fwd * 0.3f;
         float s = rig.transform.lossyScale.y;
         return rig.neck.position - Vector3.up * 0.22f * s + fwd * 0.28f * s;
     }
@@ -431,7 +561,7 @@ public class FreeThrowView : MonoBehaviour
     /// <summary>던지기 직전 공 자리: 얼굴 앞 위 (머리가 큰 피규어라 이마 위가 아니라 팔이 닿는 앞쪽)</summary>
     Vector3 SetPoint()
     {
-        if (!rig) return pc.transform.position + Vector3.up * 1.9f + fwd * 0.2f;
+        if (!rig) return act.root.position + Vector3.up * 1.9f + fwd * 0.2f;
         float s = rig.transform.lossyScale.y;
         var shoulders = (armL.position + armR.position) * 0.5f;
         return shoulders + (fwd * 0.62f + Vector3.up * 0.78f).normalized * (rig.armLength * 0.93f * s) + fwd * (BallR * 0.8f);

@@ -149,6 +149,8 @@ namespace LifeRpg.Core
         public List<ShopItem> ShopItems = new();
         /// <summary>큰 줄거리 이벤트 (story_events.json). 게임에서 열리는 것은 StoryEvent.Ready 뿐</summary>
         public List<StoryEvent> StoryEvents = new();
+        /// <summary>나이트 리그 (league.json). 없으면 null: 대회 없이</summary>
+        public LeagueData League;
 
         public static readonly string[] FileNames = { "dialogue", "quests", "residents", "shop" };
 
@@ -274,6 +276,9 @@ namespace LifeRpg.Core
             string story = null;
             try { story = read("story_events"); } catch (Exception) { }   // 없으면 줄거리 없이
             if (!string.IsNullOrEmpty(story)) d.StoryEvents = StoryEvent.Parse(MiniJson.Parse(story));
+            string league = null;
+            try { league = read("league"); } catch (Exception) { }
+            if (!string.IsNullOrEmpty(league)) d.League = LeagueData.Parse(MiniJson.Parse(league));
             var shop = MiniJson.Parse(read("shop"));
             foreach (var i in J.Arr(J.Get(shop, "items")) ?? new List<object>())
                 d.ShopItems.Add(new ShopItem

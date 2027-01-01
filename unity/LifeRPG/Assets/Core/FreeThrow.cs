@@ -121,6 +121,8 @@ namespace LifeRpg.Core
             return c;
         }
 
+        public FreeThrowConfig Copy() => (FreeThrowConfig)MemberwiseClone();
+
         /// <summary>힘(0~1) → 공 속도</summary>
         public double SpeedFor(double power) => SpeedMin + (SpeedMax - SpeedMin) * Math.Max(0, Math.Min(1, power));
 
@@ -298,7 +300,7 @@ namespace LifeRpg.Core
     /// 자유투 미니게임 규칙: 연습 1개 + 본 게임 5개. Space 를 누르는 동안 힘이 차고 떼면 던진다.
     /// 화면은 Phase · Power · Current(궤적) · PhaseTime 을 읽어 공과 몸을 움직인다.
     /// </summary>
-    public sealed class FreeThrowGame : Minigame
+    public class FreeThrowGame : Minigame
     {
         public enum Phases { Ready, Charging, Flight, Reset }
 
@@ -363,8 +365,8 @@ namespace LifeRpg.Core
                 case Phases.Flight:
                     if (PhaseTime >= Current.Duration)
                     {
-                        if (Shot >= Config.Shots) Done = true;
-                        else Enter(Phases.Reset);
+                        if (LastShot) Done = true;
+                        else { NextShot(); Enter(Phases.Reset); }
                     }
                     break;
                 case Phases.Reset:
@@ -393,11 +395,18 @@ namespace LifeRpg.Core
 
         void Throw()
         {
+            Power = Steady(Power);
             Current = FreeThrowSim.Simulate(Config, Distance, Power);
             Results.Add(Current);
-            if (!IsPractice && Current.Made) Made++;
+            Scored(Current);
             Enter(Phases.Flight);
         }
+
+        // 나이트 리그(LeagueMatch)가 바꿔 쓰는 곳
+        protected virtual bool LastShot => Shot >= Config.Shots;
+        protected virtual void NextShot() { }
+        protected virtual void Scored(ShotPath s) { if (!IsPractice && s.Made) Made++; }
+        protected virtual double Steady(double power) => power;
 
         void Enter(Phases p) { Phase = p; PhaseTime = 0; }
 

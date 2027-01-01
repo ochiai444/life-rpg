@@ -16,7 +16,7 @@ namespace LifeRpg.Core
         public List<(Grade[] grades, List<StoryBeat> beats)> ByGrade;
         /// <summary>엔딩(진학할 때 받은 것)별로 다른 조각</summary>
         public Dictionary<string, List<StoryBeat>> ByEnding;
-        /// <summary>조건: seen(그 이벤트를 끝냈는지) · story(들은 숨은 이야기 "주민:제목") · route(에필로그가 열린 길)</summary>
+        /// <summary>조건: seen(그 이벤트를 끝냈는지) · story(들은 숨은 이야기 "주민:제목") · route(에필로그가 열린 길) · league(나이트 리그 기록) · cheer(응원하러 온 사람)</summary>
         public string IfKind, IfValue;
         public List<StoryBeat> Then, Else;
 
@@ -204,7 +204,7 @@ namespace LifeRpg.Core
                 if (J.Get(b, "if") is Dictionary<string, object> cond && cond.Count == 1)
                 {
                     var c = cond.First();
-                    if (c.Key is "seen" or "story" or "route")
+                    if (c.Key is "seen" or "story" or "route" or "league" or "cheer")
                     {
                         (beat.IfKind, beat.IfValue) = (c.Key, c.Value as string);
                         beat.Then = ReadBeats(J.Get(b, "then"));

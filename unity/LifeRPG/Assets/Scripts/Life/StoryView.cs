@@ -256,6 +256,7 @@ public partial class StoryView : MonoBehaviour
     // ---------------- 그림 카드 ----------------
     static readonly Dictionary<string, string> CardNames = new()
     {
+        ["league"] = "나이트 리그", ["league-back"] = "안 나와도 물은 줌", ["bracket"] = "대진표", ["league-bottle"] = "결승 선수",
         ["flag"] = "종이 깃발", ["block"] = "빨간 블록", ["band"] = "남색 밴드", ["dolls"] = "인형 두 개", ["diary"] = "내일 칸",
         ["slots"] = "소리 빈칸 다섯 개", ["sun"] = "어제 칸 옆의 해",
         ["snap"] = "끊어진 밴드", ["fray"] = "해진 실", ["yarn"] = "주황 실", ["unfold"] = "펴진 밴드", ["long"] = "길어진 밴드", ["forward"] = "카드 뒷면",
@@ -282,6 +283,23 @@ public partial class StoryView : MonoBehaviour
         }
         switch (prop)
         {
+            case "league": case "league-back":
+                Art(0xF4F1E8, 0, 0, 220, 240, 3);
+                if (prop == "league-back") { Art(0x5AB4E8, 0, 10, 60, 90, 3); Art(0x2B7FD6, 0, 66, 34, 20, 3); Art(0xB8B2A4, 0, -70, 120, 8, 3); break; }
+                Art(0x1B2350, 0, 74, 196, 60, 3); Art(0xFF8A3A, 0, 74, 120, 12, 3);
+                Art(0xFF6B1A, 0, -30, 90, 90); Art(0xFF6B1A, 0, -30, 90, 90, 45); Art(0x2A1C14, 0, -30, 5, 112); Art(0x2A1C14, 0, -30, 112, 5);
+                break;
+            case "bracket":
+                Art(0xF4F1E8, 0, 0, 290, 230);
+                foreach (float y in new[] { 70f, 20f, -30f, -80f }) Art(0x2B2F3A, -96, y, 70, 8);
+                foreach (float y in new[] { 45f, -55f }) { Art(0x2B2F3A, -58, y, 8, 58); Art(0x2B2F3A, -24, y, 60, 8); }
+                Art(0x2B2F3A, 8, -5, 8, 108); Art(0x2B2F3A, 50, -5, 80, 8);
+                for (int i = 0; i < 12; i++) { float a = i * Mathf.PI / 6; Art(0xE8343A, -70 + Mathf.Cos(a) * 62, 62 + Mathf.Sin(a) * 44, 36, 8, i * 30 + 90); }
+                break;
+            case "league-bottle":
+                Art(0x3D9BD6, 0, -20, 110, 190); Art(0xF4F1E8, 0, 92, 54, 30); Art(0x7CC4EE, -34, -20, 12, 170); Art(0xF4F1E8, 0, -20, 124, 56, -2);
+                UiKit.Label(card, "art", "결승 선수", 26, Palette.Hex(0x1B2350), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0, 10), new Vector2(130, 50), true);
+                break;
             case "flag": Art(0x8B5E3C, -60, 0, 12, 230); Art(0xFF6B1A, 14, 65, 140, 90); Art(0xFFD23F, 14, 65, 40, 40, 45); break;
             case "block": Art(0xB52222, 0, -8, 170, 170); Art(0xFF3B3B, 0, 8, 170, 150); Art(0xFF7A6B, 0, 72, 170, 22); break;
             case "band":
