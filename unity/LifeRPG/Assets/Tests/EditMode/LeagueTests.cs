@@ -169,7 +169,7 @@ namespace LifeRpg.Tests
                 if (m.Done) break;
             }
             TestContext.WriteLine($"{m.My} : {m.Theirs} ({m.MyPoints.Count}번)");
-            Assert.IsTrue(m.Done ? m.My != m.Theirs : m.MyPoints.Count >= 60);
+            Assert.IsFalse(m.Done); Assert.GreaterOrEqual(m.MyPoints.Count, 60); Assert.LessOrEqual(Math.Abs(m.My - m.Theirs), 3);
         }
 
         [Test] public void 갈수록_어렵고_키운_능력치는_조금만_돕는다()

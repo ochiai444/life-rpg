@@ -52,7 +52,7 @@ public class FreeThrowView : MonoBehaviour
 
     // UI
     RectTransform root;
-    Text title, help, result, big;
+    Text title, help, result, big, quitText;
     PowerGauge gauge;
     Image[] pips;
     Text practiceTag;
@@ -97,6 +97,8 @@ public class FreeThrowView : MonoBehaviour
         helpList.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(2, -2);
         gauge = PowerGauge.Create(root);
         result = UiKit.Label(root, "Result", "", 64, Palette.Hazard, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0, 225), new Vector2(1000, 90), true);
+        quitText = UiKit.Label(root, "Quit", "", 28, UiKit.Ink, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0, -150), new Vector2(900, 50), true);
+        quitText.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(2, -2);
         result.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(4, -4);
         big = UiKit.Label(root, "Big", "", 140, Palette.Sodium, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0, 40), new Vector2(1400, 200), true);
         big.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(5, -5);
@@ -209,6 +211,7 @@ public class FreeThrowView : MonoBehaviour
         Finished = null;
         Quitted = null;
         quitT = 0;
+        quitText.text = "";
         root.gameObject.SetActive(false);
         Game = null;
     }
@@ -299,13 +302,12 @@ public class FreeThrowView : MonoBehaviour
     {
         if (!Open || Game == null) return;
         float dt = Mathf.Min(Time.deltaTime, 0.1f);
-        if (quitT > 0) { quitT -= dt; if (quitT <= 0) result.text = ""; }
+        if (quitT > 0) { quitT -= dt; if (quitT <= 0 || endTimer >= 0) { quitT = 0; quitText.text = ""; } }
         if (Match != null && endTimer < 0 && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
         {
             if (quitT > 0) { Quit(); return; }
             quitT = 3;
-            result.text = "<size=30>Esc를 한 번 더 누르면 그만둬요\n(오늘 다시 할 수 있어요)</size>";
-            result.color = UiKit.Ink;
+            quitText.text = "Esc를 한 번 더 누르면 그만둬요 (오늘 다시 할 수 있어요)";
         }
         if (countdown > 0)
         {
