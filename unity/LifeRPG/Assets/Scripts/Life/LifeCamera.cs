@@ -38,6 +38,7 @@ public class LifeCamera : MonoBehaviour
     float yaw, pitch, scale = 1f, dist;
     float eyeY, eyeZ;
     float side = 1, sideGoal = 1;   // side: 어깨 오프셋의 배수. 1 오른쪽, -1 왼쪽, 더 크면 더 옆으로
+    float lift;      // 뒤가 좁을 때 카메라를 머리 위로 올린 정도 (0~1)
     bool eyeReady, sideReady, wasDedicated;
     bool locked, freed, away, wasPlay;   // freed: Alt 로 커서를 꺼냈다, away: 다른 창에 다녀와 아직 클릭하지 않았다
     int skipFrames;
@@ -48,6 +49,8 @@ public class LifeCamera : MonoBehaviour
     public Transform Pivot => rig;
     /// <summary>피규어 몸이면 설정 파일의 figure… 값을 쓴다. LifeGame 이 Snap 전에 정한다</summary>
     public bool figure;
+    /// <summary>카메라를 막는 것. 나무줄기 · 가는 기둥 · 철망(Ignore Raycast 레이어)은 지나가고, 대신 비쳐 보인다 (Shaders/TownFade)</summary>
+    public const int Solid = ~(1 << 2);
     public float Yaw => yaw;
     public float Pitch => pitch;
 
@@ -78,6 +81,7 @@ public class LifeCamera : MonoBehaviour
         if (frame) Destroy(frame.gameObject);
         if (rig) Destroy(rig.gameObject);
         hide.Dispose();
+        Shader.SetGlobalVector(FadeHero, Vector4.zero);
     }
 
     void OnEnable()
@@ -129,18 +133,20 @@ public class LifeCamera : MonoBehaviour
         cm.Lens = lens;
         // 몸보다 굵은 공으로 벽을 찾으면 벽에 붙어 섰을 때 처음부터 겹친다
         float r = cc ? cc.radius * scale * 0.9f : S.collisionRadius;
+        body.AvoidObstacles.CollisionFilter = Solid;
         body.AvoidObstacles.CameraRadius = Mathf.Min(S.collisionRadius, r);
         body.AvoidObstacles.DampingIntoCollision = View == CameraView.First ? 0 : S.dampingIntoWall;
         body.AvoidObstacles.DampingFromCollision = S.dampingFromWall;
         body.Damping = View == CameraView.First ? Vector3.zero : S.damping;
         body.ShoulderOffset = Third ? Shoulder : Vector3.zero;
-        body.VerticalArmLength = Third ? (figure ? S.figureVerticalArm : S.verticalArm) * scale : 0;
+        body.VerticalArmLength = Third ? Arm : 0;
         body.CameraDistance = dist = WantDistance;
         sideReady = false;
         eyeReady = false;
         Cut();
     }
 
+    float Arm => (figure ? S.figureVerticalArm : S.verticalArm) * scale;
     Vector3 Shoulder => S.shoulder * Mathf.Lerp(0.6f, 1f, Small);
     /// <summary>지금 어깨 자리 (1 오른쪽, 음수는 왼쪽)</summary>
     public float Side => side;
@@ -231,9 +237,19 @@ public class LifeCamera : MonoBehaviour
                 var o = Shoulder;
                 o.x *= side;
                 body.ShoulderOffset = o;
+                Lift(Room(side));
                 sideReady = true;
                 break;
         }
+    }
+
+    /// <summary>뒤가 좁으면 카메라를 머리 위로 올려 내려다본다: 가까운 머리가 화면 가운데를 덮지 않고 아래쪽에 머물게</summary>
+    void Lift(float room)
+    {
+        float want = S.wallLift <= 0 ? 0 : 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(S.liftFull, S.liftFrom, room / scale));
+        lift = sideReady ? Mathf.Lerp(lift, want, 1 - Mathf.Exp(-(want > lift ? 14f : 5f) * Time.deltaTime)) : want;
+        body.VerticalArmLength = Arm + lift * S.wallLift * scale;
+        rig.rotation = Quaternion.Euler(Mathf.Max(pitch, Mathf.Min(pitch + lift * S.liftPitch, S.maxPitch)), yaw, 0);
     }
 
     /// <summary>3인칭: 오른쪽 어깨가 벽에 막혀 몸에 붙거나 주인공이 가려지면 왼쪽 어깨로, 그래도 좁으면 더 옆으로 비켜 선다. 오른쪽이 넉넉해지면 돌아온다</summary>
@@ -260,14 +276,23 @@ public class LifeCamera : MonoBehaviour
         var root = rig.position;
         var o = Shoulder;
         o.x *= side;
-        var arm = frame.rotation * o + rig.rotation * Vector3.up * body.VerticalArmLength;
-        float len = arm.magnitude;
-        if (len > 0.001f && RuntimeUtility.SphereCastIgnoreTag(new Ray(root, arm / len), r * 1.05f, out var hit, len, ~0, "Player")) arm *= hit.distance / len;
-        float room = RuntimeUtility.SphereCastIgnoreTag(new Ray(root + arm, -rig.forward), r, out hit, WantDistance, ~0, "Player") ? hit.distance : WantDistance;
+        var arm = frame.rotation * o + rig.rotation * Vector3.up * Arm;
+        var hand = Resolve(root, root + arm, r * 1.05f);
+        var end = Resolve(hand, hand - rig.forward * WantDistance, r);
+        float room = Mathf.Max(0, Vector3.Dot(hand - end, rig.forward));
         var chest = player.position + Vector3.up * 0.8f * scale;
-        var to = root + arm - rig.forward * room - chest;
-        if (RuntimeUtility.RaycastIgnoreTag(new Ray(chest, to), out hit, to.magnitude, ~0, "Player")) room *= 0.3f;
+        var to = end - chest;
+        if (RuntimeUtility.RaycastIgnoreTag(new Ray(chest, to), out _, to.magnitude, Solid, "Player")) room *= 0.3f;
         return room;
+    }
+
+    /// <summary>ThirdPersonFollow.ResolveCollisions 와 같은 식 (벽에 스칠 때도 같은 답이 나오게)</summary>
+    static Vector3 Resolve(Vector3 root, Vector3 tip, float r)
+    {
+        var dir = tip - root;
+        float len = dir.magnitude;
+        if (len < 0.001f || !RuntimeUtility.SphereCastIgnoreTag(new Ray(root, dir / len), r, out var hit, len, Solid, "Player")) return tip;
+        return tip - dir / len * (hit.point + hit.normal * r - tip).magnitude;
     }
 
     /// <summary>눈 자리: 시기마다 다른 머리 뼈 높이에서 읽는다. 걷는 흔들림은 조금만 따라간다. 몸통 캡슐 밖으로는 나가지 않아 벽을 뚫지 않는다</summary>
@@ -290,18 +315,23 @@ public class LifeCamera : MonoBehaviour
         return player.position + Vector3.up * (eyeY + (y - eyeY) * S.firstBob) + turn * Vector3.forward * Mathf.Lerp(Mathf.Clamp(eyeZ, 0, room), room, S.firstLean * Mathf.InverseLerp(0, 35, pitch));
     }
 
+    static readonly int FadeHero = Shader.PropertyToID("_TownHero"), FadeCam = Shader.PropertyToID("_TownCam");
+
     /// <summary>카메라가 놓인 바로 뒤(그리기 전): 1인칭이면 머리를, 벽에 밀려 몸속까지 들어왔으면 몸 전체를 감춘다</summary>
     void OnCameraPlaced(CinemachineBrain brain)
     {
         if (!player || brain.gameObject != gameObject) return;
         var part = HeroHide.Part.None;
+        bool fade = !Dedicated && Third;
+        Shader.SetGlobalVector(FadeHero, fade ? (Vector4)(player.position + Vector3.up * 1.05f * scale) + new Vector4(0, 0, 0, Mathf.Max(0.5f, scale)) : Vector4.zero);
+        Shader.SetGlobalVector(FadeCam, transform.position);
         if (!Dedicated)
         {
             if (View == CameraView.First) part = HeroHide.Part.Head;
             else if (pc.hero && pc.hero.head)
             {
                 var head = pc.hero.head.TransformPoint(0, 0.28f, 0);
-                if ((transform.position - head).magnitude < 0.62f * scale) part = HeroHide.Part.All;
+                if ((transform.position - head).magnitude < (lift > 0.5f ? 0.95f : 0.7f) * scale) part = HeroHide.Part.All;
             }
         }
         hide.Set(pc.hero, part);

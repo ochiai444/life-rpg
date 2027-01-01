@@ -44,5 +44,9 @@ public class LifeCameraSettings : ScriptableObject
     [Tooltip("이보다 가까운 것은 그리지 않는다 (m). 벽 검사 반지름보다 충분히 작아야 벽 속이 안 보인다")] public float nearClip = 0.05f;
     [Tooltip("벽에 막혔을 때 당겨 오는 속도 (작을수록 빠름)")] public float dampingIntoWall = 0.05f;
     [Tooltip("오른쪽 어깨 뒤 자리가 이보다 좁으면 (고등학생 키 기준 m) 넓은 왼쪽 어깨로 넘어간다. 0 이면 넘어가지 않는다")] public float shoulderSwap = 1.6f;
+    [Tooltip("뒤가 좁을 때 카메라를 머리 위로 올리는 높이 (m). 0 이면 올리지 않는다")] public float wallLift = 0.85f;
+    [Tooltip("뒤 자리가 이보다 좁아지면 올리기 시작하고 (m)")] public float liftFrom = 3.2f;
+    [Tooltip("이보다 좁으면 끝까지 올린다 (m)")] public float liftFull = 1.0f;
+    [Tooltip("다 올렸을 때 더 내려다보는 각도 (도)")] public float liftPitch = 12f;
     [Tooltip("벽에서 벗어났을 때 돌아가는 속도")] public float dampingFromWall = 0.6f;
 }

@@ -4,7 +4,7 @@
 //   … CheckCamera.Turn (--args '["baby"]') : 벽 앞에서 천천히 한 바퀴 돌 때 몸이 사라지는 프레임과 어깨가 바뀌는 횟수 (예전 방식과 비교)
 //   … CheckCamera.Scenes : 1인칭으로 말 걸기 · 줍기 · 게시판 · 전용 카메라(대화 · 책 · 자유투 · 이야기) 뒤에 돌아오는지
 //   … CheckCamera.Pointer : Alt · 클릭 · 창 전환 · 메뉴 뒤에 커서가 풀리고 잠기는 규칙. 커서가 풀려 있으면 마우스로 시점이 안 도는지
-// 마우스는 커서가 잠겨야 먹으므로 에디터 창이 앞에 있어야 한다 (아니면 FAIL 로 알린다).
+// Controls · Pointer 의 마우스는 커서가 잠겨야 먹으므로 에디터 창이 앞에 있어야 한다 (아니면 FAIL 로 알린다).
 // 원래 저장은 건드리지 않는다 (TryCamera 처럼 Temp 폴더에 저장).
 using System;
 using System.Collections.Generic;
@@ -201,7 +201,7 @@ public static class CheckCamera
         {
             var v = cam.WorldToViewportPoint(t); var c = cam.transform.position;
             if (v.z < cam.nearClipPlane || v.x < 0 || v.x > 1 || v.y < 0 || v.y > 1) return false;
-            if (Physics.RaycastAll(c, t - c, (t - c).magnitude, ~0, QueryTriggerInteraction.Ignore).Any(x => !(x.collider is CharacterController))) return false;
+            if (Physics.RaycastAll(c, t - c, (t - c).magnitude, LifeCamera.Solid, QueryTriggerInteraction.Ignore).Any(x => !(x.collider is CharacterController))) return false;
         }
         return true;
     }
@@ -229,7 +229,8 @@ public static class CheckCamera
 
     public static Task<string> Turn(string stage = "high") => Run(async () =>
     {
-        await Start(stage, CameraView.Near); await Grab();
+        await Start(stage, CameraView.Near);   // 마우스 대신 축을 바로 돌린다: 창이 뒤에 있어도 잴 수 있다
+        var axis = typeof(LifeCamera).GetField("yaw", BindingFlags.Instance | BindingFlags.NonPublic);
         float s = G.player.transform.localScale.x, keep = L.settings.shoulderSwap;
         var at = WallSpots().Where((_, i) => i % 3 == 0).ToList();
         var cam = Camera.main.transform;
@@ -246,17 +247,15 @@ public static class CheckCamera
                     while (t < 360)
                     {
                         float step = Mathf.Min(Time.deltaTime, 0.05f) * 150; t += step;   // 초당 150°
-                        InputSystem.QueueStateEvent(mouse, new MouseState { delta = new Vector2(step / L.settings.lookDegPerPixel, 0) });
+                        axis.SetValue(L, Mathf.Repeat(L.Yaw + step, 360));
                         await Frames(1);
                         n++;
-                        if (!L.MouseLook) throw new Exception("도는 도중 커서가 풀림: 에디터가 뒤로 가서 잰 값이 쓸모없다");
                         if ((cam.position - G.player.hero.head.TransformPoint(0, 0.28f, 0)).magnitude < 0.62f * s) { hidden++; unseen++; } else if (!Seen(Camera.main, s)) unseen++;
                         float d = L.Side - last; last = L.Side;
                         int now = Mathf.Abs(d) < 0.002f ? dir : d > 0 ? 1 : -1;
                         if (now != dir) { flips++; dir = now; }
                         jump = Mathf.Max(jump, (cam.position - was).magnitude / s); was = cam.position;
                     }
-                    InputSystem.QueueStateEvent(mouse, new MouseState()); await Frames(2);
                 }
                 log.Add($"  --  {stage} {(swap == 0 ? "예전" : "지금")}: {at.Count}바퀴 {n}프레임 중 몸을 숨김 {hidden} ({100f * hidden / n:F1}%), 머리나 몸이 안 보임 {100f * unseen / n:F1}%, 어깨 바뀜 {flips}, 한 프레임 최대 이동 {jump:F2} m");
             }
@@ -286,10 +285,10 @@ public static class CheckCamera
                     var c = cam.transform.position; var from = player.transform.position + Vector3.up * cc.height * s * 0.6f;
                     // 가까운 자르기 면의 네 모서리까지 벽에 닿지 않아야 벽 속이 안 보인다
                     float nz = cam.nearClipPlane, hh = nz * Mathf.Tan(cam.fieldOfView * Mathf.Deg2Rad / 2), corner = Mathf.Sqrt(nz * nz + hh * hh * (1 + cam.aspect * cam.aspect));
-                    if (Physics.OverlapSphere(c, corner, ~0, QueryTriggerInteraction.Ignore).Any(x => !(x is CharacterController))) { inside++; if (ex == "") ex = $" 예: {p} yaw {wall + a:F0} cam {c}"; }
+                    if (Physics.OverlapSphere(c, corner, LifeCamera.Solid, QueryTriggerInteraction.Ignore).Any(x => !(x is CharacterController))) { inside++; if (ex == "") ex = $" 예: {p} yaw {wall + a:F0} cam {c}"; }
                     // 주인공 → 어깨 → 카메라 길 가운데 벽이 있으면 카메라가 벽 너머에 있는 것 (모퉁이를 돌아 보는 것은 괜찮다)
                     L.body.GetRigPositions(out var root, out _, out var hand);
-                    bool Wall(Vector3 u, Vector3 w) => (w - u).sqrMagnitude > 1e-6f && Physics.RaycastAll(u, w - u, (w - u).magnitude, ~0, QueryTriggerInteraction.Ignore).Any(x => !(x.collider is CharacterController));
+                    bool Wall(Vector3 u, Vector3 w) => (w - u).sqrMagnitude > 1e-6f && Physics.RaycastAll(u, w - u, (w - u).magnitude, LifeCamera.Solid, QueryTriggerInteraction.Ignore).Any(x => !(x.collider is CharacterController));
                     if (Wall(root, hand) || Wall(hand, c)) { behind++; if (ex == "") ex = $" 예: {p} yaw {wall + a:F0}"; }
                     float dd = (c - G.player.hero.head.TransformPoint(0, 0.28f, 0)).magnitude / s;
                     if (dd < 0.62f) { tight++; if (tight <= 3) ex += $" 좁음: ({p.x:F1}, {p.z:F1}) 벽 {wall:F0} yaw+{a:F0}"; }
@@ -299,6 +298,65 @@ public static class CheckCamera
             Ok(inside == 0 && behind == 0, $"{stage} {v}: {n}번 중 벽에 닿음 {inside}, 벽 너머 {behind}, 너무 가까워 몸을 숨김 {tight}, 머리까지 {near:F2} m, 머리나 몸이 안 보임 {unseen}" + ex);
         }
         L.settings.shoulderSwap = keep;
+    });
+
+    /// <summary>동네를 고르게 나눈 자리마다 여덟 방향: 머리가 화면을 얼마나 덮는지, 카메라와 머리 사이를 무엇이 가리는지 (잎처럼 충돌체가 없는 것도).
+    /// 덮음 = 머리가 화면 넓이의 5% 를 넘는 때 (평소 거리에서는 1% 안팎, 키 큰 벽을 등지면 30% 를 넘기도 했다)</summary>
+    public static Task<string> Cover(string stage = "high", string view = "Near", float grid = 4.5f) => Run(async () =>
+    {
+        await Start(stage, (CameraView)Enum.Parse(typeof(CameraView), view));
+        var player = G.player; var cc = player.GetComponent<CharacterController>(); var cam = Camera.main;
+        float s = player.transform.localScale.x, r = cc.radius * s;
+        int n = 0, cover = 0, hidden = 0, off = 0, spots = 0; var worst = new List<(float k, string at)>(); var dist = new List<float>(); var sight = new List<(Vector3 c, Vector3 h, string at)>();
+        for (float x = -52; x <= 54; x += grid) for (float z = -43; z <= 42; z += grid)
+        {
+            var p = new Vector3(x, 0.05f, z);
+            if (Physics.CheckCapsule(p + Vector3.up * (r + 0.05f), p + Vector3.up * (cc.height * s - r), r, ~0, QueryTriggerInteraction.Ignore) || !Physics.Raycast(p + Vector3.up * 0.3f, Vector3.down, 1)) continue;
+            if (Physics.Raycast(p + Vector3.up * 30, Vector3.down, out _, 28, ~0, QueryTriggerInteraction.Ignore)) continue;   // 건물 속
+            spots++;
+            for (int a = 0; a < 360; a += 45)
+            {
+                player.Teleport(p); L.Snap(s, a); await Frames(1);
+                n++;
+                var head = player.hero.head.TransformPoint(0, 0.28f, 0); var c = cam.transform.position;
+                dist.Add((c - head).magnitude / s);
+                int on = 0; const int W = 32, H = 18; float rad = 0.36f * s;
+                for (int i = 0; i < W; i++) for (int j = 0; j < H; j++)
+                {
+                    var d = cam.ViewportPointToRay(new Vector3((i + 0.5f) / W, (j + 0.5f) / H)).direction; var m = head - c; float t = Mathf.Max(0, Vector3.Dot(m, d));
+                    if ((m - d * t).sqrMagnitude < rad * rad) on++;
+                }
+                float k = on / (float)(W * H); string at = $"({x:0.0}, {z:0.0}) {a}°";
+                bool gone = Skins.All(q => q.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly);
+                var v = cam.WorldToViewportPoint(head);
+                if (gone) hidden++;
+                else if (k > 0.05f) { cover++; worst.Add((k, $"{at} {k:P0}")); }
+                else if (v.z < 0 || v.x < 0 || v.x > 1 || v.y < 0 || v.y > 1) off++;
+                else sight.Add((c, head, at));
+            }
+        }
+        // 보이는 물체를 모두 충돌체로 만들어 시선이 막히는지 본다
+        var tmp = new List<GameObject>();
+        foreach (var q in G.townRoot.GetComponentsInChildren<MeshRenderer>())
+        {
+            var f = q.GetComponent<MeshFilter>(); if (!q.enabled || !f || !f.sharedMesh || !q.sharedMaterial || q.sharedMaterial.shader.name.Contains("Glow")) continue;
+            var g = new GameObject((q.sharedMaterial.shader.name == "Life/TownFade" ? "@" : "") + q.sharedMaterial.name) { layer = 31 }; g.transform.SetPositionAndRotation(q.transform.position, q.transform.rotation); g.transform.localScale = q.transform.lossyScale; g.AddComponent<MeshCollider>().sharedMesh = f.sharedMesh; tmp.Add(g);
+        }
+        Physics.SyncTransforms();
+        int leaf = 0, blind = 0; var by = new Dictionary<string, int>();
+        foreach (var (c, h, at) in sight)
+        {
+            var hits = Physics.RaycastAll(c, h - c, (h - c).magnitude - 0.3f * s, 1 << 31);
+            if (hits.Length == 0) continue;
+            var real = hits.FirstOrDefault(q => q.collider.name[0] != '@');
+            if (!real.collider) { leaf++; continue; }
+            blind++; by[real.collider.name] = by.GetValueOrDefault(real.collider.name) + 1;
+        }
+        foreach (var g in tmp) UnityEngine.Object.Destroy(g);
+        dist.Sort();
+        log.Add($"  --  {stage} {view}: 자리 {spots}, {n}번 중 머리가 화면을 덮음 {cover} ({100f * cover / n:0.0}%), 몸을 숨김 {hidden} ({100f * hidden / n:0.0}%), 머리가 화면 밖 {off} ({100f * off / n:0.0}%), 물체에 가림 {blind} ({100f * blind / n:0.0}%), 비쳐 보이게 된 나무 · 기둥 {leaf}, 거리 하위 5% {dist[dist.Count / 20]:0.00} m, 10% {dist[dist.Count / 10]:0.00} m, 가운데 {dist[dist.Count / 2]:0.00} m");
+        log.Add("      가린 것: " + string.Join(", ", by.OrderByDescending(q => q.Value).Take(14).Select(q => q.Key + " " + q.Value)));
+        log.Add("      많이 덮은 곳: " + string.Join(" · ", worst.OrderByDescending(q => q.k).Take(8).Select(q => q.at)));
     });
 
     static LifeSpot Spot(Func<LifeSpot, bool> f) => LifeSpot.All.FirstOrDefault(f);

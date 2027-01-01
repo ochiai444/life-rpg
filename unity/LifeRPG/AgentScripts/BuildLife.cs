@@ -65,7 +65,8 @@ public static class BuildLife
         dc.sun = sun;
         dc.cam = cam;
         dc.fogStart = 42; dc.fogEnd = 150; dc.nightFill = 1.5f; dc.duskTown = true;
-        mood.wet.Add(Tile); mood.wet.Add(Asphalt);
+        mood.wet.Add(Tile);
+        foreach (var n in new[] { "TownAsphalt", "AsphaltCourtApron", "AsphaltAlley" }) { mood.wet.Add(mats[n]); mood.road.Add(mats[n]); }
         mood.day = dc;
         foreach (var (name, keep) in litKeep) { mood.lit.Add(mats[name]); mood.keep.Add(keep); }
         var g = go.AddComponent<LifeGame>();
@@ -120,6 +121,17 @@ public static class BuildLife
 
     static Material Hex(int rgb, float smooth = 0.25f, float emission = 0) => M("C" + rgb.ToString("X6") + (emission > 0 ? "E" + (int)(emission * 10) : ""), Palette.Hex(rgb), smooth, emission);
 
+    /// <summary>나무 · 가는 기둥: 카메라와 주인공 사이에 들면 비쳐 보이는 재료 (Shaders/TownFade)</summary>
+    static Material Fade(int rgb, float smooth = 0.25f, float emission = 0)
+    {
+        var m = M("F" + rgb.ToString("X6"), Palette.Hex(rgb), smooth, emission);
+        var s = Shader.Find("Life/TownFade");
+        if (m.shader != s) m.shader = s;
+        return m;
+    }
+    /// <summary>카메라만 지나가는 충돌체 (걷는 몸은 막는다). LifeCamera.Solid 가 이 레이어를 뺀다</summary>
+    static GameObject Thin(GameObject go) { go.layer = 2; return go; }
+
     /// <summary>상자: 웹과 같은 (x, y, z) 중심 · (w, h, d) 크기. 웹 좌표로 받는다</summary>
     static GameObject Cube(int color, float x, float y, float z, float w, float h, float d, bool solid = false, float emission = 0, Transform parent = null, float rotY = 0)
     {
@@ -142,6 +154,7 @@ public static class BuildLife
         go.GetComponent<Renderer>().sharedMaterial = Hex(color, 0.3f, emission);
         Object.DestroyImmediate(go.GetComponent<Collider>());
         if (solid) go.AddComponent<CapsuleCollider>().height = 2;
+        if (h > 1.2f && r < 0.3f) { go.GetComponent<Renderer>().sharedMaterial = emission > 0 ? Hex(color, 0.3f, emission) : Fade(color, 0.3f); if (solid) Thin(go); }   // 나무줄기 · 전봇대 · 등 기둥
         return go;
     }
 
@@ -634,7 +647,7 @@ public static class BuildLife
         tpf.Damping = new Vector3(0.1f, 0.25f, 0.3f);
         tpf.CameraSide = 1f;
         tpf.AvoidObstacles.Enabled = true;
-        tpf.AvoidObstacles.CollisionFilter = ~0;
+        tpf.AvoidObstacles.CollisionFilter = LifeCamera.Solid;
         tpf.AvoidObstacles.IgnoreTag = "Player";
         tpf.AvoidObstacles.CameraRadius = 0.25f;
         tpf.AvoidObstacles.DampingIntoCollision = 0.05f;
@@ -858,7 +871,7 @@ public static class BuildLife
             float u = x / (float)A, v = y / (float)A;
             float grain = Hash(x, y, 3) * 0.025f + Fbm(u, v, 32, 5, 2) * 0.04f;
             float puddle = SS(0.50f, 0.74f, Fbm(u, v, 3, 11));
-            float g = 0.085f + grain - puddle * 0.03f;
+            float g = 0.085f + grain - puddle * 0.018f;
             float smooth = Mathf.Lerp(0.50f + grain, 0.88f, puddle);
             return new Color(g * 0.95f, g * 0.96f, g * 1.06f, smooth);
         });
@@ -1002,7 +1015,7 @@ public static class BuildLife
             float th = Mathf.Atan2(bz - az, bx - ax) * Mathf.Rad2Deg, rot = -th;   // Cube 는 -rotY 로 돌린다
             var mesh = Cube(0xFFFFFF, (ax + bx) / 2, 1.6f, (az + bz) / 2, len, 3.2f, 0.02f, false, 0, null, rot);
             mesh.GetComponent<Renderer>().sharedMaterial = TexMat($"ChainLink_{Mathf.RoundToInt(len * 2)}", texChain, null, new Vector2(len / 0.5f, 3.2f / 0.5f), 0.5f, true);
-            var col = new GameObject("Fence Block");
+            var col = Thin(new GameObject("Fence Block"));
             col.transform.SetParent(root, false);
             col.transform.localPosition = P((ax + bx) / 2, (az + bz) / 2, 1.6f);
             col.transform.localRotation = Quaternion.Euler(0, th, 0);
@@ -1773,8 +1786,8 @@ public static class BuildLife
     static void Tree2(float x, float z, float s = 1, int seed = 0, int style = 0)
     {
         Cyl(style == 2 ? 0x6B4A3E : 0x7A4E33, x, 0.95f * s, z, 0.2f * s, 1.9f * s);
-        foreach (float a in new[] { -1f, 1f }) { var b = Cube(0x7A4E33, x + a * 0.35f * s, 1.75f * s, z, 0.14f * s, 0.95f * s, 0.14f * s); b.transform.localRotation = Quaternion.Euler(0, seed * 40, -a * 42); }
-        var hit = new GameObject("Trunk"); hit.transform.SetParent(root, false); hit.transform.localPosition = P(x, z, 1);
+        foreach (float a in new[] { -1f, 1f }) { var b = Cube(0x7A4E33, x + a * 0.35f * s, 1.75f * s, z, 0.14f * s, 0.95f * s, 0.14f * s); b.transform.localRotation = Quaternion.Euler(0, seed * 40, -a * 42); b.GetComponent<Renderer>().sharedMaterial = Fade(0x7A4E33); }
+        var hit = Thin(new GameObject("Trunk")); hit.transform.SetParent(root, false); hit.transform.localPosition = P(x, z, 1);
         var cap = hit.AddComponent<CapsuleCollider>(); cap.radius = 0.26f * s; cap.height = 2;
         int C(int i) => style == 2 ? new[] { 0xE88FB0, 0xF2A9C4, 0xD9789C }[i % 3] : Leaves[(i + seed) % 3];
         float top = style == 1 ? 1.35f : 1, wide = style == 1 ? 0.82f : 1;
@@ -1783,7 +1796,7 @@ public static class BuildLife
         {
             var (bx, by, bz, r) = blobs[i];
             float j = (Hash(seed, i, 71) - 0.5f) * 0.3f;
-            Blob(Hex(C(i), 0.08f), x + (bx + j) * s * wide, by * top * s, z + (bz - j) * s * wide, r * s * wide, r * 0.88f * s * top, r * s * wide, seed + i);
+            Blob(Fade(C(i), 0.08f), x + (bx + j) * s * wide, by * top * s, z + (bz - j) * s * wide, r * s * wide, r * 0.88f * s * top, r * s * wide, seed + i);
         }
         plan.shapes.Add(new TownPlan.Shape { kind = TownPlan.Kind.Tree, points = new[] { new Vector2(root.TransformPoint(P(x, z)).x, root.TransformPoint(P(x, z)).z) }, radius = 1.3f * s * wide });
     }

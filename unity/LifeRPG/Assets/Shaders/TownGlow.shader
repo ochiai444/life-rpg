@@ -29,7 +29,7 @@ Shader "Life/TownGlow"
                     fade = smoothstep(2.5, 7, D) * (1 - smoothstep(45, 65, D));
                 }
                 o.pos = TransformWorldToHClip(p);
-                fade *= 0.8 * saturate(1 - distance(p, _WorldSpaceCameraPos) / 80);
+                fade *= 1.0 * saturate(1 - distance(p, _WorldSpaceCameraPos) / 80);
                 o.c = a.c * fade * _TownNight; o.uv = float3(a.uv, a.lamp.w); o.w = p.xz;
                 return o;
             }
