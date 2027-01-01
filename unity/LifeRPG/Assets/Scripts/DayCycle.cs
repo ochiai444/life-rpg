@@ -7,6 +7,10 @@ public class DayCycle : MonoBehaviour
     public Light sun;
     public Camera cam;
     [Tooltip("있으면 저녁에만 켜지는 밤 색 보정 볼륨 (본편만, 시즌 모드는 비워 둔다)")] public UnityEngine.Rendering.Volume nightGrade;
+    [Tooltip("안개가 시작하고 끝나는 거리")] public float fogStart = 28, fogEnd = 75;
+    [Tooltip("저녁의 은은한 빛을 이만큼 곱한다 (1 = 그대로)")] public float nightFill = 1;
+    /// <summary>지금 얼마나 저녁인지 (0 낮 ~ 1 저녁)</summary>
+    public float Night => cur.lamps;
 
     struct Look
     {
@@ -38,8 +42,8 @@ public class DayCycle : MonoBehaviour
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.Linear;
-        RenderSettings.fogStartDistance = 28;
-        RenderSettings.fogEndDistance = 75;
+        RenderSettings.fogStartDistance = fogStart;
+        RenderSettings.fogEndDistance = fogEnd;
         from = to = Looks[2];
         Apply(to);
         if (GameLoop.I != null) GameLoop.I.SlotAdvanced += s => Go(s);
@@ -79,9 +83,10 @@ public class DayCycle : MonoBehaviour
             sun.intensity = l.sunI;
             sun.transform.rotation = Quaternion.Euler(l.pitch + 15, l.yaw, 0);
         }
-        RenderSettings.ambientSkyColor = l.sky;
-        RenderSettings.ambientEquatorColor = l.equator;
-        RenderSettings.ambientGroundColor = l.ground;
+        float fill = Mathf.Lerp(1, nightFill, l.lamps);
+        RenderSettings.ambientSkyColor = l.sky * fill;
+        RenderSettings.ambientEquatorColor = l.equator * fill;
+        RenderSettings.ambientGroundColor = l.ground * fill;
         RenderSettings.fogColor = l.fog;
         if (cam) cam.backgroundColor = l.fog;
         for (int i = 0; i < lamps.Count; i++) lamps[i].intensity = lampBase[i] * l.lamps;

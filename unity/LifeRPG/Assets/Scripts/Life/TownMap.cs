@@ -10,7 +10,7 @@ public static class TownMap
     public static readonly Rect World = Rect.MinMaxRect((float)Extras.WorldBounds[0], (float)Extras.WorldBounds[1], (float)Extras.WorldBounds[2], (float)Extras.WorldBounds[3]);
 
     static readonly Color32 Ground = Hex(0x171E2E), Yard = Hex(0x2B3549), Road = Hex(0x59677F), Mark = Hex(0x8793A8), Wall = Hex(0x425B86), Roof = Hex(0x5878AC),
-        Water = Hex(0x2D6C9E), Court = Hex(0x2A4FA8), Chalk = Hex(0xC9D3E6), Tree = Hex(0x25503C);
+        Water = Hex(0x2D6C9E), Walk = Hex(0x333F55), Trail = Hex(0x4A5468), Green = Hex(0x1B2B33), Court = Hex(0x2A4FA8), Chalk = Hex(0xC9D3E6), Tree = Hex(0x25503C);
     static Color32 Hex(int rgb) => Palette.Hex(rgb);
 
     // 바닥 재료 → 지도 색 (BuildLife 의 재료 이름)
@@ -29,6 +29,11 @@ public static class TownMap
         var px = new Color32[w * h];
         for (int i = 0; i < px.Length; i++) px[i] = Ground;
 
+        // 길 · 보도 · 풀밭은 평면도에서 (적은 차례대로 겹친다)
+        var plan = town.GetComponent<TownPlan>();
+        var shapes = plan ? plan.shapes : new List<TownPlan.Shape>();
+        foreach (var s in shapes) if (s.kind < TownPlan.Kind.House) Fill(s.points, s.kind switch { TownPlan.Kind.Road => Road, TownPlan.Kind.Walk => Walk, TownPlan.Kind.Path => Trail, TownPlan.Kind.Mark => Mark, TownPlan.Kind.Water => Water, _ => Green });
+
         var all = town.GetComponentsInChildren<MeshRenderer>(true).Where(r => r.sharedMaterial).ToList();
         foreach (var (r, f) in all.Where(r => r.bounds.size.y < 0.15f && Floors.ContainsKey(r.sharedMaterial.name)).Select(r => (r, Floors[r.sharedMaterial.name])).OrderBy(x => x.Item2.order))
         {
@@ -42,6 +47,14 @@ public static class TownMap
             if (r.sharedMaterial.name == "C4FB3F0E3" && b.size.x > 5) Oval(b.center, b.extents.x, b.extents.z, Water);
             else if (r.sharedMaterial.name == "C3F8A3C" && round && b.size.x > 1.5f) Oval(b.center, b.extents.x * 0.8f, b.extents.z * 0.8f, Tree);
             else if (r.sharedMaterial.name == "C6B7280" && round) { Oval(b.center, b.extents.x, b.extents.z, Mark); Oval(b.center, b.extents.x - 0.6f, b.extents.z - 0.6f, Water); }   // 분수
+        }
+        foreach (var s in shapes) if (s.kind == TownPlan.Kind.Tree) Oval(new Vector3(s.points[0].x, 0, s.points[0].y), s.radius, s.radius, Tree);
+        foreach (var s in shapes)
+        {
+            if (s.kind != TownPlan.Kind.House) continue;
+            Fill(s.points, Wall);
+            var mid = Vector2.zero; foreach (var p in s.points) mid += p / s.points.Length;
+            Fill(s.points.Select(p => p - new Vector2(Mathf.Sign(p.x - mid.x), Mathf.Sign(p.y - mid.y)) * 0.35f).ToArray(), Roof);
         }
         foreach (var r in all.Where(r => r.bounds.max.y >= 1.9f && r.bounds.size.x * r.bounds.size.z >= 7 && r.GetComponent<MeshFilter>().sharedMesh.name == "Cube").OrderBy(r => r.bounds.max.y))
         {
@@ -70,6 +83,21 @@ public static class TownMap
                     float dx = World.xMin + (x + 0.5f) / PerMeter - o.x, dz = World.yMin + (y + 0.5f) / PerMeter - o.z;
                     if (Mathf.Abs(dx * cos - dz * sin) <= hx && Mathf.Abs(dx * sin + dz * cos) <= hz) px[y * w + x] = c;
                 }
+        }
+        // 여러모꼴: 픽셀 가운데가 안에 있는지 (가로줄마다 만나는 곳의 짝)
+        void Fill(Vector2[] v, Color32 c)
+        {
+            var cross = new List<float>();
+            for (int y = Mathf.Max(0, Y(v.Min(q => q.y))); y <= Mathf.Min(h - 1, Y(v.Max(q => q.y))); y++)
+            {
+                float at = World.yMin + (y + 0.5f) / PerMeter;
+                cross.Clear();
+                for (int i = 0, j = v.Length - 1; i < v.Length; j = i++)
+                    if (v[i].y > at != v[j].y > at) cross.Add(v[j].x + (at - v[j].y) / (v[i].y - v[j].y) * (v[i].x - v[j].x));
+                cross.Sort();
+                for (int k = 0; k + 1 < cross.Count; k += 2)
+                    for (int x = Mathf.Max(0, X(cross[k])); x < Mathf.Min(w, X(cross[k + 1])); x++) px[y * w + x] = c;
+            }
         }
         void Oval(Vector3 o, float rx, float rz, Color32 c)
         {
