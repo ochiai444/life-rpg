@@ -1,4 +1,4 @@
-// URP Lit 과 똑같은 재료 (나무 · 가는 기둥용). 카메라와 주인공 사이를 가리는 부분만 점무늬로 비쳐 보인다.
+// URP Lit 과 똑같은 재료 (나무 · 가는 기둥 · 철망용). 카메라와 주인공 사이를 가리는 부분만 점무늬로 비쳐 보인다.
 // 충돌이 없는 잎이 화면을 덮거나, 기둥 때문에 카메라가 주인공 머리에 붙지 않게 하려는 것. 그림자는 그대로 남는다.
 // LifeCamera 가 _TownHero(가슴 자리, w = 켬)와 _TownCam(카메라 자리)을 넣는다. 다른 카메라(지도 · 이야기)에는 아무 일도 없다.
 Shader "Life/TownFade"
@@ -34,6 +34,7 @@ Shader "Life/TownFade"
         _ClearCoatSmoothness("_ClearCoatSmoothness", Float) = 0.0
         _Surface("__surface", Float) = 0.0
         _Cull("__cull", Float) = 2.0
+        _AlphaToMask("__alphaToMask", Float) = 0.0
         [ToggleUI] _ReceiveShadows("Receive Shadows", Float) = 1.0
     }
 
@@ -68,9 +69,11 @@ Shader "Life/TownFade"
         {
             Name "ForwardLit"
             Tags { "LightMode" = "UniversalForward" }
+            AlphaToMask [_AlphaToMask]
             HLSLPROGRAM
             #pragma vertex LitPassVertex
             #pragma fragment Frag
+            #pragma shader_feature_local _ALPHATEST_ON
             #pragma shader_feature_local_fragment _EMISSION
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
@@ -114,6 +117,7 @@ Shader "Life/TownFade"
             HLSLPROGRAM
             #pragma vertex DepthOnlyVertex
             #pragma fragment Frag
+            #pragma shader_feature_local _ALPHATEST_ON
             #pragma multi_compile_instancing
             #include "Packages/com.unity.render-pipelines.universal/Shaders/DepthOnlyPass.hlsl"
             half Frag(Varyings i) : SV_Target { TownFade(i.positionCS); return DepthOnlyFragment(i); }
@@ -127,6 +131,7 @@ Shader "Life/TownFade"
             HLSLPROGRAM
             #pragma vertex DepthNormalsVertex
             #pragma fragment Frag
+            #pragma shader_feature_local _ALPHATEST_ON
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/RenderingLayers.hlsl"
             #pragma multi_compile_instancing
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitDepthNormalsPass.hlsl"

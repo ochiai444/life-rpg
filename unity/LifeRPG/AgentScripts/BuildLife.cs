@@ -123,9 +123,16 @@ public static class BuildLife
     static Material Fade(int rgb, float smooth = 0.25f, float emission = 0)
     {
         var m = M("F" + rgb.ToString("X6"), Palette.Hex(rgb), smooth, emission);
-        var s = Shader.Find("Life/TownFade");
-        if (m.shader != s) m.shader = s;
+        ToFade(m);
         return m;
+    }
+    static void ToFade(Material m)
+    {
+        var s = Shader.Find("Life/TownFade");
+        if (m.shader == s) return;
+        int queue = m.renderQueue;
+        m.shader = s;
+        m.renderQueue = queue;   // 철망은 오려 낸 것들 차례에 그린다
     }
     /// <summary>카메라만 지나가는 충돌체 (걷는 몸은 막는다). LifeCamera.Solid 가 이 레이어를 뺀다</summary>
     static GameObject Thin(GameObject go) { go.layer = 2; return go; }
@@ -1012,7 +1019,9 @@ public static class BuildLife
             if (len < 0.2f) return;
             float th = Mathf.Atan2(bz - az, bx - ax) * Mathf.Rad2Deg, rot = -th;   // Cube 는 -rotY 로 돌린다
             var mesh = Cube(0xFFFFFF, (ax + bx) / 2, 1.6f, (az + bz) / 2, len, 3.2f, 0.02f, false, 0, null, rot);
-            mesh.GetComponent<Renderer>().sharedMaterial = TexMat($"ChainLink_{Mathf.RoundToInt(len * 2)}", texChain, null, new Vector2(len / 0.5f, 3.2f / 0.5f), 0.5f, true);
+            var chain = TexMat($"ChainLink_{Mathf.RoundToInt(len * 2)}", texChain, null, new Vector2(len / 0.5f, 3.2f / 0.5f), 0.5f, true);
+            ToFade(chain);
+            mesh.GetComponent<Renderer>().sharedMaterial = chain;
             var col = Thin(new GameObject("Fence Block"));
             col.transform.SetParent(root, false);
             col.transform.localPosition = P((ax + bx) / 2, (az + bz) / 2, 1.6f);
