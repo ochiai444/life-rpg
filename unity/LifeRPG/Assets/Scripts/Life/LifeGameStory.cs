@@ -20,6 +20,9 @@ public partial class LifeGame
 
     Transform storyMarks;
     readonly List<Transform> marks = new();
+    /// <summary>여러 개를 찾는 단계에서 이미 주운 것 (집에 다녀와도 다시 생기지 않게). 저장하지는 않는다: 다시 켜면 그 단계 처음부터</summary>
+    readonly HashSet<string> taken = new();
+    StoryStep takenFor;
     Vector3? friendHome;
     /// <summary>다가가면 저절로 시작하는 단계: Esc 로 그만둔 뒤에는 한 번 멀어져야 다시 시작한다</summary>
     bool autoArmed = true;
@@ -94,9 +97,16 @@ public partial class LifeGame
         marks.Clear();
         var step = StoryNow;
         if (step == null) return;
-        int n = step.Do == "pickup" && !BehindDoor(step) ? step.Count : 1;
+        if (takenFor != step) { takenFor = step; taken.Clear(); }
+        bool many = step.Do == "pickup" && !BehindDoor(step);
+        int n = many ? step.Count : 1;
         for (int i = 0; i < n; i++)
-            marks.Add(Figure.Pickup(storyMarks, StoryPoint(step) + Vector3.right * (n > 1 ? (i - (n - 1) * 0.5f) * 2.4f : 0), true));
+        {
+            if (many && taken.Contains(i.ToString())) continue;
+            var m = Figure.Pickup(storyMarks, StoryPoint(step) + Vector3.right * (n > 1 ? (i - (n - 1) * 0.5f) * 2.4f : 0), true);
+            m.name = i.ToString();
+            marks.Add(m);
+        }
     }
 
     Vector3 StoryPoint(StoryStep step) => HousePoint(step) ?? TownPoint(step);
@@ -131,14 +141,16 @@ public partial class LifeGame
         int i = step == null ? -1 : NearMark();
         if (i < 0) return false;
         // 평소 행동을 하는 단계: 아직 안 했으면 그 행동부터
-        if (step.Do == "action" && actionDone != step.Id && IsActionKey(step.At.Spot, out var act)) { DoAction(act); return true; }
+        if (step.Do == "action" && !Session.StoryActed(step) && IsActionKey(step.At.Spot, out var act)) { DoAction(act); return true; }
         if (step.Do == "pickup")
         {
+            taken.Add(marks[i].name);
             Destroy(marks[i].gameObject);
             marks.RemoveAt(i);
             Sfx.I?.Play("hit");
             if (marks.Count > 0) return true;   // 두 개를 찾아야 하면 하나 더
         }
+        takenFor = null;   // 장면을 그만두면 이 단계 처음부터
         StartCoroutine(RunStory());
         return true;
     }
@@ -164,7 +176,7 @@ public partial class LifeGame
                 if (d > StoryAuto + 1.5f) autoArmed = true;
                 // 의뢰를 하는 중에도 메인은 열린다
                 if (Session.ActiveStory is { Quest: true } && Session.StoryToStart() is { Quest: false } main) other = StartGoal(main);
-                if (step.Do == "action" && actionDone == step.Id && autoArmed) { StartCoroutine(RunStory()); return; }
+                if (step.Do == "action" && Session.StoryActed(step) && autoArmed) { StartCoroutine(RunStory()); return; }
                 if (step.Do == "goto" && !InHome && !BehindDoor(step) && autoArmed && d < StoryAuto) StartCoroutine(RunStory());
             }
             else if (Session.StoryToStart() is { } e) goal = StartGoal(e);

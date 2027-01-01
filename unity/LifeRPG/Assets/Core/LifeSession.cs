@@ -260,6 +260,7 @@ namespace LifeRpg.Core
         public ActionOutcome FinishAction(ActionKey key, Grade grade, string variant = null, bool hadGame = true)
         {
             var o = new ActionOutcome();
+            NoteStoryAction(key);
             var g = hadGame ? grade : Grade.Good;
             if (hadGame)
             {

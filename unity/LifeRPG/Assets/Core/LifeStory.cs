@@ -24,6 +24,15 @@ namespace LifeRpg.Core
         public bool StoryDone(string id, string part) => Save.StoryDone.Contains(id + "/" + part);
         void MarkStory(StoryEvent e, string part) { if (!StoryDone(e.Id, part)) Save.StoryDone.Add(e.Id + "/" + part); }
 
+        /// <summary>평소 행동(쉬기)을 해야 하는 단계에서 그 행동을 이미 했는지. 저장에는 StoryDone 의 "이야기/did-단계" 로 남는다 (다시 켜도 또 시키지 않게)</summary>
+        public bool StoryActed(StoryStep step) => step != null && step == ActiveStep && StoryDone(ActiveStory.Id, "did-" + step.Id);
+
+        /// <summary>행동을 끝냈을 때: 하던 이야기가 기다리던 행동이면 적어 둔다. 시간이 가면 다음 날 장면이 먼저 나올 수 있어 시간이 가기 전에 부른다</summary>
+        void NoteStoryAction(ActionKey key)
+        {
+            if (ActiveStep is { Do: "action" } step && step.At.Spot == Rules.ActionIds[(int)key]) MarkStory(ActiveStory, "did-" + step.Id);
+        }
+
         /// <summary>지금 열 수 있는 이벤트. npcKey 를 주면 그 사람에게 말을 걸어 시작하는 것만</summary>
         public StoryEvent StoryToStart(string npcKey = null) => OpenStories().FirstOrDefault(e => npcKey == null || e.StartNpc == npcKey);
         /// <summary>쉬려고 할 때 열리는 이벤트 (에필로그)</summary>

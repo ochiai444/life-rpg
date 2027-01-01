@@ -75,6 +75,46 @@ namespace LifeRpg.Tests
             }
         }
 
+        /// <summary>고등 의뢰의 "집에서 한 번 쉬기" 단계를 하는 중</summary>
+        LifeSession Napping(int turn)
+        {
+            var save = SaveData.FreshRun("하늘", "male-a", null, new Random(3));
+            save.Character.Xp = 1230;
+            save.Character.Turn = turn;
+            save.StoryActive = "high-q1";
+            save.StoryStep = data.StoryEvents.First(e => e.Id == "high-q1").StepIndex("nap");
+            return new LifeSession(save, null, new Random(3));
+        }
+
+        [Test] public void 쉬어야_하는_의뢰에서_쉰_것은_다시_켜도_남고_새_판에는_없다()
+        {
+            var s = Napping(0);
+            Assert.IsFalse(s.StoryActed(s.ActiveStep));
+            s.FinishAction(ActionKey.Strength, Grade.Good);
+            Assert.IsFalse(s.StoryActed(s.ActiveStep), "다른 행동은 쉰 것이 아니다");
+            s.FinishAction(ActionKey.Rest, Grade.Good, null, false);
+            Assert.IsTrue(s.StoryActed(s.ActiveStep));
+            var again = new LifeSession(SaveData.FromJson(s.Save.ToJson()), null, new Random(3));
+            Assert.AreEqual("nap", again.ActiveStep.Id);
+            Assert.IsTrue(again.StoryActed(again.ActiveStep));
+            again.AdvanceStory();
+            Assert.AreEqual("bench", again.ActiveStep.Id);
+            Assert.IsFalse(again.StoryActed(again.ActiveStep));
+            var other = Napping(0);
+            Assert.IsFalse(other.StoryActed(other.ActiveStep));
+        }
+
+        [Test] public void 저녁에_쉬어_다음_날_장면이_먼저_나와도_쉰_것이_남는다()
+        {
+            var s = Napping(2);
+            s.Save.StorySeen["high-main"] = s.Day;
+            s.FinishAction(ActionKey.Rest, Grade.Good, null, false);
+            Assert.AreEqual("high-main", s.StoryNextDay()?.Id);
+            s.FinishNextDay(s.StoryNextDay());
+            Assert.AreEqual("nap", s.ActiveStep.Id);
+            Assert.IsTrue(s.StoryActed(s.ActiveStep));
+        }
+
         [Test] public void 문서와_게임의_집_대화_파일이_같다() =>
             Assert.AreEqual(File.ReadAllText(Path.Combine(Application.dataPath, "../../../docs/content/home_talk.json")).Replace("\r", ""), File.ReadAllText(Path.Combine(Application.dataPath, "Resources/Data/home_talk.json")).Replace("\r", ""));
     }

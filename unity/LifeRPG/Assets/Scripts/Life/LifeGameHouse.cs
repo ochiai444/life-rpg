@@ -71,7 +71,7 @@ public partial class LifeGame
 
     // ---------------- 이야기의 할 일이 집 안팎에 있을 때 ----------------
     /// <summary>집 안 침대에서 하는 단계 (쉬기를 이미 끝냈으면 장면만 남았으니 아니다)</summary>
-    bool AtBed(StoryStep step) => !InHome && step.At.Spot == "rest" && actionDone != step.Id;
+    bool AtBed(StoryStep step) => !InHome && step.At.Spot == "rest" && !Session.StoryActed(step);
 
     /// <summary>할 일이 문 너머에 있다: 표시는 문을 가리키고, E 는 문을 여닫는 데 쓴다</summary>
     bool BehindDoor(StoryStep step) => step != null && !InHome && AtBed(step) != Inside;

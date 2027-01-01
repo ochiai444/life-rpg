@@ -26,19 +26,6 @@ public partial class LifeGame
         _ => null,
     };
 
-    /// <summary>평소 행동(쉬기)을 해야 하는 의뢰 단계: 그 행동을 막 끝낸 단계의 id. 행동은 그대로 하고, 끝난 뒤에 장면이 이어진다</summary>
-    string actionDone;
-
-    bool ActionStep(ActionKey key) => StoryNow is { Do: "action" } step && IsActionKey(step.At.Spot, out var k) && k == key;
-
-    /// <summary>행동을 끝냈을 때 (LifeGame.Finish). 장면은 결과 · 카드 · 다음 날 아침이 다 지나간 뒤 UpdateStory 가 연다</summary>
-    void StoryActionDone(ActionKey key)
-    {
-        if (!ActionStep(key)) return;
-        actionDone = StoryNow.Id;
-        autoArmed = true;
-    }
-
     /// <summary>의뢰 장면의 자리를 잡았으면 true</summary>
     bool StandQuest(StoryStep step, Transform friend)
     {

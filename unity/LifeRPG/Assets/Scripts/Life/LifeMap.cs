@@ -12,7 +12,7 @@ public partial class LifeGame
     const float BigScale = 9.1f;                      // 큰 지도
     static readonly Vector3 HomeDoor = new(-34, 0, -28.4f);
 
-    RectTransform mini, miniSheet, mapRoot, mapSheet;
+    RectTransform mini, miniSheet, mapRoot, mapBoard, mapSheet;
     MapArrow miniMe, mapMe;
     RectTransform miniHome, miniGoal, mapHome, mapGoal;
     Text mapGoalText, mapHint, schoolName, homeName;
@@ -47,6 +47,7 @@ public partial class LifeGame
         dim.raycastTarget = true;
         var size = TownMap.World.size * BigScale;
         var board = HudFrame.Add(mapRoot, "Board", C, Vector2.zero, size + new Vector2(40, 138), new Vector4(34, 0, 34, 0));
+        mapBoard = board.rectTransform;
         UiKit.Label(board.transform, "Title", "동네 지도", 42, Color.white, TextAnchor.MiddleLeft, new Vector2(0, 1), new Vector2(44, -14), new Vector2(400, 56), true);
         mapHint = Small(board.transform, "Hint", "<color=#FF8A3A>M</color> 닫기", 26, UiKit.Ink, TextAnchor.MiddleRight, new Vector2(1, 1), new Vector2(-32, -18), new Vector2(300, 48));
         var big = UiKit.Rect(board.transform, "Map", C, new Vector2(0, -4), size);
@@ -137,24 +138,29 @@ public partial class LifeGame
             var at = OnSheet(me, MiniScale);
             miniSheet.anchoredPosition = -at;
             miniMe.rectTransform.localRotation = turn;
-            Show(miniHome, HomeDoor);
-            Show(miniGoal, goal);
-            void Show(RectTransform pin, Vector3? p)
+            // 이야기 목표가 집이면 두 그림을 양옆으로 벌린다. 나도 거기 있으면 화살표가 들어갈 만큼 더
+            float apart = goal is { } g0 && Flat(g0 - HomeDoor) * MiniScale < 30 ? Mathf.Lerp(34, 17, (OnSheet(HomeDoor, MiniScale) - at).magnitude / 40) : 0;
+            Show(miniHome, HomeDoor, -apart);
+            Show(miniGoal, goal, apart);
+            void Show(RectTransform pin, Vector3? p, float aside)
             {
                 if (pin.gameObject.activeSelf != p.HasValue) pin.gameObject.SetActive(p.HasValue);
                 if (p is not { } w) return;
                 // 멀리 있으면 가장자리에 붙여 어느 쪽인지 알려 준다
                 var v = OnSheet(w, MiniScale) - at;
-                float edge = MiniSize / 2 - 24, far = Mathf.Max(Mathf.Abs(v.x), Mathf.Abs(v.y)) / edge;
+                float room = Mathf.Abs(aside), edge = MiniSize / 2 - 24 - room, far = Mathf.Max(Mathf.Abs(v.x), Mathf.Abs(v.y)) / edge;
                 if (far > 1) v /= far;
                 // 깎인 모서리 안쪽으로
-                float over = Mathf.Abs(v.x) + Mathf.Abs(v.y) - (MiniSize - 26 - 40);
+                float over = Mathf.Abs(v.x) + Mathf.Abs(v.y) - (MiniSize - 26 - 40 - room);
                 if (over > 0) v -= new Vector2(Mathf.Sign(v.x), Mathf.Sign(v.y)) * over / 2;
-                pin.anchoredPosition = v;
+                pin.anchoredPosition = v + new Vector2(aside, 0);
                 pin.localScale = Vector3.one * (far > 1 ? 0.8f : 1);
             }
         }
         if (!MapOpen) return;
+        // 옆으로 아주 넓은 화면에서도 지도판이 잘리지 않게
+        var screen = ((RectTransform)canvas.transform).rect.size - new Vector2(24, 24);
+        mapBoard.localScale = Vector3.one * Mathf.Min(1, screen.x / mapBoard.sizeDelta.x, screen.y / mapBoard.sizeDelta.y);
         mapMe.rectTransform.anchoredPosition = OnSheet(me, BigScale);
         mapMe.rectTransform.localRotation = turn;
         mapHome.anchoredPosition = OnSheet(HomeDoor, BigScale);

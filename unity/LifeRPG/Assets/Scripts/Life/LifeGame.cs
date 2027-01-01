@@ -93,6 +93,7 @@ public partial class LifeGame : MonoBehaviour
         Session = new LifeSession(save, GameData.Current);
         Session.SettleStories();
         shownStage = (StageKey)(-1);
+        takenFor = null;
         ApplyCameraPrefs();
         HideTitle();
         bool inside = save.Place == "home";   // EnterWorld 가 동네로 옮기기 전에 읽는다
@@ -486,8 +487,10 @@ public partial class LifeGame : MonoBehaviour
     void Finish(ActionKey key, Grade grade, string variant, bool hadGame)
     {
         var o = Session.FinishAction(key, grade, variant, hadGame);
-        StoryActionDone(key);
+        // 평소 행동(쉬기)을 해야 하는 의뢰 단계였으면, 장면은 결과 · 카드 · 다음 날 아침이 다 지나간 뒤 UpdateStory 가 연다
+        if (Session.StoryActed(Session.ActiveStep)) autoArmed = true;
         var r = o.Result;
+        if (r.StageChanged != null) Session.Save.Place = "";   // 새 시기는 동네에서 시작한다: 카드를 보다가 꺼도 그렇게 이어지게
         if (o.Lucky != "") Toast("🍀", "행운 부적", o.Lucky, "mint");
         string extra = (o.Coins > 0 ? $"  🪙 +{o.Coins}" : "") + (o.Pay > 0 ? $"  💰 알바비 +{o.Pay}" : "");
         Toast(o.Shown != null ? GradeIcon(o.Shown.Value) : "😴", o.Shown != null ? Rules.Id(o.Shown.Value) : "휴식", r.Message + extra, o.Shown == Grade.Bad ? "pink" : "mint");
