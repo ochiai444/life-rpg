@@ -464,17 +464,9 @@ public static class BuildLife
         foreach (var (x, z) in new[] { (24f, 44f), (52f, 44f), (36f, 44f) }) Tree(x, z, 0.9f);
 
         // 우리 동네 (남서쪽): 집 · 기숙사(휴식)
-        Building(-34, 24, 7, 7, 6, 0x4B4E5E, r);
-        Cube(0xB47850, -34, 0.03f, 28.2f, 2.4f, 0.04f, 1.2f);
+        Area("Home", HomeArea);
         Sign("우리 집", -34, 3.9f, 27.75f, 3.2f, 0.9f);
         Spot("door", "우리 집", -34, 28.4f, 1.8f);   // 안은 LifeHouse 가 실행할 때 만든다
-        Fence(-46, 32.8f, -36); Fence(-32, 32.8f, -24);
-        Flowers(-40, 31, 3, 1.2f, r);
-        Flowers(-28, 31, 3, 1.2f, r);
-        Building(-48, 24, 7, 6, 6, 0x5A4A6A, r);
-        Building(-25.5f, 24, 6, 6, 6, 0x6A5A4A, r);
-        foreach (var (x, z) in new[] { (-52f, 44f), (-18f, 44f), (-36f, 44f) }) Tree(x, z);
-        LampPost(-26, 30.5f);
 
         // 동네 사람들 (residents.json 의 자리 — 이미 Unity 좌표)
         var data = GameData.FromFolder(System.IO.Path.Combine(Application.dataPath, "Resources", "Data"));
@@ -490,8 +482,11 @@ public static class BuildLife
         // 가장자리 (보이지 않는 벽 + 덤불)
         foreach (var (x, z, w, d) in new[] { (0f, wz0 - 0.5f, wx1 - wx0 + 2, 1f), (0f, wz1 + 0.5f, wx1 - wx0 + 2, 1f), (wx0 - 0.5f, 0f, 1f, wz1 - wz0 + 2), (wx1 + 0.5f, 0f, 1f, wz1 - wz0 + 2) })
             Block(x, z, w, d, 4);
-        for (float x = wx0 + 2; x <= wx1 - 2; x += 5) Ball(0x2F6A2A, x, 0.7f, wz1 + 0.5f, 1.2f);
-        for (float z = wz0 + 8; z <= wz1; z += 5) foreach (float x in new[] { wx0 - 0.5f, wx1 + 0.5f }) if (!(z is > 32 and < 43) && !(x > 0 && z is > -14 and < 0)) Ball(0x2F6A2A, x, 0.7f, z, 1.2f);
+        Area("Edge", () =>
+        {
+            int k = 0;
+            for (float z = wz0 + 3; z <= wz1; z += 2.6f) foreach (float x in new[] { wx0 - 0.4f, wx1 + 0.4f }) if (!(z is > 32 and < 43) && !(x > 0 && z is > -14 and < 0)) Bush(x, z, 1.15f, k++, k % 6 == 0 ? 0xE88FB0 : 0);
+        });
         return placeSign;
     }
 
