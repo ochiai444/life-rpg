@@ -412,17 +412,8 @@ public static class BuildLife
         Court(-36, -8);   // 바닥 · 철망 · 벤치 · 조명탑 · 전봇대 · 골대 둘 (림 · 그물은 LifeHoop)
         Ball(0xE8662A, -37.5f, 0.32f, -7, 0.32f);
         Spot("strength", "운동", -36, -8, 5, "notUni");
-        Cube(0xFF6B6B, -24, 1.0f, -22, 1.6f, 2.0f, 1.6f, true);
-        Cube(0xFFD43B, -24, 0.95f, -19.6f, 1.2f, 0.12f, 3.4f).transform.localRotation = Quaternion.Euler(-30, 0, 0);
-        foreach (float x in new[] { -30f, -27f }) Cube(0x4DABF7, x, 1.4f, -22, 0.15f, 2.8f, 0.15f, true);
-        Cube(0x4DABF7, -28.5f, 2.8f, -22, 3.4f, 0.15f, 0.15f);
-        Cube(0x8B5E3C, -28.5f, 0.7f, -22, 0.9f, 0.08f, 0.5f);
-        var pond = Cyl(0x4FB3F0, -44, 0.04f, 14, 5, 0.06f, false, 0.3f);
-        pond.transform.localScale = new Vector3(14, 0.03f, 10);
+        Area("Park", ParkArea);
         Block(-44, 14, 13, 9);
-        for (int i = 0; i < 3; i++) Cyl(0x69DB7C, -46 + i * 2.5f, 0.09f, 12 + (i % 2), 0.5f, 0.05f);
-        foreach (var (x, z, s) in new[] { (-50f, -26f, 1.2f), (-24f, -28f, 1.0f), (-52f, 0f, 1.1f), (-24f, 8f, 0.9f), (-48f, -14f, 1.0f) }) Tree(x, z, s);
-        LampPost(-24, -2);
 
         // 상점가 (동쪽): 빵집 · 카페 · 매점 · 알바
         ShopStreet();     // 보도 · 차도 · 골목 · 전봇대
@@ -1813,7 +1804,12 @@ public static class BuildLife
 
     static void Bush(float x, float z, float s = 1, int seed = 0, int color = 0)
     {
-        for (int i = 0; i < 3; i++) Blob(Hex(color != 0 && i != 1 ? color : Leaves[(i + seed) % 3], 0.08f), x + (i - 1) * 0.38f * s, 0.34f * s, z + (Hash(seed, i, 72) - 0.5f) * 0.3f * s, 0.5f * s, 0.46f * s, 0.48f * s, seed + i);
+        for (int i = 0; i < 3; i++) Blob(Hex(Leaves[(i + seed) % 3], 0.08f), x + (i - 1) * 0.38f * s, 0.34f * s, z + (Hash(seed, i, 72) - 0.5f) * 0.3f * s, 0.5f * s, 0.46f * s, 0.48f * s, seed + i);
+        if (color != 0) for (int i = 0; i < 14; i++)
+        {
+            float a = i * 2.4f + seed, u = 0.25f + 0.7f * Hash(seed, i, 74), q = Mathf.Sqrt(1 - u * u);
+            Cube(i % 4 == 0 ? 0xFFF3E6 : color, x + Mathf.Cos(a) * q * 0.8f * s, 0.34f * s + u * 0.45f * s, z + Mathf.Sin(a) * q * 0.52f * s, 0.15f * s, 0.15f * s, 0.15f * s, false, 0, null, i * 40);
+        }
     }
 
     /// <summary>네모나게 다듬은 울타리 나무</summary>
@@ -2241,7 +2237,7 @@ public static class BuildLife
         Trail(2.0f, -34.6f, 9.6f, -38, 6.9f, -43, 6.6f, -48.5f, 6.9f, -52.6f, 10.5f, -52.8f, 16, -50.2f, 20.3f);
         Trail(2.2f, -21.4f, -15.2f, -24, -16.2f, -26.2f, -18.2f);
         // 놀이터: 고운 모래빛 바닥 · 미끄럼틀 · 그네 · 시소 · 스프링 말
-        var sand = Rounded(2.4f, -32, -25, -21.9f, -25, -21.9f, -17.6f, -32, -17.6f);
+        var sand = Rounded(2.4f, -32, -25, -22.8f, -25, -22.8f, -17.6f, -32, -17.6f);
         Ground(Hex(0xC9955F, 0.1f), sand, 0.026f, 1, TownPlan.Kind.Path); Rim(Hex(0xE8A13C, 0.3f), sand, 0.22f, 0.14f);
         Cube(0xFF6B5B, -24, 0.95f, -22, 1.6f, 1.9f, 1.6f, true); Cube(0xF4F1E8, -24, 1.93f, -22, 1.7f, 0.08f, 1.7f);
         foreach (var (a, b) in new[] { (-0.75f, -0.75f), (0.75f, -0.75f), (-0.75f, 0.75f), (0.75f, 0.75f) }) Cube(0x3E7CB8, -24 + a, 2.7f, -22 + b, 0.12f, 1.6f, 0.12f);
@@ -2252,7 +2248,7 @@ public static class BuildLife
         foreach (float x in new[] { -30f, -27f }) { Cube(0x3E8FD8, x, 1.4f, -22, 0.15f, 2.8f, 0.15f, true); foreach (float s in new[] { -1f, 1f }) { var l = Cube(0x3E8FD8, x, 1.35f, -22 + s * 0.45f, 0.11f, 2.9f, 0.11f); l.transform.localRotation = Quaternion.Euler(s * 17, 0, 0); } }
         Cube(0x3E8FD8, -28.5f, 2.8f, -22, 3.4f, 0.15f, 0.15f);
         Cube(0x8B5E3C, -28.5f, 0.7f, -22, 0.9f, 0.08f, 0.5f); foreach (float o in new[] { -0.4f, 0.4f }) Cube(0xB9BDC4, -28.5f + o, 1.75f, -22, 0.03f, 2.1f, 0.03f);
-        At(-23.4f, -24.2f, 20, () => { Cube(0x3E8FD8, 0, 0.3f, 0, 0.3f, 0.6f, 0.3f); var b = Cube(0xE8503A, 0, 0.62f, 0, 2.6f, 0.09f, 0.32f); b.transform.localRotation = Quaternion.Euler(0, 0, 11); });
+        At(-28.6f, -24.2f, 4, () => { Cube(0x3E8FD8, 0, 0.3f, 0, 0.3f, 0.6f, 0.3f); var b = Cube(0xE8503A, 0, 0.62f, 0, 2.6f, 0.09f, 0.32f); b.transform.localRotation = Quaternion.Euler(0, 0, 11); });
         Lantern(-31.4f, -16.6f, 3.2f, false, 0); Lantern(-22.6f, -16.6f, 3.2f, false, 1);
 
         // 연못: 구불구불한 물가, 둘레 돌, 연잎, 갈대
@@ -2263,10 +2259,11 @@ public static class BuildLife
         {
             var p = shore[i]; float x = p.x, z = -p.y;
             if (x > -46.4f && x < -40 && z < 12) { if (i % 2 == 0) Blob(Hex(0x8C8A88, 0.2f), x, 0.06f, z - 0.15f, 0.3f, 0.16f, 0.26f, i, 0.2f); continue; }   // 이야기에서 물가에 서는 자리
+            if (x > -39.5f && z is > 12.2f and < 16.2f) continue;   // 전망 마루
             float s = 0.35f + Hash(i, 2, 91) * 0.45f; Blob(Hex(i % 3 == 0 ? 0x7C7A7C : 0x95928E, 0.2f), x, s * 0.35f, z, s, s * 0.7f, s * 0.9f, i, 0.2f);
         }
         foreach (var (x, z, s) in new[] { (-46.5f, 12.6f, 0.55f), (-43.6f, 13.4f, 0.45f), (-41.2f, 12.4f, 0.5f), (-47.2f, 15.6f, 0.5f), (-40.6f, 15.8f, 0.6f) }) { Cyl(0x4F9A4B, x, 0.065f, z, s, 0.03f); Cyl(0x63AE58, x + 0.55f, 0.065f, z + 0.3f, s * 0.6f, 0.03f); if (s > 0.5f) { Blob(Hex(0xF2A9C4, 0.2f), x, 0.17f, z, 0.16f, 0.13f, 0.16f, 3); } }
-        for (int i = 0; i < 26; i++) { float a = 0.25f + i / 26f * 2.6f, r = 1.04f + Hash(i, 1, 92) * 0.08f, x = -44 + Mathf.Cos(a) * 7.3f * r, z = 14 + Mathf.Sin(a) * 5.1f * r, h = 0.7f + Hash(i, 3, 92) * 0.6f; var b = Cube(0x5C8A3A, x, h / 2, z, 0.05f, h, 0.05f); b.transform.localRotation = Quaternion.Euler(Hash(i, 4, 92) * 16 - 8, 0, Hash(i, 5, 92) * 16 - 8); if (i % 3 == 0) Cyl(0x6E4630, x, h + 0.08f, z, 0.05f, 0.26f); }
+        for (int i = 0; i < 26; i++) { float a = 0.25f + i / 26f * 2.6f, r = 1.04f + Hash(i, 1, 92) * 0.08f, x = -44 + Mathf.Cos(a) * 7.3f * r, z = 14 + Mathf.Sin(a) * 5.1f * r, h = 0.9f + Hash(i, 3, 92) * 0.7f; if (x > -39.5f && z < 16.2f) continue; var b = Cube(0x5C8A3A, x, h / 2, z, 0.05f, h, 0.05f); b.transform.localRotation = Quaternion.Euler(Hash(i, 4, 92) * 16 - 8, 0, Hash(i, 5, 92) * 16 - 8); if (i % 3 == 0) Cyl(0x6E4630, x, h + 0.08f, z, 0.05f, 0.26f); }
         // 나무 전망 마루 (연못 동쪽): 물 위로 조금 나온다
         for (int i = 0; i < 9; i++) Cube(i % 2 == 0 ? 0x9A6240 : 0x8A5638, -37.4f + i * 0.26f, 0.13f, 14.2f, 0.24f, 0.12f, 2.6f);
         foreach (float z in new[] { 12.9f, 15.5f }) { foreach (float x in new[] { -37.4f, -36.4f, -35.4f }) Cube(0x6E4630, x, 0.5f, z, 0.1f, 1.0f, 0.1f); Cube(0x8A5638, -36.4f, 0.95f, z, 2.2f, 0.08f, 0.12f); }
@@ -2289,7 +2286,7 @@ public static class BuildLife
         int n = 0;
         foreach (var (x, z, s, st) in new[] {
             (-54f, -27f, 1.3f, 0), (-50f, -24.5f, 1.15f, 0), (-45.5f, -27.5f, 1.25f, 0), (-41f, -24.8f, 1.1f, 2), (-37f, -28f, 1.3f, 0), (-33.8f, -29.5f, 1.1f, 0), (-54.2f, -20.5f, 1.2f, 0), (-50.5f, -18f, 1.0f, 2), (-54f, -13.5f, 1.25f, 0), (-50.4f, -9f, 1.1f, 0), (-54.2f, -5f, 1.2f, 0),
-            (-54.3f, 8.6f, 1.1f, 0), (-54.6f, 14f, 1.2f, 0), (-54.4f, 19.5f, 1.15f, 0), (-46f, 3f, 1.05f, 0), (-41.6f, 3.2f, 1.1f, 2), (-25.4f, 6.6f, 1.15f, 0), (-23.6f, 12.5f, 1.1f, 2), (-26.6f, 17f, 1.2f, 0), (-31.2f, 14.2f, 0.95f, 0), (-38.2f, 19.3f, 1.0f, 0), (-25f, -28.5f, 1.2f, 0), (-29.5f, -28f, 1.1f, 2), (-23f, -9.5f, 1.0f, 0), (-23.2f, -36f, 1.2f, 0), (-28.5f, -39f, 1.3f, 0), (-36f, -40f, 1.35f, 0), (-44f, -38f, 1.3f, 0), (-51f, -41f, 1.35f, 0), (-47.5f, -33f, 1.2f, 2), (-40f, -33.5f, 1.15f, 0), (-54f, -34f, 1.3f, 0) })
+            (-54.3f, 8.6f, 1.1f, 0), (-54.6f, 14f, 1.2f, 0), (-54.4f, 19.5f, 1.15f, 0), (-46f, 3f, 1.05f, 0), (-41.6f, 3.2f, 1.1f, 2), (-25.4f, 6.6f, 1.15f, 0), (-23.6f, 12.5f, 1.1f, 2), (-26.6f, 17f, 1.2f, 0), (-31.2f, 14.2f, 0.95f, 0), (-40.8f, 19.6f, 0.9f, 0), (-25f, -28.5f, 1.2f, 0), (-29.5f, -28f, 1.1f, 2), (-23f, -9.5f, 1.0f, 0), (-23.2f, -36f, 1.2f, 0), (-28.5f, -39f, 1.3f, 0), (-36f, -40f, 1.35f, 0), (-44f, -38f, 1.3f, 0), (-51f, -41f, 1.35f, 0), (-47.5f, -33f, 1.2f, 2), (-40f, -33.5f, 1.15f, 0), (-54f, -34f, 1.3f, 0) })
             Tree2(x, z, s, n++, st);
         foreach (var (x, z, c) in new[] { (-23.4f, 4.6f, 0xE88FB0), (-28f, 0.4f, 0), (-33.4f, 5.9f, 0), (-38.4f, 9.2f, 0xF2C14E), (-33f, 17.6f, 0xE88FB0), (-49.6f, 9.4f, 0), (-47.8f, 0.2f, 0), (-26.8f, -13.6f, 0xF2C14E), (-33.4f, -18.6f, 0), (-23.4f, 19.2f, 0) }) Bush(x, z, 1.05f, n++, c);
         foreach (var (x, z) in new[] { (-28.2f, 10.8f), (-24.8f, 0.2f), (-39.6f, -19.8f), (-48.8f, -3.2f) }) for (int i = 0; i < 5; i++) { float a = i * 1.3f + x; Cube(new[] { 0xFFC93C, 0xF06A93, 0xFFF3E6 }[i % 3], x + Mathf.Cos(a) * 0.5f, 0.28f, z + Mathf.Sin(a) * 0.4f, 0.14f, 0.14f, 0.14f, false, 0, null, i * 30); Cube(0x3B7D3A, x + Mathf.Cos(a) * 0.5f, 0.12f, z + Mathf.Sin(a) * 0.4f, 0.04f, 0.24f, 0.04f); }
