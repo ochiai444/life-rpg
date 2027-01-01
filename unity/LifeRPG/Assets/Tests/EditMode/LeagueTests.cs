@@ -156,6 +156,22 @@ namespace LifeRpg.Tests
             Assert.Greater(extra, 0);
         }
 
+        [Test] public void 아무리_길어져도_동점으로는_끝나지_않는다()
+        {
+            // 둘 다 언제나 깨끗하게 넣으면 점수가 계속 같다
+            var s = High(); s.AcceptLeague(); var round = s.LeagueNext; double was = round.RivalError; round.RivalError = 0;
+            var m = s.StartLeagueMatch(JsRandom.FromString("tie")); int n = 0; round.RivalError = was;
+            while (m.MyPoints.Count < 60 && n++ < 400000)
+            {
+                if (!m.RivalTurn && m.Phase == FreeThrowGame.Phases.Ready) m.Press("space");
+                else if (!m.RivalTurn && m.Phase == FreeThrowGame.Phases.Charging && m.Power >= FreeThrowSim.IdealPower(m.Config, m.Distance)) m.Release("space");
+                m.Update(1 / 240.0);
+                if (m.Done) break;
+            }
+            TestContext.WriteLine($"{m.My} : {m.Theirs} ({m.MyPoints.Count}번)");
+            Assert.IsTrue(m.Done ? m.My != m.Theirs : m.MyPoints.Count >= 60);
+        }
+
         [Test] public void 갈수록_어렵고_키운_능력치는_조금만_돕는다()
         {
             double Rate(int round, int stat)

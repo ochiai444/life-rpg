@@ -31,6 +31,9 @@ public class FreeThrowView : MonoBehaviour
     public Action<bool, ShotPath> Landed;
     /// <summary>경기가 막 끝난 순간 (결과 글자가 나오기 전). 여기서 저장하면 글자를 보다가 꺼도 결과가 남는다</summary>
     public Action Finished;
+    /// <summary>경기 도중 그만뒀다 (Esc 두 번). done 은 불리지 않고 아무것도 기록되지 않는다</summary>
+    public Action Quitted;
+    float quitT;
     LeagueMatch Match => Game as LeagueMatch;
 
     Transform ball, thighL, thighR, shinL, shinR, footL, footR, armL, armR, foreL, foreR;
@@ -149,7 +152,7 @@ public class FreeThrowView : MonoBehaviour
         PlaceCamera(1);
 
         charge = gameObject.AddComponent<AudioSource>();
-        charge.clip = ChargeClip();
+        charge.clip = chargeClip ? chargeClip : chargeClip = ChargeClip();
         charge.loop = true;
         charge.playOnAwake = false;
         charge.volume = 0;
@@ -179,6 +182,16 @@ public class FreeThrowView : MonoBehaviour
         UpdateInfo();
     }
 
+    /// <summary>경기 그만두기: 결과 없이 닫는다</summary>
+    public void Quit()
+    {
+        if (!Open || Match == null || endTimer >= 0) return;
+        var then = Quitted;
+        big.text = "";
+        Close();
+        then?.Invoke();
+    }
+
     void Close()
     {
         Open = false;
@@ -194,6 +207,8 @@ public class FreeThrowView : MonoBehaviour
         mine = rival = act = leaving = null;
         Landed = null;
         Finished = null;
+        Quitted = null;
+        quitT = 0;
         root.gameObject.SetActive(false);
         Game = null;
     }
@@ -284,6 +299,14 @@ public class FreeThrowView : MonoBehaviour
     {
         if (!Open || Game == null) return;
         float dt = Mathf.Min(Time.deltaTime, 0.1f);
+        if (quitT > 0) { quitT -= dt; if (quitT <= 0) result.text = ""; }
+        if (Match != null && endTimer < 0 && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+        {
+            if (quitT > 0) { Quit(); return; }
+            quitT = 3;
+            result.text = "<size=30>Esc를 한 번 더 누르면 그만둬요\n(오늘 다시 할 수 있어요)</size>";
+            result.color = UiKit.Ink;
+        }
         if (countdown > 0)
         {
             countdown -= dt;
@@ -662,6 +685,8 @@ public class FreeThrowView : MonoBehaviour
         tex.Apply(true);
         return tex;
     }
+
+    static AudioClip chargeClip;   // 한 번 만들어 계속 쓴다
 
     static AudioClip ChargeClip()
     {

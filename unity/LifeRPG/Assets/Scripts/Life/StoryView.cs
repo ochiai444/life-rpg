@@ -136,6 +136,7 @@ public partial class StoryView : MonoBehaviour
                 root.gameObject.SetActive(false);
                 yield return minigame(g => grade = g);
                 root.gameObject.SetActive(true);
+                if (Aborted) yield break;
             }
             else yield return Cue(b.Cue);
         }

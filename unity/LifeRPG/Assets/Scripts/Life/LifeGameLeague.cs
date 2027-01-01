@@ -104,6 +104,7 @@ public partial class LifeGame
             FreeThrow.Begin(match, player, match.Title, match.Help, g => { done(g); over = true; }, StorySet.LeagueRivalRig);
             FreeThrow.Landed = (rival, shot) => StorySet.LeagueReact(rival, shot.Made);
             FreeThrow.Finished = () => { Session.FinishLeagueMatch(match); Persist(); };   // 결과 글자나 마무리 장면을 보다가 꺼도 남는다
+            FreeThrow.Quitted = () => { Story.Abort(); over = true; };
             while (!over) yield return null;
             Face();
         }

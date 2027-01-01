@@ -125,6 +125,22 @@ public static class CheckLeague
             bool same = SaveData.FromJson(before).League.ToObject().SequenceEqual(G.Session.League.ToObject()) && G.Session.C.Turn == 4;
             Log($"{(same && Where() == was && G.Session.LeagueNext != null ? "ok  " : "FAIL")} 경기 전에 그만두기: 그대로 {same}, 사람 제자리 {Where() == was}");
 
+            // 경기 도중 그만두기 (Esc 두 번과 같은 길)
+            await Start(s => s.League.Invited = true);
+            before = G.Session.Save.ToJson(); was = Where();
+            G.FreeThrow.Auto = true;
+            await Menu("경기하러 가기");
+            for (int i = 0; i < 3000 && !(G.FreeThrow.Open && G.FreeThrow.Game is { Shot: >= 3 }); i++)
+            {
+                if (G.Story.Waiting == "choose") G.Story.Pick(0); else if (G.Story.Waiting != "") G.Story.Advance();
+                await Task.Delay(15);
+            }
+            bool mid = G.FreeThrow.Open;
+            G.FreeThrow.Quit();
+            await Settle();
+            same = SaveData.FromJson(before).League.ToObject().SequenceEqual(G.Session.League.ToObject()) && G.Session.C.Turn == 4;
+            Log($"{(mid && same && !G.FreeThrow.Open && Where() == was && G.Session.LeagueNext != null ? "ok  " : "FAIL")} 경기 도중 그만두기: 도중 {mid}, 그대로 {same}, 사람 제자리 {Where() == was}");
+
             await Start(s => { s.League.Invited = true; s.StoryActive = "high-q2"; s.StoryStep = 1; });
             string step = G.Session.ActiveStep.Id; was = Where();
             G.FreeThrow.Auto = true; G.FreeThrow.AutoError = 0.006f;
@@ -132,6 +148,22 @@ public static class CheckLeague
             await Scene("quest");
             await Settle();
             Log($"{(G.Session.League.Won == 1 && G.Session.ActiveStory?.Id == "high-q2" && G.Session.ActiveStep.Id == step && Where() == was ? "ok  " : "FAIL")} 의뢰 중에 경기 (응원은 엄마뿐): 의뢰 {G.Session.ActiveStory?.Id}/{G.Session.ActiveStep?.Id}, 사람 제자리 {Where() == was}\n    {was}\n    {Where()}");
+
+            // 친한 사람이 모두 응원석에 온 채로, 청소하던 의뢰 중에
+            await Start(s => { s.League.Invited = true; s.StoryActive = "high-q1"; s.StoryStep = 3; foreach (var id in new[] { "yuna", "jiho", "seoyeon", "baker", "cafe", "librarian", "grandma" }) s.Hearts[id] = 5; });
+            step = G.Session.ActiveStep.Id; was = Where();
+            G.FreeThrow.Auto = true;
+            await Menu("경기하러 가기");
+            await Scene("quest2");
+            await Settle();
+            string left = string.Join(",", UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).Where(t => t.name.StartsWith("League")).Select(t => t.name));
+            Log($"{(G.Session.League.Won == 1 && G.Session.ActiveStory?.Id == "high-q1" && G.Session.ActiveStep.Id == step && Where() == was && left == "" ? "ok  " : "FAIL")} 의뢰 중에 경기 (모두 응원): 의뢰 {G.Session.ActiveStory?.Id}/{G.Session.ActiveStep?.Id}, 사람 제자리 {Where() == was}, 남은 꾸밈 '{left}'");
+
+            // 시작할 의뢰가 기다릴 때도 대회 안내가 보인다
+            await Start(s => { s.League.Invited = true; s.League.Played = s.League.Won = 1; s.Hearts["yuna"] = s.Hearts["coach"] = 10; });
+            await Task.Delay(300);
+            string Field(string n) => typeof(LifeGame).GetField(n, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(G) as string;
+            Log($"{((Field("goalNow") + Field("goalOther")).Contains("나이트 리그") ? "ok  " : "FAIL")} 안내 (기다리는 의뢰 {G.Session.StoryToStart()?.Id}): {Field("goalNow")} / {Field("goalOther")}");
 
             // 대회를 하다 말고 졸업
             G.FreeThrow.Auto = false;

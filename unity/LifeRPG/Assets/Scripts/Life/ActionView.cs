@@ -111,6 +111,7 @@ public class ActionView : MonoBehaviour
     // ---------------- 시작과 끝 ----------------
     public void Begin(Minigame game, PlayerController player, string titleText, string helpText, Action<Grade> done)
     {
+        if (game is CollectGame) helpText = helpText.Replace("공원을", "농구장을");   // 설명은 웹판과 함께 쓰고, 여기 무대는 농구장이다
         Game = game;
         pc = player;
         onDone = done;
