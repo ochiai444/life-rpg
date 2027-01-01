@@ -14,10 +14,12 @@ public partial class StoryStage
         ["마이크를 소매 속 밴드에"] = "black",
         ["자막이 소리 나는 자리에"] = "sounds|스피커 잡음. 의자. 기침. 숨소리",
         ["스피커 잡음을 줄인다"] = "mute:hiss,chair",
+        ["객석 어딘가에서 웃음이"] = "laugh",
         ["다른 소리를 모두"] = "mute:cough,breath+silence",
         ["짝. …짝짝. 아주"] = "clap",
         ["빛이 돌아온다. 지호는"] = "light-back",
         ["지호가 마이크를 도로"] = "mic-back",
+        ["지호가 손가락으로 마이크를"] = "mic-tap",
         ["지호가 신청서를 편다"] = "card:form2",
         ["조명이 저녁으로 바뀐다. 축제"] = "festival|축제 날 저녁. 맨 앞줄에 엄마가 와 있다",
         ["지호의 첫 소절 차례"] = "freeze",
@@ -191,15 +193,20 @@ public partial class StoryStage
             case "sounds":
                 View.Sounds(("hiss", "스피커 잡음", -560, 230), ("chair", "의자 끄는 소리", 520, 60), ("cough", "기침", -340, -70), ("breath", "숨소리", 60, 250));
                 break;
+            // 어느 쪽에서 났는지는 바로 뒤에 묻는다. 그래서 화면에는 자리를 보여 주지 않는다
+            case "laugh": Sfx.I?.Play("laugh", 0.7f); yield return new WaitForSeconds(2.6f); break;
             case "silence": yield return new WaitForSeconds(1.6f); break;
             case "clap":
                 View.Sounds();
                 Sfx.I?.Play("clap", 0.6f);
                 // 맨 뒤 어딘가의 작은 빛. 얼굴은 없다
                 View.Light("clap", 330, 130, 150, new Color(1f, 0.8f, 0.5f), 0.4f);
-                foreach (float wait in new[] { 0.05f, 1.05f, 0.32f }) { yield return new WaitForSeconds(wait); View.Pulse("clap"); }
+            {
+                float from = Time.time;
+                foreach (float at in StorySounds.ClapBeat) { while (Time.time - from < at) yield return null; View.Pulse("clap"); }
                 yield return new WaitForSeconds(0.6f);
                 break;
+            }
             case "light-back":
                 View.Sounds();
                 View.LightsOff();
@@ -208,7 +215,47 @@ public partial class StoryStage
                 yield return new WaitForSeconds(1.2f);
                 Sfx.I?.Music(true);
                 break;
-            case "mic-back": Bow(minjun, 14); if (micStand) micStand.gameObject.SetActive(true); break;
+            case "mic-back":
+                // 스탠드에 꽂지 않고 손에 들고 귀에 대 본다
+                GrabMic();
+                yield return PoseMic(1, 1, 14, 0.5f);
+                yield return new WaitForSeconds(1.3f);
+                yield return PoseMic(1, 0, 14, 0.5f);
+                break;
+            case "mic-tap":
+            {
+                // 회상에서 들은 박수와 같은 박자. 두드릴 때마다 지호의 고개가 살짝 내려간다
+                GrabMic();
+                yield return PoseMic(1, 0, 14, 0.35f);
+                // 마이크와 두드리는 손이 보이게 객석 쪽으로 반쯤 돌아선다
+                var facing = minjun.rotation;
+                var open = facing * Quaternion.Euler(0, -48, 0);
+                for (float t = 0; t < 1; t += Time.deltaTime / 0.45f) { float k = Mathf.SmoothStep(0, 1, t); tapArm = k; minjun.rotation = Quaternion.Slerp(facing, open, k); yield return null; }
+                tapArm = 1;
+                minjun.rotation = open;
+                Sfx.I?.Play("mic-tap", 0.8f);
+                float from = Time.time;
+                for (float t = 0; t < 1.9f; t = Time.time - from)
+                {
+                    float lift = 1, nod = 0;
+                    foreach (float at in StorySounds.ClapBeat)
+                    {
+                        float d = t - at;
+                        lift = Mathf.Min(lift, d < 0 ? -d / 0.12f : (d - 0.03f) / 0.16f);   // 소리가 나는 순간에 손끝이 닿는다
+                        if (d > -0.08f && d < 0.24f) nod = Mathf.Max(nod, Mathf.Sin((d + 0.08f) / 0.32f * Mathf.PI));
+                    }
+                    tapLift = Mathf.SmoothStep(0, 1, lift);
+                    Bow(minjun, 14 + 6 * nod);
+                    yield return null;
+                }
+                // 지호가 다시 돌아보면 주인공이 고개를 끄덕인다
+                for (float t = 0; t < 1; t += Time.deltaTime / 0.45f) { float k = Mathf.SmoothStep(0, 1, t); tapArm = 1 - k; minjun.rotation = Quaternion.Slerp(open, facing, k); yield return null; }
+                tapArm = 0;
+                minjun.rotation = facing;
+                for (float t = 0; t < 1; t += Time.deltaTime / 0.7f) { Bow(Hero, 20 * Mathf.Sin(t * Mathf.PI)); yield return null; }
+                Bow(Hero, 0);
+                break;
+            }
             case "festival": Sfx.I?.Play("applause", 0.25f); cheer = 1.2f; break;
             case "freeze":
                 Sfx.I?.Music(false);
@@ -277,8 +324,52 @@ public partial class StoryStage
     /// <summary>노래에 맞춰 고개를 살짝 흔든다</summary>
     void Swing(float k) => swing = k;
 
+    // ---- 손에 든 마이크: 왼손으로 들고 (귀에 대거나 가슴 앞), 오른손으로 두드린다. 피규어에 이런 동작이 없어서 팔뼈를 직접 돌린다 ----
+    Transform handMic, upL, foL, upR, foR;
+    float micHold, micEar, tapArm, tapLift = 1, micBow;
+
+    void GrabMic()
+    {
+        if (handMic || !minjunRig || !minjunRig.handL) return;
+        if (micStand) micStand.gameObject.SetActive(false);
+        upL = Deep(minjun, "UpperArm.L"); foL = Deep(minjun, "Forearm.L"); upR = Deep(minjun, "UpperArm.R"); foR = Deep(minjun, "Forearm.R");
+        handMic = Group(minjunRig.handL, "Mic In Hand", new Vector3(0, -0.075f, 0));
+        Round(PrimitiveType.Cylinder, handMic, new Vector3(0, 0, 0.06f), new Vector3(0.05f, 0.11f, 0.05f), 0x2A2F37).localRotation = Quaternion.Euler(90, 0, 0);
+        Round(PrimitiveType.Sphere, handMic, new Vector3(0, 0, 0.2f), new Vector3(0.12f, 0.12f, 0.13f), 0x6A7180);
+        micHold = micEar = tapArm = 0;
+        tapLift = 1;
+        micBow = 0;
+    }
+
+    /// <summary>마이크를 드는 팔과 고개를 seconds 동안 부드럽게 옮긴다. ear 1 은 귀, 0 은 가슴 앞</summary>
+    IEnumerator PoseMic(float hold, float ear, float bow, float seconds)
+    {
+        float h0 = micHold, e0 = micEar, b0 = micBow;
+        for (float t = 0; t < 1; t += Time.deltaTime / seconds)
+        {
+            float k = Mathf.SmoothStep(0, 1, t);
+            micHold = Mathf.Lerp(h0, hold, k); micEar = Mathf.Lerp(e0, ear, k); micBow = Mathf.Lerp(b0, bow, k);
+            Bow(minjun, micBow);
+            yield return null;
+        }
+        micHold = hold; micEar = ear; micBow = bow;
+        Bow(minjun, bow);
+    }
+
+    void LateMic()
+    {
+        if (!handMic || !upL || !foL || !upR || !foR) return;
+        var up = Quaternion.Slerp(Quaternion.Euler(-32, 30, 0), Quaternion.Euler(-20, 0, -142), micEar);
+        var fo = Quaternion.Slerp(Quaternion.Euler(-50, 0, 0), Quaternion.Euler(-30, 0, 30), micEar);
+        upL.localRotation = Quaternion.Slerp(upL.localRotation, up, micHold);
+        foL.localRotation = Quaternion.Slerp(foL.localRotation, fo, micHold);
+        upR.localRotation = Quaternion.Slerp(upR.localRotation, Quaternion.Euler(-62, -51 + 38 * tapLift, 0), tapArm);
+        foR.localRotation = Quaternion.Slerp(foR.localRotation, Quaternion.Euler(-48, 0, 0), tapArm);
+    }
+
     void LateMiddle()
     {
+        LateMic();
         if (swing > 0 && minjunRig && minjunRig.head) minjunRig.head.localRotation *= Quaternion.Euler(0, 0, Mathf.Sin(Time.time * 3.7f) * 7 * swing);
         cheer = Mathf.Max(0, cheer - Time.deltaTime);
         for (int i = 0; i < crowd.Count; i++)
@@ -289,6 +380,8 @@ public partial class StoryStage
     {
         swing = 0;
         cheer = 0;
+        if (handMic) Destroy(handMic.gameObject);
+        handMic = null;
         if (micStand) micStand.gameObject.SetActive(true);
         if (placard) Destroy(placard.gameObject);
         placard = null;

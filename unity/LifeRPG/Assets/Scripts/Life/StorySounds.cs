@@ -7,6 +7,8 @@ using UnityEngine;
 public static class StorySounds
 {
     const int Rate = 44100;
+    /// <summary>작년 무대의 박수: 짝. …짝짝. (초) 지호가 마이크를 두드리는 박자와 화면의 빛 · 손도 이것을 쓴다</summary>
+    public static readonly float[] ClapBeat = { 0.05f, 1.1f, 1.42f };
 
     /// <summary>이름에 맞는 소리 (모르는 이름이면 null)</summary>
     public static AudioClip Make(string name)
@@ -20,7 +22,23 @@ public static class StorySounds
             case "stick": return Hits(name, 0.2f, new[] { 0f }, new[] { 1f }, t => (Sin(1900, t) + 0.6f * Sin(3300, t)) * Mathf.Exp(-t * 60) * 0.45f);
             // 타닥, 탁: 두 번은 빠르게, 한 번은 늦게 (박자가 어긋난 발소리)
             case "step": return Hits(name, 1.2f, new[] { 0.02f, 0.17f, 0.72f }, new[] { 0.8f, 0.65f, 1f }, t => (Sin(120, t) + 0.5f * Sin(260, t) + 0.8f * Rnd() * Mathf.Exp(-t * 40)) * Mathf.Exp(-t * 26) * 0.5f);
-            case "clap": return Hits(name, 2.4f, new[] { 0.05f, 1.1f, 1.42f }, new[] { 0.7f, 0.8f, 1f }, t => Rnd() * Mathf.Exp(-t * 55) * 0.5f);
+            case "clap": return Hits(name, 2.4f, ClapBeat, new[] { 0.7f, 0.8f, 1f }, t => Rnd() * Mathf.Exp(-t * 55) * 0.5f);
+            case "mic-tap": return Hits(name, 1.9f, ClapBeat, new[] { 0.7f, 0.8f, 1f }, t => (Sin(165 - 120 * t, t) + 0.4f * Sin(330, t) + 0.5f * Rnd() * Mathf.Exp(-t * 90)) * Mathf.Exp(-t * 32) * 0.55f);   // 손가락으로 마이크 두드리기
+            case "laugh":   // 한 명이 터뜨리고, 옆에서 한 명이 더 웃는다. 그러다 뚝 끊긴다
+            {
+                float lp = 0;
+                float Ha(float t, float at, int n, float hz)
+                {
+                    float sum = 0;
+                    for (int k = 0; k < n; k++)
+                    {
+                        float env = Env(t, at + k * 0.19f, 0.15f), f = hz * (1 - 0.045f * k);
+                        if (env > 0) sum += env * (1 - 0.1f * k) * (Sin(f, t) + 0.6f * Sin(f * 2, t) + 0.45f * Sin(f * 3, t) + 0.2f * Sin(f * 4, t) + lp * 0.9f);
+                    }
+                    return sum;
+                }
+                return Clip(name, 2.4f, (d, i, t) => { lp += (Rnd() - lp) * 0.4f; return (Ha(t, 0.05f, 6, 270) + 0.85f * Ha(t, 1.0f, 6, 350)) * 0.16f; });
+            }
             case "cry":    // 멀리서 들리는 아기 울음 두 번
                 return Clip(name, 1.8f, (d, i, t) => (Sin(430 + 60 * Mathf.Sin(t * 5), t) + 0.4f * Sin(860, t)) * (Env(t, 0.05f, 0.7f) + Env(t, 0.95f, 0.75f)) * 0.16f);
             case "dial": return Clip(name, 0.6f, (d, i, t) => (Rnd() * 0.5f + Sin(820, t) * 0.4f) * (Mathf.Repeat(t * 22, 1) < 0.25f ? 1 : 0.05f) * Env(t, 0, 0.55f) * 0.35f);   // 번호판이 돌아가는 소리
