@@ -157,19 +157,19 @@ namespace LifeRpg.Tests
         [Test] public void 카메라_시점과_마우스_설정을_저장하고_다시_읽는다()
         {
             var a = SaveData.FreshRun("하늘");
-            a.Camera.View = CameraView.Second;
+            a.Camera.View = CameraView.First;
             a.Camera.ZoomFar = 1.3;
             a.Camera.InvertY = true;
             a.Camera.StepSensitivity(1);
             store.Save(a);
             var c = store.Load().Data.Camera;
-            Assert.AreEqual(CameraView.Second, c.View);
+            Assert.AreEqual(CameraView.First, c.View);
             Assert.AreEqual(1.3, c.ZoomFar, 1e-9);
             Assert.AreEqual(1.2, c.Sensitivity, 1e-9);
             Assert.IsTrue(c.InvertY);
             // 새 게임을 해도 설정은 남고, 서로 다른 객체다
             var b = SaveData.FreshRun("새", "male-a", a);
-            Assert.AreEqual(CameraView.Second, b.Camera.View);
+            Assert.AreEqual(CameraView.First, b.Camera.View);
             Assert.AreNotSame(a.Camera, b.Camera);
         }
 
@@ -190,12 +190,22 @@ namespace LifeRpg.Tests
             Assert.AreEqual(1, bad.ZoomNear);
         }
 
-        [Test] public void 시점은_네_가지를_돌아_처음으로_온다()
+        [Test] public void 없어진_2인칭으로_저장한_파일은_3인칭_가까이로_열린다()
+        {
+            var c = SaveData.FromJson("{\"settings\":{\"camera\":{\"view\":\"second\",\"zoomFar\":1.3,\"sensitivity\":1.4,\"invertY\":true}}}").Camera;
+            Assert.AreEqual(CameraView.Near, c.View);
+            Assert.AreEqual(1.3, c.ZoomFar, 1e-9);
+            Assert.AreEqual(1.4, c.Sensitivity, 1e-9);
+            Assert.IsTrue(c.InvertY);
+            Assert.AreEqual("near", c.ToObject()["view"]);
+        }
+
+        [Test] public void 시점은_세_가지를_돌아_처음으로_온다()
         {
             var v = CameraView.Near;
             var seen = new System.Collections.Generic.List<CameraView>();
-            for (int i = 0; i < 4; i++) { v = CameraPrefs.Next(v); seen.Add(v); }
-            CollectionAssert.AreEqual(new[] { CameraView.Far, CameraView.First, CameraView.Second, CameraView.Near }, seen);
+            for (int i = 0; i < 3; i++) { v = CameraPrefs.Next(v); seen.Add(v); }
+            CollectionAssert.AreEqual(new[] { CameraView.Far, CameraView.First, CameraView.Near }, seen);
         }
 
         [Test] public void 학점은_1에서_30_정수()

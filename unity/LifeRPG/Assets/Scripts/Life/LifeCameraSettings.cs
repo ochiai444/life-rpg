@@ -32,11 +32,6 @@ public class LifeCameraSettings : ScriptableObject
     [Tooltip("내려다볼수록 눈을 앞으로 내미는 정도 (몸통 캡슐 안에서, 1 이면 캡슐 앞끝까지). 목 윗면 대신 옷 앞과 발이 보이게")] [Range(0, 1)] public float firstLean = 0.8f;
     [Tooltip("걸을 때 머리 움직임을 얼마나 따라갈지 (0 이면 흔들림 없음)")] public float firstBob = 0.2f;
 
-    [Header("2인칭 (앞에서 주인공을 본다)")]
-    [Tooltip("축에서 카메라까지 거리 (m)")] public float secondDistance = 3.4f;
-    [Tooltip("발에서 바라보는 축까지 높이 (m)")] public float secondPivotHeight = 1.05f;
-    public float secondPitch = 6f, secondFieldOfView = 48f;
-
     [Header("회전")]
     [Tooltip("처음 내려다보는 각도 (도)")] public float startPitch = 14f;
     public float minPitch = -25f, maxPitch = 55f;

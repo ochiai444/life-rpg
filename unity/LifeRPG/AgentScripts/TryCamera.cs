@@ -1,7 +1,7 @@
 // 본편 카메라를 바로 해 보기 · 검사 (에디터 Play 모드에서만, Life 씬):
 //   unity command editor.playmode start --project-path .
 //   unity command script run --file AgentScripts/TryCamera.cs --entry TryCamera.Go --args '["high","near"]' --project-path .
-// 시기: baby kinder elementary middle high university, 시점: near far first second
+// 시기: baby kinder elementary middle high university, 시점: near far first
 // 원래 저장(save.json)은 건드리지 않는다: 이 판은 임시 폴더(Temp/life-camera-save)에 저장한다.
 using System.IO;
 using System.Threading.Tasks;
@@ -26,7 +26,7 @@ public static class TryCamera
         g.Begin(save);
         await Task.Delay(700);
         while (g.CardsOpen) { g.NextCard(); await Task.Delay(100); }
-        return $"준비됨: {g.Session.Stage.Name} Lv.{Rules.Level(g.Session.C)}, {CameraPrefs.Names[v]}. 저장: {g.Store.PathMain}";
+        return $"준비됨: {g.Session.Stage.Name} Lv.{Rules.Level(g.Session.C)}, 시점 {view}. 저장: {g.Store.PathMain}";
     }
 
     public static void UseTempSave(LifeGame g)

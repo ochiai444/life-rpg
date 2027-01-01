@@ -3,6 +3,8 @@
 //   … CheckCamera.Walls (--args '["baby"]') : 벽 가까이 여러 자리 · 방향에서 카메라가 벽 속이거나 벽 너머인지
 //   … CheckCamera.Turn (--args '["baby"]') : 벽 앞에서 천천히 한 바퀴 돌 때 몸이 사라지는 프레임과 어깨가 바뀌는 횟수 (예전 방식과 비교)
 //   … CheckCamera.Scenes : 1인칭으로 말 걸기 · 줍기 · 게시판 · 전용 카메라(대화 · 책 · 자유투 · 이야기) 뒤에 돌아오는지
+//   … CheckCamera.Pointer : Alt · 클릭 · 창 전환 · 메뉴 뒤에 커서가 풀리고 잠기는 규칙. 커서가 풀려 있으면 마우스로 시점이 안 도는지
+// 마우스는 커서가 잠겨야 먹으므로 에디터 창이 앞에 있어야 한다 (아니면 FAIL 로 알린다).
 // 원래 저장은 건드리지 않는다 (TryCamera 처럼 Temp 폴더에 저장).
 using System;
 using System.Collections.Generic;
@@ -74,16 +76,78 @@ public static class CheckCamera
         await Frames(10);
     }
 
+    static Vector2 Middle => new(Camera.main.pixelWidth * 0.5f, Camera.main.pixelHeight * 0.5f);
+    static bool Locked => Cursor.lockState == CursorLockMode.Locked && !Cursor.visible;
+    static async Task Click(Vector2 at, Vector2 jump = default)
+    {
+        InputSystem.QueueStateEvent(mouse, new MouseState { position = at }); await Frames(2);
+        InputSystem.QueueStateEvent(mouse, new MouseState { position = at, delta = jump }.WithButton(MouseButton.Left)); await Frames(2);
+        InputSystem.QueueStateEvent(mouse, new MouseState { position = at }); await Frames(3);
+    }
+    /// <summary>빈 곳을 클릭해 커서를 잠그고, 마우스가 시점에 먹을 때까지 기다린다</summary>
+    static async Task Grab()
+    {
+        if (!Locked) await Click(Middle);
+        for (int i = 0; i < 60 && !L.MouseLook; i++) await Frames(1);
+        if (!L.MouseLook) throw new Exception("커서가 잠기지 않음 (에디터 창을 앞에 두세요. 앞에 있음: " + Application.isFocused + ")");
+    }
+
+    public static Task<string> Pointer() => Run(async () =>
+    {
+        await Start("high", CameraView.Near); await Grab();
+        Ok(Locked, "빈 곳을 클릭하면 잠긴다");
+        async Task<bool> Still(string why)
+        {
+            float y = L.Yaw, p = L.Pitch; double z = L.Prefs.ZoomNear;
+            await Move(new Vector2(300, 120), 1); await Move(new Vector2(-90, 50));
+            bool ok = L.Yaw == y && L.Pitch == p && L.Prefs.ZoomNear == z && !Locked;
+            Ok(ok, why); return ok;
+        }
+        await Key(UnityEngine.InputSystem.Key.LeftAlt); await Frames(20);
+        await Still("Alt 를 눌렀다 떼도 커서가 나온 채, 마우스와 휠이 시점을 안 움직인다");
+        InputSystem.QueueStateEvent(pad, new GamepadState { rightStick = new Vector2(1, 0) }); float yaw = L.Yaw; await Frames(12);
+        InputSystem.QueueStateEvent(pad, new GamepadState()); await Frames(3);
+        Ok(Mathf.DeltaAngle(yaw, L.Yaw) > 0.5f, "커서가 나와 있어도 게임패드 스틱은 돈다");
+        await Click(new Vector2(Middle.x, Camera.main.pixelHeight + 15)); await Still("제목 줄(화면 위쪽 밖)을 클릭해도 안 잠긴다");
+        await Click(new Vector2(-5, Middle.y)); await Still("창 테두리(화면 왼쪽 밖)를 클릭해도 안 잠긴다");
+        var bag = UnityEngine.Object.FindObjectsByType<UnityEngine.UI.Button>(FindObjectsSortMode.None).First(b => b.GetComponentsInChildren<UnityEngine.UI.Text>().Any(t => t.text.Contains("가방")));
+        var c = new Vector3[4]; ((RectTransform)bag.transform).GetWorldCorners(c);
+        await Click((c[0] + c[2]) / 2); Ok(G.ModalOpen && !Locked, "가방 버튼은 눌리고 안 잠긴다");
+        await Key(UnityEngine.InputSystem.Key.Escape); await Frames(5);
+        Ok(G.State == LifeGame.Mode.Play && !Locked, "Alt 로 꺼낸 뒤 메뉴를 닫으면 커서가 그대로 나와 있다");
+        float y0 = L.Yaw, p0 = L.Pitch; var at = G.player.transform.position;
+        await Click(Middle, new Vector2(600, -400)); await Frames(3);
+        Ok(Locked && L.Yaw == y0 && L.Pitch == p0, "빈 곳을 클릭하면 다시 잠기고, 그때의 큰 이동량에 시점이 안 튄다");
+        Ok(G.State == LifeGame.Mode.Play && !G.ModalOpen && (G.player.transform.position - at).magnitude < 0.05f, "그 클릭으로 게임 행동은 없다");
+        await Grab(); y0 = L.Yaw; await Move(new Vector2(100, 0)); Ok(Mathf.Abs(Mathf.DeltaAngle(y0, L.Yaw) - 9) < 0.1f, "잠긴 뒤에는 마우스가 다시 먹는다");
+        await Key(UnityEngine.InputSystem.Key.B); bool open = G.ModalOpen && !Locked; await Key(UnityEngine.InputSystem.Key.LeftAlt);
+        await Key(UnityEngine.InputSystem.Key.Escape); await Frames(3);
+        Ok(open && Locked, "잠긴 채 연 메뉴는 닫으면 스스로 잠긴다 (메뉴 안에서 누른 Alt 는 치지 않는다)");
+        typeof(LifeCamera).GetMethod("OnApplicationFocus", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(L, new object[] { false }); await Frames(20);
+        await Still("다른 창에 갔다 오면 안 잠긴 채로 있다 (창 전환 신호를 흉내 냄)");
+        await Click(new Vector2(Middle.x, Camera.main.pixelHeight + 15)); await Still("돌아와 제목 줄을 눌러도 안 잠긴다");
+        await Click(Middle); Ok(Locked, "돌아와 게임 화면을 누르면 잠긴다");
+        foreach (bool freed in new[] { false, true })
+        {
+            await Grab(); if (freed) await Key(UnityEngine.InputSystem.Key.LeftAlt);
+            typeof(LifeGame).GetMethod("StartTalk", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public).Invoke(G, new object[] { "stage", new List<ResidentStory>() });
+            await Frames(8); bool talk = G.Talk.Open && !Locked;
+            await Click(Middle); await Key(UnityEngine.InputSystem.Key.Escape);
+            for (int i = 0; i < 400 && G.State != LifeGame.Mode.Play; i++) { while (G.CardsOpen) { G.NextCard(); await Frames(2); } await Frames(2); }
+            await Frames(4); Ok(talk && Locked == !freed, freed ? "Alt 로 꺼낸 뒤의 대화가 끝나면 그대로 나와 있다" : "대화가 끝나면 스스로 잠긴다");
+        }
+    });
+
     static SkinnedMeshRenderer[] Skins => G.player.hero.GetComponentsInChildren<SkinnedMeshRenderer>();
     static bool HeadHidden => Skins.Any(r => r.name.Contains("no head")) && Skins.Any(r => r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly);
     static bool Normal => Skins.Length == 1 && Skins[0].shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.On;
 
     public static Task<string> Controls() => Run(async () =>
     {
-        await Start("high", CameraView.Near);
+        await Start("high", CameraView.Near); await Grab();
         var names = new List<CameraView>();
-        for (int i = 0; i < 4; i++) { await Key(UnityEngine.InputSystem.Key.V); names.Add(L.View); }
-        Ok(names.SequenceEqual(new[] { CameraView.Far, CameraView.First, CameraView.Second, CameraView.Near }), "V 순서: " + string.Join(" → ", names));
+        for (int i = 0; i < 3; i++) { await Key(UnityEngine.InputSystem.Key.V); names.Add(L.View); }
+        Ok(names.SequenceEqual(new[] { CameraView.Far, CameraView.First, CameraView.Near }), "V 순서: " + string.Join(" → ", names));
         InputSystem.QueueStateEvent(pad, new GamepadState(GamepadButton.Select)); await Frames(3);
         InputSystem.QueueStateEvent(pad, new GamepadState()); await Frames(3);
         Ok(L.View == CameraView.Far, "게임패드 Select → " + L.View);
@@ -99,19 +163,14 @@ public static class CheckCamera
         L.Prefs.InvertY = true; L.Prefs.Sensitivity = 2; y = L.Yaw; p = L.Pitch;
         await Move(new Vector2(100, 40));
         Ok(Mathf.Abs(Mathf.DeltaAngle(y, L.Yaw) - 18) < 0.1f && L.Pitch > p, $"감도 2 · 반전: 옆 {Mathf.DeltaAngle(y, L.Yaw):F1}°, 위 {p - L.Pitch:F1}°");
-        L.Prefs.InvertY = false; L.Prefs.Sensitivity = 1; y = L.Yaw;
-        await Move(new Vector2(100, 0), 0, UnityEngine.InputSystem.Key.LeftAlt);
-        Ok(Mathf.Abs(Mathf.DeltaAngle(y, L.Yaw)) < 0.01f && Cursor.visible && Cursor.lockState == CursorLockMode.None, "Alt: 커서가 나오고 시점은 멈춤");
-        await Key();
-        if (Application.isFocused) Ok(Cursor.lockState == CursorLockMode.Locked, "Alt 를 떼면 커서 잠김");
-        else log.Add("  --  에디터가 앞에 없어 커서 잠금은 건너뜀");
+        L.Prefs.InvertY = false; L.Prefs.Sensitivity = 1;
         await Key(UnityEngine.InputSystem.Key.B); y = L.Yaw;
         bool open = G.ModalOpen, cur = Cursor.visible;
         await Move(new Vector2(100, 0));
         Ok(open && cur && Mathf.Abs(Mathf.DeltaAngle(y, L.Yaw)) < 0.01f, "가방: 커서가 나오고 시점은 멈춤");
         await Key(UnityEngine.InputSystem.Key.Escape);
         await Key(UnityEngine.InputSystem.Key.Escape);
-        Ok(G.ModalOpen, "Esc 메뉴 열림"); await Key(UnityEngine.InputSystem.Key.Escape);
+        Ok(G.ModalOpen, "Esc 메뉴 열림"); await Key(UnityEngine.InputSystem.Key.Escape); await Grab();
         double z = L.Prefs.ZoomNear; await Move(Vector2.zero, 1); await Move(Vector2.zero, 1);
         Ok(L.Prefs.ZoomNear < z, $"휠 위 = 가까이 {z:F2} → {L.Prefs.ZoomNear:F2}");
         for (int i = 0; i < 12; i++) await Move(Vector2.zero, -3);
@@ -130,10 +189,8 @@ public static class CheckCamera
                     var d = G.player.transform.position - a; d.y = 0; d.Normalize();
                     InputSystem.QueueStateEvent(kb, new KeyboardState()); await Frames(3);
                     float f = Vector3.Dot(d, fwd), r = Vector3.Dot(d, right);
-                    bool ok = k == UnityEngine.InputSystem.Key.D ? r > 0.95f : v == CameraView.Second ? f < -0.95f : f > 0.95f;
-                    float face = Vector3.Dot(G.player.transform.forward, -Vector3.ProjectOnPlane(cam.forward, Vector3.up).normalized);
-                    if (v == CameraView.Second) ok &= face > 0.4f;
-                    Ok(ok, $"{v} {yaw}° {label}: 화면 안쪽 {f:F2}, 오른쪽 {r:F2}" + (v == CameraView.Second ? $", 얼굴이 카메라를 봄 {face:F2}" : ""));
+                    bool ok = k == UnityEngine.InputSystem.Key.D ? r > 0.95f : f > 0.95f;
+                    Ok(ok, $"{v} {yaw}° {label}: 화면 안쪽 {f:F2}, 오른쪽 {r:F2}");
                 }
     });
 
@@ -172,7 +229,7 @@ public static class CheckCamera
 
     public static Task<string> Turn(string stage = "high") => Run(async () =>
     {
-        await Start(stage, CameraView.Near);
+        await Start(stage, CameraView.Near); await Grab();
         float s = G.player.transform.localScale.x, keep = L.settings.shoulderSwap;
         var at = WallSpots().Where((_, i) => i % 3 == 0).ToList();
         var cam = Camera.main.transform;
@@ -192,6 +249,7 @@ public static class CheckCamera
                         InputSystem.QueueStateEvent(mouse, new MouseState { delta = new Vector2(step / L.settings.lookDegPerPixel, 0) });
                         await Frames(1);
                         n++;
+                        if (!L.MouseLook) throw new Exception("도는 도중 커서가 풀림: 에디터가 뒤로 가서 잰 값이 쓸모없다");
                         if ((cam.position - G.player.hero.head.TransformPoint(0, 0.28f, 0)).magnitude < 0.62f * s) { hidden++; unseen++; } else if (!Seen(Camera.main, s)) unseen++;
                         float d = L.Side - last; last = L.Side;
                         int now = Mathf.Abs(d) < 0.002f ? dir : d > 0 ? 1 : -1;
@@ -218,12 +276,12 @@ public static class CheckCamera
         {
             L.SetView(v);
             int n = 0, inside = 0, behind = 0, tight = 0; float near = 99; string ex = "";
-            int side = 0, back = 0, unseen = 0; float most = 0;   // 2인칭이 정면에서 얼마나 돌았는지
+            int unseen = 0;
             foreach (var (p, wall) in at)
                 foreach (float a in new[] { 0f, 60f, 120f, 180f, 240f, 300f })
                 {
                     player.Teleport(p); L.Snap(s, wall + a);
-                    await Frames(v == CameraView.Second ? 14 : 2);
+                    await Frames(2);
                     n++;
                     var c = cam.transform.position; var from = player.transform.position + Vector3.up * cc.height * s * 0.6f;
                     // 가까운 자르기 면의 네 모서리까지 벽에 닿지 않아야 벽 속이 안 보인다
@@ -237,10 +295,8 @@ public static class CheckCamera
                     if (dd < 0.62f) { tight++; if (tight <= 3) ex += $" 좁음: ({p.x:F1}, {p.z:F1}) 벽 {wall:F0} yaw+{a:F0}"; }
                     near = Mathf.Min(near, dd);
                     if (v != CameraView.First && (dd < 0.62f || !Seen(cam, s))) unseen++;
-                    float turn = Mathf.Abs(Mathf.DeltaAngle(cam.transform.eulerAngles.y, wall + a + 180));
-                    if (turn > 60) side++; if (turn > 105) back++; most = Mathf.Max(most, turn);
                 }
-            Ok(inside == 0 && behind == 0, $"{stage} {v}: {n}번 중 벽에 닿음 {inside}, 벽 너머 {behind}, 너무 가까워 몸을 숨김 {tight}, 머리까지 {near:F2} m, 머리나 몸이 안 보임 {unseen}" + (v == CameraView.Second ? $", 정면에서 60° 넘게 돎 {side}, 105° 넘게(등 뒤) {back}, 최대 {most:F0}°" : "") + ex);
+            Ok(inside == 0 && behind == 0, $"{stage} {v}: {n}번 중 벽에 닿음 {inside}, 벽 너머 {behind}, 너무 가까워 몸을 숨김 {tight}, 머리까지 {near:F2} m, 머리나 몸이 안 보임 {unseen}" + ex);
         }
         L.settings.shoulderSwap = keep;
     });

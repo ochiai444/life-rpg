@@ -136,7 +136,6 @@ public partial class LifeGame
         UiKit.Label(q, "T", "📜 오늘의 퀘스트", 26, Palette.Social, TextAnchor.UpperLeft, new Vector2(0, 1), new Vector2(26, -16), new Vector2(430, 36), true);
         hudQuests = UiKit.Label(q, "List", "", 23, UiKit.Ink, TextAnchor.UpperLeft, new Vector2(0, 1), new Vector2(26, -58), new Vector2(430, 140), false, true);
 
-        BuildCameraHud();
         hudPrompt = UiKit.Label(hudRoot, "Prompt", "", 34, UiKit.Ink, TextAnchor.MiddleCenter, new Vector2(0.5f, 0), new Vector2(0, 150), new Vector2(1200, 60), true);
         hudPrompt.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.8f);
 

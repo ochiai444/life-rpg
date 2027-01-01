@@ -5,12 +5,11 @@ using System.Collections.Generic;
 namespace LifeRpg.Core
 {
     /// <summary>V 를 누를 때마다 이 순서로 바뀐다</summary>
-    public enum CameraView { Near, Far, First, Second }
+    public enum CameraView { Near, Far, First }
 
     public sealed class CameraPrefs
     {
-        public static readonly string[] Ids = { "near", "far", "first", "second" };
-        public static readonly string[] Names = { "3인칭 가까이", "3인칭 멀리", "1인칭", "2인칭" };
+        public static readonly string[] Ids = { "near", "far", "first" };
         public const double MinSensitivity = 0.2, MaxSensitivity = 3, SensitivityStep = 0.2;
         const double MinZoom = 0.3, MaxZoom = 3;
 
@@ -33,7 +32,7 @@ namespace LifeRpg.Core
             ["view"] = Ids[(int)View], ["zoomNear"] = ZoomNear, ["zoomFar"] = ZoomFar, ["sensitivity"] = Sensitivity, ["invertY"] = InvertY,
         };
 
-        /// <summary>없거나 이상한 값은 기본값으로 (예전 저장 · 웹판 저장에는 아예 없다)</summary>
+        /// <summary>없거나 이상한 값은 기본값으로 (예전 저장 · 웹판 저장에는 아예 없다. 없어진 2인칭 "second" 도 3인칭 가까이로 열린다)</summary>
         public static CameraPrefs Read(object o)
         {
             int view = Array.IndexOf(Ids, J.Str(o, "view"));

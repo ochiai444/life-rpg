@@ -41,10 +41,6 @@ public class PlayerController : MonoBehaviour
     public static System.Action UseOverride;
     /// <summary>본편(Life 씬): 이 Transform 의 수평 방향을 기준으로 움직인다 (null 이면 화면 고정 방향, 시즌 모드)</summary>
     public static Transform MoveFrame;
-    /// <summary>본편 2인칭: 카메라가 앞에서 마주 보므로 A · D 를 뒤집어 화면 왼쪽 · 오른쪽에 맞춘다 (AutoMove 는 그대로)</summary>
-    public static bool MirrorSide;
-    /// <summary>지금 수평 속도 (카메라의 걷기 흔들림 · 2인칭 몸 방향)</summary>
-    public Vector3 Velocity => velocity;
 
     void Awake()
     {
@@ -118,7 +114,6 @@ public class PlayerController : MonoBehaviour
         var g = GameLoop.I;
         bool canMove = MoveGate != null ? MoveGate() : g != null && g.State == RunState.Running && !Locked;
         Vector2 m = canMove ? (AutoMove ?? move.ReadValue<Vector2>()) : Vector2.zero;
-        if (MirrorSide && AutoMove == null) m.x = -m.x;
         Vector3 dir = new Vector3(m.x, 0, m.y);
         if (MoveFrame) dir = Quaternion.Euler(0, MoveFrame.eulerAngles.y, 0) * dir;
         if (dir.sqrMagnitude > 1) dir.Normalize();
