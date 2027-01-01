@@ -313,6 +313,18 @@ public static class BuildLife
             Cube(cols[r.Next(cols.Length)], x - w / 2 + 0.25f + (float)r.NextDouble() * (w - 0.5f), 0.42f, z - d / 2 + 0.25f + (float)r.NextDouble() * (d - 0.5f), 0.16f, 0.16f, 0.16f);
     }
 
+    /// <summary>멀리 보이는 높은 건물: 낮에는 하늘빛 유리, 저녁에는 드문드문 켜진 창</summary>
+    static void Tower(float x, float z, float w, float h, float d, int wall, int seed)
+    {
+        Cube(wall, x, h / 2, z, w, h, d, true); Cube(0x2A2F37, x, h + 0.15f, z, w + 0.3f, 0.3f, d + 0.3f); Cube(Darker(wall), x + w * 0.2f, h + 0.9f, z, w * 0.3f, 1.3f, d * 0.4f);
+        int k = seed * 37;
+        for (float y = 1.9f; y < h - 0.9f; y += 2.2f)
+        {
+            Cube(Darker(wall), x, y - 1.05f, z + d / 2 + 0.02f, w, 0.14f, 0.08f);
+            for (float wx = x - w / 2 + 1.1f; wx <= x + w / 2 - 0.9f; wx += 1.56f) { float q = Hash(k++, seed, 71); CubeM(q < 0.42f ? Pane(k % 3) : Dark, wx, y, z + d / 2 + 0.03f, 0.95f, 1.15f, 0.05f); }
+        }
+    }
+
     /// <summary>건물: 몸통 + 불 켜진 창문 (웹의 KayKit 건물 대신 블록)</summary>
     static void Building(float x, float z, float w, float h, float d, int wall, System.Random r)
     {
@@ -366,19 +378,18 @@ public static class BuildLife
         Cube(0x4B4560, 40, 0.03f, 17, 16, 0.03f, 12);
         Area("Roads", Roads);
         // 북쪽 배경 건물 (웹 -z = Unity 화면 위쪽)
-        for (int i = 0; i < 10; i++)
+        Area("Skyline", () =>
         {
-            float x = -54 + i * 12;
-            if (Mathf.Abs(x) < 10) continue;
-            Building(x, -60, 10, 10 + (float)r.NextDouble() * 10, 8, new[] { 0x2B303A, 0x39414D, 0x4B4E5E }[i % 3], r);
-        }
+            for (int i = 0; i < 10; i++)
+            {
+                float x = -54 + i * 12;
+                if (Mathf.Abs(x) < 10) continue;
+                Tower(x, -60, 10, 10 + (float)r.NextDouble() * 10, 8, new[] { 0x4A5568, 0x5C6472, 0x6A5F6E }[i % 3], i);
+            }
+        });
         // 학교 앞: 학교 건물 · 문 · 울타리 · 책상(지능) / 대학: 컴퓨터(성적)
-        Building(0, -38, 20, 12, 10, 0x5A3A3A, r);
+        Area("School", SchoolArea);
         var placeSign = Sign("햇살 유치원", 0, 3.7f, -25, 8.4f, 1.1f);
-        foreach (float gx in new[] { -4.4f, 4.4f }) Cube(0x785A46, gx, 1.8f, -25, 0.4f, 3.6f, 0.4f, true);
-        Fence(-12.5f, -25, -5.2f);
-        Fence(5.2f, -25, 22);
-        foreach (float x in new[] { -11.5f, 16f }) Tree(x, -30, 1.1f);
         Cube(0x8B5E3C, 0, 0.72f, -19, 1.8f, 0.08f, 1.0f, true);
         Cube(0x8B5E3C, 0, 0.36f, -19, 1.6f, 0.72f, 0.1f);
         Cube(0x28282E, 0, 1.15f, -19.3f, 1.0f, 0.65f, 0.06f);
@@ -2181,7 +2192,7 @@ public static class BuildLife
             for (int i = 0; i < 7; i++) Cube(0x1E2128, s * 3.85f, 1.15f, -25.5f - i * 0.28f, 0.05f, 2.0f, 0.05f);
             foreach (float y in new[] { 0.3f, 1.2f, 2.0f }) Cube(0x1E2128, s * 3.85f, y, -26.35f, 0.06f, 0.07f, 1.9f);
             CubeM(LampGlass, s * 4.4f, 2.5f, -24.47f, 0.24f, 0.36f, 0.12f);
-            TierLight("Gate Light", LightType.Point, s * 4.4f, 2.6f, -23.9f, 0xFFA050, 7, 4, 0); Pool(s * 4.4f, -23.6f, 0xFF8C3C, 0.36f, 2.4f);
+            TierLight("Gate Light", LightType.Point, s * 4.4f, 2.6f, -23.4f, 0xFFA050, 7, 2.2f, 0); Pool(s * 4.4f, -23.6f, 0xFF8C3C, 0.36f, 2.4f);
         }
         GardenWall(-11.9f, -25, -5, -25, 0.95f, true); GardenWall(5, -25, 24.4f, -25, 0.95f, true);
         GardenWall(-11.9f, -47.6f, -11.9f, -25, 0.95f, true, 3.8f);
@@ -2192,7 +2203,7 @@ public static class BuildLife
         // 앞마당: 등불 · 벤치 · 자전거 · 길가 나무
         Lantern(-7.5f, -14f, 3.3f, true, 0); Lantern(6.4f, -13.4f, 3.3f, false, 0); Lantern(-10.6f, -21.5f, 3.3f, false, 1); Lantern(11.1f, -21.6f, 3.3f, false, 1);
         Bench2(-8.6f, -20.8f, 90); Bench2(-10.9f, -16.8f, 90);
-        foreach (float z in new[] { -19f, -14.9f }) { Rim(Hex(0x8E7F7A, 0.3f), Box2(-12.9f, z - 0.8f, -11.3f, z + 0.8f), 0.16f, 0.2f); Ground(Hex(0x3A2A20, 0.1f), Box2(-12.8f, z - 0.7f, -11.4f, z + 0.7f), 0.12f, 1); Tree2(-12.1f, z, 0.85f, (int)-z, 0); }
+        foreach (float z in new[] { -19.4f }) { Rim(Hex(0x8E7F7A, 0.3f), Box2(-12.9f, z - 0.8f, -11.3f, z + 0.8f), 0.16f, 0.2f); Ground(Hex(0x3A2A20, 0.1f), Box2(-12.8f, z - 0.7f, -11.4f, z + 0.7f), 0.12f, 1); Tree2(-12.1f, z, 0.85f, (int)-z, 0); }
         for (int i = 0; i < 4; i++) Bike(-5.6f + i * 0.62f, -23.4f, new[] { 0xE8503A, 0x3E7CB8, 0xF2B132, 0x4B9140 }[i]);
 
         // 작은 운동장 (학교 동쪽): 트랙과 잔디 축구장
