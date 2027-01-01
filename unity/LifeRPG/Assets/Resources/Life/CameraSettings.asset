@@ -30,4 +30,5 @@ MonoBehaviour:
   damping: {x: 0.1, y: 0.25, z: 0.3}
   collisionRadius: 0.25
   dampingIntoWall: 0.05
+  shoulderSwap: 1.6
   dampingFromWall: 0.6
