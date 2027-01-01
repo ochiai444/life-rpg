@@ -1,6 +1,7 @@
 // 본편 카메라 자동 검사 (에디터 Play 모드, Life 씬). 가상 키보드 · 마우스 · 게임패드로 실제 입력처럼 움직여 본다:
 //   unity command script run --file AgentScripts/CheckCamera.cs --entry CheckCamera.Controls --timeout 120 --project-path .
 //   … CheckCamera.Walls (--args '["baby"]') : 벽 가까이 여러 자리 · 방향에서 카메라가 벽 속이거나 벽 너머인지
+//   … CheckCamera.Turn (--args '["baby"]') : 벽 앞에서 천천히 한 바퀴 돌 때 몸이 사라지는 프레임과 어깨가 바뀌는 횟수 (예전 방식과 비교)
 //   … CheckCamera.Scenes : 1인칭으로 말 걸기 · 줍기 · 게시판 · 전용 카메라(대화 · 책 · 자유투 · 이야기) 뒤에 돌아오는지
 // 원래 저장은 건드리지 않는다 (TryCamera 처럼 Temp 폴더에 저장).
 using System;
@@ -136,9 +137,20 @@ public static class CheckCamera
                 }
     });
 
-    public static Task<string> Walls(string stage = "high") => Run(async () =>
+    /// <summary>머리와 가슴이 화면 안에 있고 벽에 가리지 않는다</summary>
+    static bool Seen(Camera cam, float s)
     {
-        await Start(stage, CameraView.Near);
+        foreach (var t in new[] { G.player.hero.head.TransformPoint(0, 0.28f, 0), G.player.transform.position + Vector3.up * 0.8f * s })
+        {
+            var v = cam.WorldToViewportPoint(t); var c = cam.transform.position;
+            if (v.z < cam.nearClipPlane || v.x < 0 || v.x > 1 || v.y < 0 || v.y > 1) return false;
+            if (Physics.RaycastAll(c, t - c, (t - c).magnitude, ~0, QueryTriggerInteraction.Ignore).Any(x => !(x.collider is CharacterController))) return false;
+        }
+        return true;
+    }
+
+    static List<(Vector3 p, float yaw)> WallSpots()
+    {
         var player = G.player; var cc = player.GetComponent<CharacterController>();
         float s = player.transform.localScale.x, r = cc.radius * s;
         var center = G.InHome ? G.homeOrigin : Vector3.zero;
@@ -155,11 +167,58 @@ public static class CheckCamera
             if (!Physics.Raycast(p + Vector3.up * 0.3f, Vector3.down, 1)) continue;
             at.Add((p, Quaternion.LookRotation(-h.normal).eulerAngles.y));
         }
+        return at;
+    }
+
+    public static Task<string> Turn(string stage = "high") => Run(async () =>
+    {
+        await Start(stage, CameraView.Near);
+        float s = G.player.transform.localScale.x, keep = L.settings.shoulderSwap;
+        var at = WallSpots().Where((_, i) => i % 3 == 0).ToList();
+        var cam = Camera.main.transform;
+        try
+        {
+            foreach (float swap in new[] { 0f, keep })
+            {
+                L.settings.shoulderSwap = swap;
+                int n = 0, hidden = 0, unseen = 0, flips = 0; float jump = 0;
+                foreach (var (p, wall) in at)
+                {
+                    G.player.Teleport(p); L.Snap(s, wall); await Frames(3);
+                    float t = 0, last = L.Side; int dir = 0; var was = cam.position;
+                    while (t < 360)
+                    {
+                        float step = Mathf.Min(Time.deltaTime, 0.05f) * 150; t += step;   // 초당 150°
+                        InputSystem.QueueStateEvent(mouse, new MouseState { delta = new Vector2(step / L.settings.lookDegPerPixel, 0) });
+                        await Frames(1);
+                        n++;
+                        if ((cam.position - G.player.hero.head.TransformPoint(0, 0.28f, 0)).magnitude < 0.62f * s) { hidden++; unseen++; } else if (!Seen(Camera.main, s)) unseen++;
+                        float d = L.Side - last; last = L.Side;
+                        int now = Mathf.Abs(d) < 0.002f ? dir : d > 0 ? 1 : -1;
+                        if (now != dir) { flips++; dir = now; }
+                        jump = Mathf.Max(jump, (cam.position - was).magnitude / s); was = cam.position;
+                    }
+                    InputSystem.QueueStateEvent(mouse, new MouseState()); await Frames(2);
+                }
+                log.Add($"  --  {stage} {(swap == 0 ? "예전" : "지금")}: {at.Count}바퀴 {n}프레임 중 몸을 숨김 {hidden} ({100f * hidden / n:F1}%), 머리나 몸이 안 보임 {100f * unseen / n:F1}%, 어깨 바뀜 {flips}, 한 프레임 최대 이동 {jump:F2} m");
+            }
+        }
+        finally { L.settings.shoulderSwap = keep; }
+    });
+
+    public static Task<string> Walls(string stage = "high", float swap = -1) => Run(async () =>
+    {
+        await Start(stage, CameraView.Near);
+        float keep = L.settings.shoulderSwap; if (swap >= 0) L.settings.shoulderSwap = swap;   // 0: 어깨를 바꾸지 않던 예전 방식과 비교
+        var player = G.player; var cc = player.GetComponent<CharacterController>();
+        float s = player.transform.localScale.x;
+        var at = WallSpots();
         var cam = Camera.main;
         foreach (CameraView v in Enum.GetValues(typeof(CameraView)))
         {
             L.SetView(v);
             int n = 0, inside = 0, behind = 0, tight = 0; float near = 99; string ex = "";
+            int side = 0, back = 0, unseen = 0; float most = 0;   // 2인칭이 정면에서 얼마나 돌았는지
             foreach (var (p, wall) in at)
                 foreach (float a in new[] { 0f, 60f, 120f, 180f, 240f, 300f })
                 {
@@ -177,9 +236,13 @@ public static class CheckCamera
                     float dd = (c - G.player.hero.head.TransformPoint(0, 0.28f, 0)).magnitude / s;
                     if (dd < 0.62f) { tight++; if (tight <= 3) ex += $" 좁음: ({p.x:F1}, {p.z:F1}) 벽 {wall:F0} yaw+{a:F0}"; }
                     near = Mathf.Min(near, dd);
+                    if (v != CameraView.First && (dd < 0.62f || !Seen(cam, s))) unseen++;
+                    float turn = Mathf.Abs(Mathf.DeltaAngle(cam.transform.eulerAngles.y, wall + a + 180));
+                    if (turn > 60) side++; if (turn > 105) back++; most = Mathf.Max(most, turn);
                 }
-            Ok(inside == 0 && behind == 0, $"{stage} {v}: {n}번 중 벽에 닿음 {inside}, 벽 너머 {behind}, 너무 가까워 몸을 숨김 {tight}, 머리까지 {near:F2} m{ex}");
+            Ok(inside == 0 && behind == 0, $"{stage} {v}: {n}번 중 벽에 닿음 {inside}, 벽 너머 {behind}, 너무 가까워 몸을 숨김 {tight}, 머리까지 {near:F2} m, 머리나 몸이 안 보임 {unseen}" + (v == CameraView.Second ? $", 정면에서 60° 넘게 돎 {side}, 105° 넘게(등 뒤) {back}, 최대 {most:F0}°" : "") + ex);
         }
+        L.settings.shoulderSwap = keep;
     });
 
     static LifeSpot Spot(Func<LifeSpot, bool> f) => LifeSpot.All.FirstOrDefault(f);

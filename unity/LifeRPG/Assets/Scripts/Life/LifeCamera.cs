@@ -35,7 +35,7 @@ public class LifeCamera : MonoBehaviour
     readonly HeroHide hide = new();
     float yaw, pitch, scale = 1f, dist, swing, bodyYaw;
     float eyeY, eyeZ;
-    float swingGoal;
+    float swingGoal, side = 1, sideGoal = 1;   // side: 어깨 오프셋의 배수. 1 오른쪽, -1 왼쪽, 더 크면 더 옆으로
     bool eyeReady, swingReady, wasDedicated, locked;
     int skipLook;
     LifeCameraSettings S => settings;
@@ -130,7 +130,7 @@ public class LifeCamera : MonoBehaviour
         body.AvoidObstacles.DampingIntoCollision = View == CameraView.First ? 0 : S.dampingIntoWall;
         body.AvoidObstacles.DampingFromCollision = S.dampingFromWall;
         body.Damping = View == CameraView.First ? Vector3.zero : S.damping;
-        body.ShoulderOffset = Third ? S.shoulder * Mathf.Lerp(0.6f, 1f, Small) : Vector3.zero;
+        body.ShoulderOffset = Third ? Shoulder : Vector3.zero;
         body.VerticalArmLength = Third ? (figure ? S.figureVerticalArm : S.verticalArm) * scale : 0;
         PlayerController.MirrorSide = View == CameraView.Second;
         body.CameraDistance = dist = WantDistance;
@@ -139,6 +139,10 @@ public class LifeCamera : MonoBehaviour
         eyeReady = false;
         Cut();
     }
+
+    Vector3 Shoulder => S.shoulder * Mathf.Lerp(0.6f, 1f, Small);
+    /// <summary>지금 어깨 자리 (1 오른쪽, 음수는 왼쪽)</summary>
+    public float Side => side;
 
     float WantDistance => Mathf.Lerp(0.7f, 1f, Small) * View switch
     {
@@ -244,8 +248,49 @@ public class LifeCamera : MonoBehaviour
                 break;
             default:
                 rig.SetPositionAndRotation(p + Vector3.up * (figure ? S.figurePivotHeight : S.pivotHeight) * scale, Quaternion.Euler(pitch, yaw, 0));
+                if (!swingReady) sideGoal = 1;
+                sideGoal = FindSide();
+                side = swingReady ? Mathf.Lerp(side, sideGoal, 1 - Mathf.Exp(-8f * Time.deltaTime)) : sideGoal;
+                var o = Shoulder;
+                o.x *= side;
+                body.ShoulderOffset = o;
+                swingReady = true;
                 break;
         }
+    }
+
+    /// <summary>3인칭: 오른쪽 어깨가 벽에 막혀 몸에 붙거나 주인공이 가려지면 왼쪽 어깨로, 그래도 좁으면 더 옆으로 비켜 선다. 오른쪽이 넉넉해지면 돌아온다</summary>
+    float FindSide()
+    {
+        float min = S.shoulderSwap * scale, best = sideGoal, bestRoom = -1;
+        if (min <= 0) return 1;
+        foreach (float side in Sides)
+        {
+            float room = Room(side);
+            if (side == 1 && sideGoal != 1) room /= 1.5f;      // 돌아올 때는 더 넉넉해야 한다 (경계에서 왔다 갔다 하지 않게)
+            if (room >= min) return side;
+            if (side == sideGoal) room += 0.25f * scale;       // 비슷하면 있던 자리에 그대로
+            if (room > bestRoom) { bestRoom = room; best = side; }
+        }
+        return best;
+    }
+    static readonly float[] Sides = { 1, -1, -1.8f, 1.8f, -2.6f, 2.6f };
+
+    /// <summary>그쪽 어깨에서 뒤로 물러설 수 있는 거리. ThirdPersonFollow 와 같은 순서로 축 → 어깨 → 뒤를 훑는다. 거기서 주인공이 가려지면 좁은 것으로 친다</summary>
+    float Room(float side)
+    {
+        float r = body.AvoidObstacles.CameraRadius;
+        var root = rig.position;
+        var o = Shoulder;
+        o.x *= side;
+        var arm = frame.rotation * o + rig.rotation * Vector3.up * body.VerticalArmLength;
+        float len = arm.magnitude;
+        if (len > 0.001f && RuntimeUtility.SphereCastIgnoreTag(new Ray(root, arm / len), r * 1.05f, out var hit, len, ~0, "Player")) arm *= hit.distance / len;
+        float room = RuntimeUtility.SphereCastIgnoreTag(new Ray(root + arm, -rig.forward), r, out hit, WantDistance, ~0, "Player") ? hit.distance : WantDistance;
+        var chest = player.position + Vector3.up * 0.8f * scale;
+        var to = root + arm - rig.forward * room - chest;
+        if (RuntimeUtility.RaycastIgnoreTag(new Ray(chest, to), out hit, to.magnitude, ~0, "Player")) room *= 0.3f;
+        return room;
     }
 
     /// <summary>눈 자리: 시기마다 다른 머리 뼈 높이에서 읽는다. 걷는 흔들림은 조금만 따라간다. 몸통 캡슐 밖으로는 나가지 않아 벽을 뚫지 않는다</summary>
@@ -272,10 +317,16 @@ public class LifeCamera : MonoBehaviour
     float FindSwing(Vector3 from)
     {
         float r = body.AvoidObstacles.CameraRadius, need = WantDistance * 0.75f, best = 0, bestD = -1;
+        bool behind = false;
         float side = swingGoal < 0 ? -1 : 1;   // 비키던 쪽부터 찾아 좌우로 왔다 갔다 하지 않게
         foreach (float s in Swings)
         {
             float a = s * side;
+            if (!behind && Mathf.Abs(s) > 100)   // 여기부터는 등이 보인다: 얼굴 쪽에 웬만한 자리가 있으면 조금 가까워도 거기 선다
+            {
+                if (bestD >= WantDistance * 0.4f) return best;
+                behind = true;
+            }
             var dir = Quaternion.Euler(pitch, yaw + 180 + a, 0) * Vector3.back;
             float d = RuntimeUtility.SphereCastIgnoreTag(new Ray(from, dir), r, out var hit, WantDistance, ~0, "Player") ? hit.distance : WantDistance;
             if (d >= need) return a;

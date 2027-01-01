@@ -48,5 +48,6 @@ public class LifeCameraSettings : ScriptableObject
     [Tooltip("벽 검사 반지름 (m). 어린 단계는 몸보다 굵지 않게 줄어든다")] public float collisionRadius = 0.25f;
     [Tooltip("이보다 가까운 것은 그리지 않는다 (m). 벽 검사 반지름보다 충분히 작아야 벽 속이 안 보인다")] public float nearClip = 0.05f;
     [Tooltip("벽에 막혔을 때 당겨 오는 속도 (작을수록 빠름)")] public float dampingIntoWall = 0.05f;
+    [Tooltip("오른쪽 어깨 뒤 자리가 이보다 좁으면 (고등학생 키 기준 m) 넓은 왼쪽 어깨로 넘어간다. 0 이면 넘어가지 않는다")] public float shoulderSwap = 1.6f;
     [Tooltip("벽에서 벗어났을 때 돌아가는 속도")] public float dampingFromWall = 0.6f;
 }
