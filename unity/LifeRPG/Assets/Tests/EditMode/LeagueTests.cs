@@ -152,7 +152,7 @@ namespace LifeRpg.Tests
         [Test] public void 점수가_같으면_연장하고_언젠가는_끝난다()
         {
             var s = High(); s.AcceptLeague(); int extra = 0;
-            for (int i = 0; i < 60; i++) { var m = Play(s.StartLeagueMatch(JsRandom.FromString("e" + i)), () => (i % 3) * 0.02 - 0.06); if (m.MyPoints.Count > 5) extra++; Assert.LessOrEqual(m.MyPoints.Count, 11); }
+            for (int i = 0; i < 60; i++) { var m = Play(s.StartLeagueMatch(JsRandom.FromString("e" + i)), () => (i % 3) * 0.02 - 0.06); if (m.MyPoints.Count > 5) extra++; Assert.AreNotEqual(m.My, m.Theirs, "동점으로 끝나지 않는다"); Assert.AreEqual(m.My > m.Theirs, m.Won); }
             Assert.Greater(extra, 0);
         }
 
@@ -176,6 +176,22 @@ namespace LifeRpg.Tests
             Assert.That(low[0], Is.GreaterThan(low[1]).And.GreaterThan(low[2])); Assert.Greater(low[1], low[2]);
             for (int i = 0; i < 3; i++) Assert.That(high[i] - low[i], Is.InRange(0.01, 0.25), data.League.Rounds[i].Name);
             Assert.Greater(low[2], 0.25, "스탯이 없어도 결승을 이길 수 있다");
+        }
+
+        [Test] public void 에필로그_한_줄은_대회_기록을_따른다()
+        {
+            var oven = data.StoryEvents.Single(e => e.Id == "epilogue").Steps.SelectMany(x => x.Beats).Single(b => b.IfKind == "league");
+            string Line(Action<LeagueState> set)
+            {
+                var s = High(); set(s.League);
+                var b = oven;
+                while (b != null && b.IfKind != null) b = (s.StoryIf(b) ? b.Then : b.Else).FirstOrDefault();
+                return b?.Line;
+            }
+            StringAssert.Contains("우승컵", Line(l => { l.Won = 3; l.Played = 4; l.FinalLost = true; }));
+            StringAssert.Contains("결승 선수", Line(l => { l.Won = 2; l.Played = 3; l.FinalLost = true; }));
+            StringAssert.Contains("떨어뜨린", Line(l => l.Played = 1));
+            Assert.IsNull(Line(_ => { }), "안 했으면 아무 말도 없다");
         }
 
         [Test] public void 친한_사람이_응원하러_온다()

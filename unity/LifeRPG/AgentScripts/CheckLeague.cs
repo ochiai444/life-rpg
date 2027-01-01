@@ -77,10 +77,91 @@ public static class CheckLeague
         Log("DONE");
     }
 
+    /// <summary>겹치는 경우: 「결승 전날」을 본 날 자러 가기 · 경기 전에 그만두기 · 의뢰를 하는 중에 경기 · 친한 사람이 없을 때. 끝나면 log-edge.txt 에 DONE</summary>
+    public static string Edge(string folder, float speed)
+    {
+        dir = folder; tag = "edge"; snap = false; fast = speed;
+        Directory.CreateDirectory(dir);
+        File.WriteAllText(dir + "/log-edge.txt", "");
+        _ = GoEdge();
+        return "started";
+    }
+
+    static async Task Start(Action<SaveData> set)
+    {
+        Time.timeScale = 1;
+        G.UseStore(new SaveStore(dir + "/save"));
+        var save = SaveData.FreshRun("리그", "female-a", null, new System.Random(7));
+        save.Character.Xp = 1290; save.Character.Turn = 4;
+        save.StorySeen["high-main"] = 1; save.StoryDone.Add("high-main/next");
+        set(save);
+        G.Begin(save);
+        await Task.Delay(1000);
+        await Cards();
+        Time.timeScale = fast;
+    }
+
+    static string Where() => string.Join(" ", UnityEngine.Object.FindObjectsByType<HeroRig>(FindObjectsSortMode.None).Where(h => h.name.StartsWith("npc-") || h.name.Contains("coach")).OrderBy(h => h.name).Select(h => $"{h.name}{h.transform.position.x:0.0},{h.transform.position.z:0.0}"));
+
+    static async Task GoEdge()
+    {
+        int errors = 0;
+        void OnLog(string m, string st, LogType t) { if (t is LogType.Error or LogType.Exception) { errors++; Log("  !! " + m + " " + st.Split('\n').FirstOrDefault()); } }
+        Application.logMessageReceived += OnLog;
+        try
+        {
+            await Start(s => { s.StoryDone.Clear(); s.StorySeen["high-main"] = 2; });
+            bool open = G.Session.LeagueInviteOpen;
+            await Press("자러 가기");
+            await Settle();
+            Log($"{(!open && G.Session.Slot == "아침" && G.Session.Day == 3 && G.Session.C.Xp == 1290 && G.Session.StoryNextDay()?.Id == "high-main" ? "ok  " : "FAIL")} 결승 전날 밤 자러 가기 → {G.Session.Day}일 {G.Session.Slot}, 체육대회 {G.Session.StoryNextDay()?.Id}");
+
+            await Start(s => s.League.Invited = true);
+            string before = G.Session.Save.ToJson(), was = Where();
+            await Menu("경기하러 가기");
+            await Task.Delay(400);
+            typeof(StoryView).GetProperty("Aborted").SetValue(G.Story, true);
+            await Settle();
+            bool same = SaveData.FromJson(before).League.ToObject().SequenceEqual(G.Session.League.ToObject()) && G.Session.C.Turn == 4;
+            Log($"{(same && Where() == was && G.Session.LeagueNext != null ? "ok  " : "FAIL")} 경기 전에 그만두기: 그대로 {same}, 사람 제자리 {Where() == was}");
+
+            await Start(s => { s.League.Invited = true; s.StoryActive = "high-q2"; s.StoryStep = 1; });
+            string step = G.Session.ActiveStep.Id; was = Where();
+            G.FreeThrow.Auto = true; G.FreeThrow.AutoError = 0.006f;
+            await Menu("경기하러 가기");
+            await Scene("quest");
+            await Settle();
+            Log($"{(G.Session.League.Won == 1 && G.Session.ActiveStory?.Id == "high-q2" && G.Session.ActiveStep.Id == step && Where() == was ? "ok  " : "FAIL")} 의뢰 중에 경기 (응원은 엄마뿐): 의뢰 {G.Session.ActiveStory?.Id}/{G.Session.ActiveStep?.Id}, 사람 제자리 {Where() == was}\n    {was}\n    {Where()}");
+
+            // 대회를 하다 말고 졸업
+            G.FreeThrow.Auto = false;
+            G.DoAction(ActionKey.Rest);
+            for (int i = 0; i < 600 && G.Session.Stage.Key == StageKey.High; i++) await Task.Delay(20);
+            for (int i = 0; i < 400; i++) { await Cards(); if (G.StoryOpen && G.Story.Waiting != "") { if (G.Story.Waiting == "choose") G.Story.Pick(0); else G.Story.Advance(); } if (G.State == LifeGame.Mode.Play) break; await Task.Delay(50); }
+            Log($"{(G.Session.Stage.Key == StageKey.University && G.Session.Save.Diary.Any(d => d.Text.Contains("끝까지 못 가고")) ? "ok  " : "FAIL")} 예선만 하고 졸업: {G.Session.Stage.Key}, 상태 {G.State}");
+        }
+        catch (Exception e) { Log("FAIL 예외 " + e); }
+        finally { Time.timeScale = 1; G.FreeThrow.Auto = false; Application.logMessageReceived -= OnLog; }
+        Log($"{(errors == 0 ? "ok  " : "FAIL")} 콘솔 오류 {errors}");
+        Log("DONE");
+    }
+
+    static async Task Settle()
+    {
+        for (int i = 0; i < 500; i++) { await Task.Delay(20); await Cards(); if (G.State == LifeGame.Mode.Play && !G.StoryOpen) { await Task.Delay(200); await Cards(); if (G.State == LifeGame.Mode.Play) return; } }
+    }
+
     static async Task Cards() { while (G.CardsOpen) { G.NextCard(); await Task.Delay(120); } }
 
     /// <summary>코치 앞으로 가서 E → 메뉴의 단추</summary>
     static async Task Menu(string button)
+    {
+        await Press(button);
+        for (int i = 0; i < 400 && !G.StoryOpen; i++) await Task.Delay(10);
+        if (!G.StoryOpen) throw new Exception("장면이 안 열림: " + button);
+    }
+
+    static async Task Press(string button)
     {
         var spot = LifeSpot.All.First(x => x.key == "friend" && x.npc == "coach");
         G.player.Teleport(spot.transform.position + new Vector3(0, 0.1f, -1.4f));
@@ -91,8 +172,6 @@ public static class CheckLeague
         var b = UnityEngine.Object.FindObjectsByType<Button>(FindObjectsSortMode.None).FirstOrDefault(x => x.GetComponentsInChildren<Text>().Any(t => t.text.Contains(button)));
         if (!b) throw new Exception("메뉴에 없음: " + button);
         b.onClick.Invoke();
-        for (int i = 0; i < 400 && !G.StoryOpen; i++) await Task.Delay(10);
-        if (!G.StoryOpen) throw new Exception("장면이 안 열림: " + button);
     }
 
     static async Task Shot(string name) { ScreenCapture.CaptureScreenshot($"{dir}/{tag}-{name}.png"); await Task.Yield(); await Task.Yield(); }

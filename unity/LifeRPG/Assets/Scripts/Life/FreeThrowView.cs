@@ -29,6 +29,8 @@ public class FreeThrowView : MonoBehaviour
     Vector3 leaveFrom;
     /// <summary>나이트 리그: 결과가 보인 순간 (상대가 던졌는지, 공). 관중이 반응한다</summary>
     public Action<bool, ShotPath> Landed;
+    /// <summary>경기가 막 끝난 순간 (결과 글자가 나오기 전). 여기서 저장하면 글자를 보다가 꺼도 결과가 남는다</summary>
+    public Action Finished;
     LeagueMatch Match => Game as LeagueMatch;
 
     Transform ball, thighL, thighR, shinL, shinR, footL, footR, armL, armR, foreL, foreR;
@@ -191,6 +193,7 @@ public class FreeThrowView : MonoBehaviour
         foreach (var b in new[] { mine, rival }) if (b != null && b.rig) b.rig.hips.localPosition = b.hips;
         mine = rival = act = leaving = null;
         Landed = null;
+        Finished = null;
         root.gameObject.SetActive(false);
         Game = null;
     }
@@ -295,6 +298,7 @@ public class FreeThrowView : MonoBehaviour
             if (Game.Done)
             {
                 endTimer = 1.6f;
+                Finished?.Invoke();
                 var g = Game.Grade;
                 big.text = Match != null ? (Match.Won ? "이겼다!" : "졌다…") : Rules.Id(g) + (g == Grade.Perfect ? "!" : "");
                 if (Match != null) endTimer = 2.4f;

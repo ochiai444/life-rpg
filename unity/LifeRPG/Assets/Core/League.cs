@@ -47,7 +47,7 @@ namespace LifeRpg.Core
     {
         public List<LeagueRound> Rounds = new();
         public StoryEvent Invite;
-        public int Shots = 5, MaxExtra = 6, CheerHearts = 3, Clean = 3, RimIn = 2;
+        public int Shots = 5, MaxExtra = 40, CheerHearts = 3, Clean = 3, RimIn = 2;
         public double HelpHalf = 40, HelpCharge = 0.16, HelpStep = 0.5, HelpError = 0.25, HelpCheer = 0.2;
         public string UnfinishedDiary = "";
 
@@ -137,7 +137,7 @@ namespace LifeRpg.Core
         /// <summary>지금 몇 번째 짝인지 (1부터). Shots 를 넘으면 연장</summary>
         public int Pair => (Shot + 1) / 2;
         public bool Extra => Pair > Data.Shots;
-        public bool Won => My != Theirs ? My > Theirs : MyPoints.Count(p => p > 0) >= TheirPoints.Count(p => p > 0);
+        public bool Won => My > Theirs;   // 동점이면 이긴 것이 아니다 (승부가 날 때까지 던진다)
 
         void AddPair()
         {

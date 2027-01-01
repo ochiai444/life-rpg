@@ -1,7 +1,7 @@
 {
  "설명": "나이트 리그 (고등학생, 저녁 농구장). 숫자만 바꾸면 된다. 자유투의 공과 골대는 freethrow.json 을 같이 쓴다.",
  "shots": 5,
- "maxExtra": 6,
+ "maxExtra": 40,
  "cheerHearts": 3,
  "help": {
   "half": 40,
