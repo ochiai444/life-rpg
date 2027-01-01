@@ -133,6 +133,8 @@ namespace LifeRpg.Core
         public Dictionary<StageKey, Friend> Friends = new();
         public List<Talk> Talks = new();
         public List<Question> Spelling = new();
+        /// <summary>집에서 엄마와 고르는 대화 (유치원생~고등학생, home_talk.json)</summary>
+        public Dictionary<StageKey, Conversation[]> HomeTalks = new();
         public List<Book> Books = new();
         public Dictionary<StageKey, string> StageTexts = new();
         public List<string> WaveMine = new(), WaveReplies = new(), CatLines = new();
@@ -239,6 +241,11 @@ namespace LifeRpg.Core
             string convs = null;
             try { convs = read("conversations"); } catch (Exception) { }   // 없으면 일상 대사만
             if (!string.IsNullOrEmpty(convs)) AddConversations(d, MiniJson.Parse(convs));
+
+            string home = null;
+            try { home = read("home_talk"); } catch (Exception) { }   // 없으면 집에서도 일상 대사만
+            if (!string.IsNullOrEmpty(home) && J.Get(MiniJson.Parse(home), "mom") is Dictionary<string, object> byStage)
+                foreach (var kv in byStage) d.HomeTalks[Rules.ParseStage(kv.Key)] = Convs(new List<object> { kv.Value })[0];
 
             // 도서관 책: books.json 뒤에 books_more.json(같은 형식, 15권 더)을 이어 붙인다. 같은 id 는 한 번만
             foreach (var file in new[] { "books", "books_more" })

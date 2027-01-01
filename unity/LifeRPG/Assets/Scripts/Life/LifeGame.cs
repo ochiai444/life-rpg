@@ -95,7 +95,9 @@ public partial class LifeGame : MonoBehaviour
         shownStage = (StageKey)(-1);
         ApplyCameraPrefs();
         HideTitle();
+        bool inside = save.Place == "home";   // EnterWorld 가 동네로 옮기기 전에 읽는다
         EnterWorld(true);
+        if (inside) EnterHouse();
         Session.NewDaySetup(true);
         Persist();
         State = Mode.Play;
@@ -195,7 +197,7 @@ public partial class LifeGame : MonoBehaviour
         }
         RefreshStory();
         SpawnPickups();
-        if (moveToSpawn) ToSpawn();
+        if (moveToSpawn) { LeaveHouse(); ToSpawn(); }
         else lifeCam.Snap(scale, lifeCam.Yaw);
         if (shownStage != stage && Sfx.I != null) Sfx.I.Play("win");
         shownStage = stage;
@@ -221,7 +223,9 @@ public partial class LifeGame : MonoBehaviour
             case "shop": return uni ? "학생 매점" : "햇님 매점";
             case "job": return "카페 알바";
             case "grades": return "컴퓨터 (성적 관리)";
-            case "rest": return uni ? "기숙사" : Session.ActionFor(ActionKey.Rest)?.Name ?? s.label;
+            case "door": return uni ? "기숙사" : "우리 집";
+            case "exit": return "나가는 문";
+            case "rest": return uni ? "침대" : Session.ActionFor(ActionKey.Rest)?.Name ?? s.label;
         }
         if (s.variant == "memory") return "도서관 공부";
         return IsActionKey(s.key, out var k) ? Session.ActionFor(k)?.Name ?? s.label : s.label;
@@ -254,6 +258,7 @@ public partial class LifeGame : MonoBehaviour
         if (slot == shownSlot && !instant) return;
         shownSlot = slot;
         if (dayCycle) dayCycle.Go(slot);
+        if (Inside) House.SetSlot(slot);
     }
 
     // ---------------- 매 프레임 ----------------
@@ -287,7 +292,7 @@ public partial class LifeGame : MonoBehaviour
         float dt = Time.deltaTime;
         var pp = player.transform.position;
         // 구역 (동네만, Unity 좌표 그대로)
-        if (!InHome && State == Mode.Play && Session.EnterArea(pp.x, pp.z))
+        if (!InHome && !Inside && State == Mode.Play && Session.EnterArea(pp.x, pp.z))
         {
             var d = Extras.DistrictOf(Session.District.Value);
             Toast(d.Icon, "새 구역 발견!", d.Name, "sky");
@@ -348,7 +353,7 @@ public partial class LifeGame : MonoBehaviour
         foreach (var s in LifeSpot.All)
         {
             float d = Flat(s.transform.position - pp);
-            if (d < s.reach * Mathf.Max(0.8f, player.transform.localScale.x) + 0.4f && d < sd) { sd = d; spot = s; }
+            if (d < s.reach * Mathf.Max(0.8f, player.transform.localScale.x) + 0.4f && d < sd && !(Inside && WallBetween(pp, s.transform.position))) { sd = d; spot = s; }
         }
         if (cat >= 0 && (spot == null || best < sd)) return (null, cat);
         return (spot, -1);
@@ -379,6 +384,8 @@ public partial class LifeGame : MonoBehaviour
             case "board": ShowBoard(); return;
             case "shop": ShowShop(); return;
             case "grades": ShowGrades(); return;
+            case "door": UseDoor(true); return;
+            case "exit": UseDoor(false); return;
             case "rest" when Session.InUniversity: DormSleep(); return;
         }
         if (s.variant == "memory") { ShowLibrary(); return; }   // 도서관: 책 읽기와 기억력 카드 중에서
@@ -511,7 +518,7 @@ public partial class LifeGame : MonoBehaviour
         Sfx.I?.Play("rest");
         StartCoroutine(Fade(() =>
         {
-            ToSpawn();
+            if (Inside) EnterHouse(true); else ToSpawn();   // 집에서 잤으면 침대 옆에서 일어난다
             Session.NewDaySetup(true);
             RefreshStory();
             SpawnPickups();

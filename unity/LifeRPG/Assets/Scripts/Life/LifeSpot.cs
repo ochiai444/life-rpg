@@ -6,7 +6,7 @@ public class LifeSpot : MonoBehaviour
 {
     public static readonly List<LifeSpot> All = new();
 
-    /// <summary>intel · strength · sense · social · rest · job · friend · board · shop · grades</summary>
+    /// <summary>intel · strength · sense · social · rest · job · friend · board · shop · grades · door(집에 들어가기) · exit(나가기)</summary>
     public string key;
     public string label;
     public string icon;
@@ -17,8 +17,10 @@ public class LifeSpot : MonoBehaviour
     public float reach = 2.4f;
     /// <summary>all · notUni · uni · work (알바할 수 있을 때)</summary>
     public string show = "all";
-    /// <summary>home · town</summary>
+    /// <summary>home(아기 방) · town · house(집 안, LifeHouse 가 만든다)</summary>
     public string world = "town";
+    /// <summary>이름표 높이</summary>
+    public float labelY = 2.6f;
     public Transform marker;
 
     void OnEnable() => All.Add(this);

@@ -22,6 +22,7 @@ public partial class LifeGame
     void BuildMap(Transform ui)
     {
         townMap = TownMap.Draw(townRoot);
+        House.FrontDoor(townRoot, new Vector3(HomeDoor.x, 0, -27));
         // ---------- 작은 지도 ----------
         var br = new Vector2(1, 0);
         var cut = new Vector4(26, 26, 26, 26);
@@ -108,11 +109,12 @@ public partial class LifeGame
     static Vector2 OnSheet(Vector3 p, float scale) => (TownMap.At(p) - new Vector2(0.5f, 0.5f)) * TownMap.World.size * scale;
 
     /// <summary>지도에서 내가 있는 자리</summary>
-    Vector3 MapSpot => player.transform.position;
+    Vector3 MapSpot => Inside ? HomeDoor : player.transform.position;
 
     /// <summary>이야기가 가리키는 곳: 지금 할 일의 표시 중 가까운 것, 없으면 말을 걸 사람</summary>
     Vector3? StoryTarget()
     {
+        if (Inside && StoryNow is { } now) return AtBed(now) ? HomeDoor : TownPoint(now);
         var on = marks.Where(m => m).ToList();
         if (StoryNow != null && on.Count > 0) return on.OrderBy(m => Flat(m.position - player.transform.position)).First().position;
         if (Session.StoryToStart() is not { } e) return null;

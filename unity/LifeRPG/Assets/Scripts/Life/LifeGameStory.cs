@@ -94,12 +94,14 @@ public partial class LifeGame
         marks.Clear();
         var step = StoryNow;
         if (step == null) return;
-        int n = step.Do == "pickup" ? step.Count : 1;
+        int n = step.Do == "pickup" && !BehindDoor(step) ? step.Count : 1;
         for (int i = 0; i < n; i++)
             marks.Add(Figure.Pickup(storyMarks, StoryPoint(step) + Vector3.right * (n > 1 ? (i - (n - 1) * 0.5f) * 2.4f : 0), true));
     }
 
-    Vector3 StoryPoint(StoryStep step)
+    Vector3 StoryPoint(StoryStep step) => HousePoint(step) ?? TownPoint(step);
+
+    Vector3 TownPoint(StoryStep step)
     {
         if (StoryPlace(step) is { } at) return at;
         var spot = LifeSpot.All.FirstOrDefault(s => s.key == step.At.Spot && (s.key != "friend" || s.npc == (step.At.Npc ?? "stage")));
@@ -111,6 +113,7 @@ public partial class LifeGame
     int NearMark()
     {
         int best = -1;
+        if (BehindDoor(StoryNow)) return best;   // 문부터 지나야 한다
         float bd = StoryReach;
         for (int i = 0; i < marks.Count; i++)
         {
@@ -162,7 +165,7 @@ public partial class LifeGame
                 // 의뢰를 하는 중에도 메인은 열린다
                 if (Session.ActiveStory is { Quest: true } && Session.StoryToStart() is { Quest: false } main) other = StartGoal(main);
                 if (step.Do == "action" && actionDone == step.Id && autoArmed) { StartCoroutine(RunStory()); return; }
-                if (step.Do == "goto" && !InHome && autoArmed && d < StoryAuto) StartCoroutine(RunStory());
+                if (step.Do == "goto" && !InHome && !BehindDoor(step) && autoArmed && d < StoryAuto) StartCoroutine(RunStory());
             }
             else if (Session.StoryToStart() is { } e) goal = StartGoal(e);
         }
@@ -216,6 +219,7 @@ public partial class LifeGame
         double bonus = 0;   // 하트가 차면서 받은 코인
         var step = StoryNow;
         if (step == null) yield break;
+        LeaveHouse();   // 장면은 모두 동네나 따로 만든 무대에서 나온다
         npcFigures.TryGetValue("stage", out var friend);
         OpenStoryScreen();
         StorySet.BeginScene(player, friend);
@@ -318,6 +322,7 @@ public partial class LifeGame
         npcFigures.TryGetValue("stage", out var friend);
         StartCoroutine(Fade(() =>
         {
+            LeaveHouse();
             StorySet.Show(StoryStage.Castle.None);
             StorySet.Sad(false);
             storyLight = null;

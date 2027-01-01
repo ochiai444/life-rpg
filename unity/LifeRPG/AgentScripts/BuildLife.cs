@@ -206,8 +206,8 @@ public static class BuildLife
         return label;
     }
 
-    static readonly Dictionary<string, int> PadColor = new() { ["intel"] = 0x3D7BFF, ["strength"] = 0xFF3B3B, ["sense"] = 0xB45CFF, ["social"] = 0x1FD18B, ["friend"] = 0x1FD18B, ["rest"] = 0xFFD23F };
-    static readonly Dictionary<string, string> Icon = new() { ["intel"] = "📘", ["strength"] = "💪", ["sense"] = "🎨", ["social"] = "💬", ["friend"] = "💬", ["rest"] = "😴", ["grades"] = "💻", ["shop"] = "🛍️", ["job"] = "☕", ["board"] = "📜", ["library"] = "📚" };
+    static readonly Dictionary<string, int> PadColor = new() { ["intel"] = 0x3D7BFF, ["strength"] = 0xFF3B3B, ["sense"] = 0xB45CFF, ["social"] = 0x1FD18B, ["friend"] = 0x1FD18B, ["rest"] = 0xFFD23F, ["door"] = 0xFFD23F };
+    static readonly Dictionary<string, string> Icon = new() { ["intel"] = "📘", ["strength"] = "💪", ["sense"] = "🎨", ["social"] = "💬", ["friend"] = "💬", ["rest"] = "😴", ["door"] = "🏠", ["grades"] = "💻", ["shop"] = "🛍️", ["job"] = "☕", ["board"] = "📜", ["library"] = "📚" };
 
     /// <summary>자리: 빛나는 링 패드 + 돌아가는 보석 (사람 자리는 패드 없이)</summary>
     static LifeSpot Spot(string key, string label, float x, float z, float reach, string show = "all", string npc = null, string variant = null, string icon = null, string world = "town")
@@ -476,7 +476,7 @@ public static class BuildLife
         Building(-34, 24, 7, 7, 6, 0x4B4E5E, r);
         Cube(0xB47850, -34, 0.03f, 28.2f, 2.4f, 0.04f, 1.2f);
         Sign("우리 집", -34, 3.9f, 27.75f, 3.2f, 0.9f);
-        Spot("rest", "휴식", -34, 29.8f, 2.6f);
+        Spot("door", "우리 집", -34, 28.4f, 1.8f);   // 안은 LifeHouse 가 실행할 때 만든다
         Fence(-46, 34, -24);
         Flowers(-40, 31, 3, 1.2f, r);
         Flowers(-28, 31, 3, 1.2f, r);

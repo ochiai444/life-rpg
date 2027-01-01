@@ -396,9 +396,10 @@ namespace LifeRpg.Core
             public Resident Resident;
         }
 
-        /// <summary>"stage" 면 그 단계의 친구, 아니면 동네 사람</summary>
+        /// <summary>"stage" 면 그 단계의 친구, "mom" 이면 집에 있는 엄마, 아니면 동네 사람</summary>
         public NpcInfo Npc(string id)
         {
+            if (id == "mom") { var m = Data.Friends[StageKey.Baby]; return new NpcInfo { Key = m.Id, Name = m.Name, Face = m.Face, Friend = m }; }
             var r = id == "stage" ? null : Data.ResidentById(id);
             if (r == null)
             {
@@ -469,6 +470,9 @@ namespace LifeRpg.Core
             var all = info.Friend != null ? info.Friend.Conversations : info.Resident.Conversations;
             var quick = info.Friend != null ? info.Friend.QuickReplies : info.Resident.QuickReplies;
             var convs = tier < all.Length ? all[tier] : Array.Empty<Conversation>();
+            // 아기 때의 엄마 말은 큰 아이에게 맞지 않는다: 유치원생부터는 시기마다 따로 있는 집 대화
+            bool grown = info.Key == "mom" && Stage.Key != StageKey.Baby && Data.HomeTalks.ContainsKey(Stage.Key);
+            if (grown) { convs = Data.HomeTalks[Stage.Key]; quick = new List<ConvChoice>(); }
             Save.LastTalk.TryGetValue(info.Key, out var last);
             string pick = TalkRun.PickId(convs, quick.Count > 0, last, rng);
             Save.LastTalk[info.Key] = pick;

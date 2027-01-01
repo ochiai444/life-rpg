@@ -141,7 +141,9 @@ public partial class LifeGame
                 "shop" => $"{spot.label} 구경하기",
                 "grades" => "성적 관리",
                 "job" => $"카페 알바 ({Session.Slot})",
-                "rest" when Session.InUniversity => "기숙사에서 하루 마무리",
+                "door" => Session.InUniversity ? "기숙사에 들어가기" : "집에 들어가기",
+                "exit" => "밖으로 나가기",
+                "rest" when Session.InUniversity => "침대에서 하루 마무리",
                 _ => $"{spot.label} ({Session.Slot})",
             };
             SetPrompt(p);
@@ -154,8 +156,8 @@ public partial class LifeGame
             foreach (var s in LifeSpot.All)
             {
                 float d = Vector3.Distance(s.transform.position, player.transform.position);
-                if (d > 16) continue;
-                var sp = cam.WorldToScreenPoint(s.key == "friend" ? FriendLabelAt(s) : s.transform.position + Vector3.up * 2.6f);
+                if (d > 16 || (Inside && WallBetween(cam.transform.position, s.transform.position))) continue;
+                var sp = cam.WorldToScreenPoint(s.key == "friend" ? FriendLabelAt(s) : s.transform.position + Vector3.up * s.labelY);
                 if (sp.z < 0) continue;
                 while (spotLabels.Count <= n)
                 {
@@ -168,7 +170,7 @@ public partial class LifeGame
                 lab.gameObject.SetActive(true);
                 var scaler = canvas.GetComponent<RectTransform>();
                 lab.rectTransform.anchoredPosition = new Vector2(sp.x / scaler.lossyScale.x, sp.y / scaler.lossyScale.y);
-                string txt = $"{s.icon} {s.label}";
+                string txt = string.IsNullOrEmpty(s.icon) ? s.label : $"{s.icon} {s.label}";
                 if (s.key == "friend") txt += $"  ❤{Session.Hearts(Session.Npc(s.npc).Key)}";
                 if (lab.name != txt) { lab.name = txt; IconText.Set(lab, txt); }
                 lab.color = new Color(1, 1, 1, Mathf.Clamp01((16 - d) / 4));

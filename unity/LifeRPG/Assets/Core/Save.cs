@@ -111,6 +111,8 @@ namespace LifeRpg.Core
         public bool Muted;
         /// <summary>카메라 시점 · 거리 · 마우스. 예전 저장에는 없으니 기본값으로 읽는다 (버전은 그대로 2)</summary>
         public CameraPrefs Camera = new();
+        /// <summary>어디에서 저장했는지: "home" 이면 집(대학생은 기숙사) 안, 빈 글이면 동네. 예전 저장에는 없으니 동네 (버전은 그대로 2)</summary>
+        public string Place = "";
         public SaveMeta Meta = new();
 
         // ---------------- 새 판 ----------------
@@ -190,6 +192,7 @@ namespace LifeRpg.Core
                 ["stories"] = Stories.Cast<object>().ToList(),
                 ["picked"] = new Dictionary<string, object> { ["day"] = PickedDay, ["ids"] = PickedIds.Cast<object>().ToList() },
                 ["eventDay"] = EventDay,
+                ["place"] = Place,
                 ["courses"] = Courses.Select(c => (object)new Dictionary<string, object>
                 {
                     ["id"] = c.Id,
@@ -328,6 +331,7 @@ namespace LifeRpg.Core
             s.PickedDay = J.Int(J.Get(r, "picked"), "day");
             s.PickedIds = J.Strings(J.Get(J.Get(r, "picked"), "ids"));
             s.EventDay = J.Int(r, "eventDay", 1);
+            s.Place = J.Str(r, "place") == "home" ? "home" : "";
             s.Courses = (J.Arr(J.Get(r, "courses")) ?? new List<object>()).Select(ReadCourse).Where(x => x != null).ToList();
             s.NextId = Math.Max(J.Int(r, "nextId", 1), 1 + s.Courses.SelectMany(c => c.Assessments.Select(a => a.Id).Append(c.Id)).DefaultIfEmpty(0).Max());
             s.Diary = (J.Arr(J.Get(r, "diary")) ?? new List<object>())

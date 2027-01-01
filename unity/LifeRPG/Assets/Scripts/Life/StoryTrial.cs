@@ -64,7 +64,7 @@ public static class StoryTrial
         while (g.CardsOpen) { g.NextCard(); await Task.Delay(100); }
         if (e.StartRest)
         {
-            if (step == "") g.player.Teleport(LifeSpot.All.First(s => s.key == "rest").transform.position + new Vector3(1.2f, 0.1f, -1.2f));
+            if (step == "") g.EnterHouse(true);
             return $"준비됨: {e.Title} {(step == "" ? "기숙사에서 E 로 쉬기" : "/ " + step)}";
         }
         string npc = g.Session.Data.Friends[e.Stage].Id == e.StartNpc ? "stage" : e.StartNpc;
