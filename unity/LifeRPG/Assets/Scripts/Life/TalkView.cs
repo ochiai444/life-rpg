@@ -185,37 +185,81 @@ public class TalkView : MonoBehaviour
         if (away.sqrMagnitude < 0.01f) away = npc ? npc.forward : Vector3.back;
         away.Normalize();
         float dist = 0.95f + 0.35f * (npcScale + heroScale);
+        float eye = Mathf.Lerp(HeadY(heroRig, pc.transform, heroScale), HeadY(npcRig, npc, npcScale), 0.5f);
+
+        // 지금 선 쪽에서 옆으로 물러나 찍는다. 벽이나 가구에 막혀 두 얼굴이 다 안 들어오면,
+        // NPC 둘레를 조금씩 돌아 트인 자리를 찾는다 (집 안의 수납장 · 벽 쪽에서 말을 걸 때).
+        var best = Shot(np, away, dist, eye);
+        for (int turn = 20; turn <= 180 && best.clear < 0.999f; turn += 20)
+            foreach (int way in new[] { 1, -1 })
+            {
+                var s = Shot(np, Quaternion.Euler(0, turn * way, 0) * away, dist, eye);
+                if (s.clear - turn * 0.0012f > best.clear - best.turn * 0.0012f) { best = s; best.turn = turn; }
+            }
+        away = best.away;
         var stand = np + away * dist;
         stand.y = pc.transform.position.y;
         pc.Teleport(stand);
-        heroGoalFwd = -away;
-        npcGoalFwd = away;
-
-        // 카메라: 두 사람 가운데를 옆에서, 조금 주인공 등 뒤 쪽으로 (NPC 얼굴이 잘 보이게). 막히면 반대쪽.
-        float eye = Mathf.Lerp(HeadY(heroRig, pc.transform, heroScale), HeadY(npcRig, npc, npcScale), 0.5f);
         var mid = (stand + np) * 0.5f;
         var look = new Vector3(mid.x, eye - 0.32f, mid.z);
-        var side = Vector3.Cross(Vector3.up, away);
-        float back = 3.9f + dist * 1.1f;
-        Vector3 Cam(int sign) => look + sign * side * back + away * (dist * 0.3f) + Vector3.up * (0.25f + 0.08f * back);
-        float Clear(Vector3 c)
-        {
-            var d = c - look;
-            return Physics.SphereCast(look, 0.18f, d.normalized, out var hit, d.magnitude, ~0, QueryTriggerInteraction.Ignore) ? hit.distance : d.magnitude;
-        }
-        var a = Cam(1); var b = Cam(-1);
-        float ca = Clear(a) / (a - look).magnitude, cb = Clear(b) / (b - look).magnitude;
-        var camPos = ca >= cb ? a : b;
-        float clear = Mathf.Max(ca, cb);
-        if (clear < 0.999f) camPos = look + (camPos - look) * Mathf.Max(0.35f, clear - 0.08f);
+        float near = best.reach;
+        var camPos = look + (best.cam - look) * near;
         // 무대처럼 두 사람 모두 카메라 쪽으로 30° 돌려 선다: 마주 보면서도 두 얼굴이 다 보이게
         var toCam = camPos - mid; toCam.y = 0; toCam.Normalize();
         heroGoalFwd = Vector3.Slerp(-away, toCam, 0.34f);
         npcGoalFwd = Vector3.Slerp(away, toCam, 0.34f);
         vcam = new GameObject("Talk Camera").AddComponent<CinemachineCamera>();
         vcam.Priority = 100;
-        var lens = vcam.Lens; lens.FieldOfView = 34; vcam.Lens = lens;
+        // 가까이 붙은 만큼 넓게 찍어서 두 사람의 크기와 머리 위 말풍선 자리는 그대로 둔다
+        var lens = vcam.Lens; lens.FieldOfView = Mathf.Min(58, 2 * Mathf.Atan(Mathf.Tan(17 * Mathf.Deg2Rad) / near) * Mathf.Rad2Deg); vcam.Lens = lens;
         vcam.transform.SetPositionAndRotation(camPos, Quaternion.LookRotation(look - camPos));
+    }
+
+    /// <summary>NPC 의 away 쪽에 섰을 때의 카메라. reach: 벽까지 물러날 수 있는 비율, clear: 좋은 정도 (1 = 다 트임. 설 수 없거나 얼굴이 가리면 깎는다)</summary>
+    (Vector3 away, Vector3 cam, float clear, float reach, int turn) Shot(Vector3 np, Vector3 away, float dist, float eye)
+    {
+        var stand = np + away * dist;
+        var mid = (stand + np) * 0.5f;
+        var look = new Vector3(mid.x, eye - 0.32f, mid.z);
+        bool room = CanStand(np, stand);
+        // 카메라: 두 사람 가운데를 옆에서, 조금 주인공 등 뒤 쪽으로 (NPC 얼굴이 잘 보이게). 막히면 반대쪽.
+        var side = Vector3.Cross(Vector3.up, away);
+        float back = 3.9f + dist * 1.1f;
+        (Vector3 away, Vector3 cam, float clear, float reach, int turn) best = (away, look + side * back, -1, 1, 0);
+        foreach (int sign in new[] { 1, -1 })
+        {
+            var c = look + sign * side * back + away * (dist * 0.3f) + Vector3.up * (0.25f + 0.08f * back);
+            var d = c - look;
+            float clear = Physics.SphereCast(look, 0.18f, d.normalized, out var hit, d.magnitude, ~0, QueryTriggerInteraction.Ignore) ? hit.distance / d.magnitude : 1;
+            float reach = clear >= 0.999f ? 1 : Mathf.Max(0.35f, clear - 0.05f);
+            var at = look + d * reach;
+            float heroEye = HeadY(heroRig, pc.transform, heroRig ? heroRig.transform.lossyScale.y : 1), npcEye = HeadY(npcRig, npc, npc ? npc.lossyScale.y : 1);
+            if (!Sees(at, new Vector3(np.x, npcEye, np.z), np) || !Sees(at, new Vector3(stand.x, heroEye, stand.z), np)) clear *= 0.3f;
+            if (!room) clear *= 0.2f;
+            if (clear > best.clear) best = (away, c, clear, reach, 0);
+        }
+        return best;
+    }
+
+    /// <summary>주인공이나 NPC 자신의 충돌체 (가린 것으로 치지 않는다)</summary>
+    bool Self(Collider c, Vector3 np)
+    {
+        if (c.transform.IsChildOf(pc.transform) || npc && c.transform.IsChildOf(npc)) return true;
+        var b = c.bounds;
+        return b.size.x < 1 && b.size.z < 1 && Mathf.Abs(b.center.x - np.x) < 0.1f && Mathf.Abs(b.center.z - np.z) < 0.1f;
+    }
+
+    bool Sees(Vector3 from, Vector3 to, Vector3 np)
+    {
+        foreach (var h in Physics.RaycastAll(from, to - from, (to - from).magnitude, ~0, QueryTriggerInteraction.Ignore)) if (!Self(h.collider, np)) return false;
+        return true;
+    }
+
+    bool CanStand(Vector3 np, Vector3 stand)
+    {
+        float s = pc.transform.localScale.x, r = 0.3f * s;
+        foreach (var c in Physics.OverlapCapsule(stand + Vector3.up * (r + 0.12f), stand + Vector3.up * Mathf.Max(r + 0.13f, 1.6f * s - r), r, ~0, QueryTriggerInteraction.Ignore)) if (!Self(c, np)) return false;
+        return Sees(stand + Vector3.up * 0.7f, np + Vector3.up * 0.7f, np);
     }
 
     static float HeadY(HeroRig rig, Transform t, float scale)
@@ -475,6 +519,18 @@ public class TalkView : MonoBehaviour
         b.rig.head.localRotation *= Quaternion.Euler(pitch, 0, roll);
     }
 
+    /// <summary>화면에서 얼굴이 차지하는 네모 (왼쪽 아래 기준)</summary>
+    static Rect Face(Camera cam, HeroRig rig, Transform t, RectTransform parent)
+    {
+        float scale = rig ? rig.transform.lossyScale.y : t ? t.lossyScale.y : 1;
+        var c = rig && rig.head ? rig.head.TransformPoint(0, rig.headTop * 0.45f, 0) : (t ? t.position : Vector3.zero) + Vector3.up * 1.45f * scale;
+        var r = cam.transform.right * 0.26f * scale; var u = cam.transform.up * 0.22f * scale;
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, cam.WorldToScreenPoint(c - r - u), null, out var lo);
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, cam.WorldToScreenPoint(c + r + u), null, out var hi);
+        var half = parent.rect.size * 0.5f;
+        return Rect.MinMaxRect(lo.x + half.x, lo.y + half.y, hi.x + half.x, hi.y + half.y);
+    }
+
     void PlaceBubble(RectTransform bubble, Vector3 world)
     {
         if (!bubble.gameObject.activeSelf) return;
@@ -489,6 +545,20 @@ public class TalkView : MonoBehaviour
         float half = BubbleW * 0.5f + 20;
         p.x = Mathf.Clamp(p.x, half, size.x - half);
         p.y = Mathf.Clamp(p.y + 18, 190, size.y - bubble.sizeDelta.y - 110);
+        // 얼굴을 덮게 되면 덜 움직이는 쪽으로 비킨다
+        var a = Face(cam, heroRig, pc.transform, parent); var b = Face(cam, npcRig, npc, parent);
+        if (Covers(p))
+        {
+            float best = float.MaxValue, at = p.x;
+            foreach (var f in new[] { a, b })
+                foreach (float x in new[] { f.xMin - half + 8, f.xMax + half - 8 })
+                {
+                    float q = Mathf.Clamp(x, half, size.x - half);
+                    if (Mathf.Abs(q - p.x) < best && !Covers(new Vector2(q, p.y))) { best = Mathf.Abs(q - p.x); at = q; }
+                }
+            p.x = at;
+        }
+        bool Covers(Vector2 o) { var r = new Rect(o.x - BubbleW / 2, o.y - 6, BubbleW, bubble.sizeDelta.y + 30); return r.Overlaps(a) || r.Overlaps(b); }
         bubble.anchoredPosition = p;
         // 꼬리는 머리 쪽으로
         var tail = bubble.Find("Tail") as RectTransform;

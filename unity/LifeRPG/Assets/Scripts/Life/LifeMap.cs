@@ -15,7 +15,8 @@ public partial class LifeGame
     RectTransform mini, miniSheet, mapRoot, mapBoard, mapSheet;
     MapArrow miniMe, mapMe;
     RectTransform miniHome, miniGoal, mapHome, mapGoal;
-    Text mapGoalText, mapHint, schoolName, homeName;
+    Text mapGoalText, mapHint, schoolName, homeName, miniInside;
+    GameObject miniIndoor;
     Texture2D townMap;
     public bool MapOpen => mapRoot && mapRoot.gameObject.activeSelf;
 
@@ -35,6 +36,13 @@ public partial class LifeGame
         miniHome = Pin(window.transform, "🏠", 30);
         miniGoal = Pin(window.transform, "⭐", 34);
         miniMe = Me(window.transform, 34, 78);
+        // 집 안: 동네 그림은 어둡게 두고 "집 안" 이라고 적는다
+        var indoor = UiKit.Img(window.transform, "Indoor", new Color(0.03f, 0.04f, 0.08f, 0.55f), C, Vector2.zero, new Vector2(MiniSize, MiniSize));
+        indoor.raycastTarget = false;
+        indoor.transform.SetSiblingIndex(miniSheet.GetSiblingIndex() + 1);
+        miniIndoor = indoor.gameObject;
+        miniInside = UiKit.Label(window.transform, "Inside", "집 안", 34, Color.white, TextAnchor.MiddleCenter, new Vector2(0.5f, 1), new Vector2(0, -14), new Vector2(MiniSize, 44), true);
+        miniInside.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.9f);
         var rim = HudFrame.Add(mini, "Rim", C, Vector2.zero, new Vector2(MiniSize, MiniSize), cut);
         rim.color = Color.clear;
         Small(mini, "Key", "<color=#FF8A3A>M</color> 지도", 22, UiKit.Ink, TextAnchor.MiddleRight, new Vector2(1, 1), new Vector2(-6, 30), new Vector2(120, 28))
@@ -135,6 +143,8 @@ public partial class LifeGame
         var turn = Quaternion.Euler(0, 0, -lifeCam.Yaw);
         if (mini.gameObject.activeInHierarchy)
         {
+            if (miniIndoor.activeSelf != Inside) { miniIndoor.SetActive(Inside); miniInside.gameObject.SetActive(Inside); }
+            if (Inside) miniInside.text = Session.InUniversity ? "기숙사 안" : "집 안";
             var at = OnSheet(me, MiniScale);
             miniSheet.anchoredPosition = -at;
             miniMe.rectTransform.localRotation = turn;
