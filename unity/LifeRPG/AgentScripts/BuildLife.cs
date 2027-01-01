@@ -344,7 +344,7 @@ public static class BuildLife
         int[] c = { 0xFFD43B, 0x69DB7C, 0x74C0FC, 0xFF8787, 0xB197FC };
         for (int i = 0; i < 5; i++) Cube(c[i], x - 1.6f + i * 0.8f, 1.32f, z + 1.2f, 0.4f, 0.4f, 0.3f);
         Sign(name, x, 3.55f, z + 0.2f, 3.4f, 0.8f);
-        Lamp(x, 2.3f, z + 1.8f, 0xFFE0A0, 7);
+        Lamp(x, 2.3f, z + 2.1f, 0xFFC880, 7, 4);
     }
 
     static void Path(float x0, float z0, float x1, float z1, float w = 3.2f)
@@ -375,7 +375,6 @@ public static class BuildLife
         float wx0 = (float)wb[0], wz0 = (float)wb[1], wx1 = (float)wb[2], wz1 = (float)wb[3];
         // 바닥 · 포장 · 길
         Cube(0x3F7A36, 0, -0.5f, 0, wx1 - wx0 + 30, 1, wz1 - wz0 + 30, true);
-        Cube(0x4B4560, 40, 0.03f, 17, 16, 0.03f, 12);
         Area("Roads", Roads);
         // 북쪽 배경 건물 (웹 -z = Unity 화면 위쪽)
         Area("Skyline", () =>
@@ -440,28 +439,11 @@ public static class BuildLife
         WetProbe("Wet Court Reflections", -36, -8, 22, 18);
         RainAfter("Alley Steam", 37.7f, 0.05f, -29.5f, 1, true);
         Wires();
-        foreach (var (x, z) in new[] { (52f, 4f), (27f, 7f), (36f, 6f) }) Tree(x, z);
 
         // 문화 거리 (남동쪽): 예술 코너(감성) · 열린 도서관(기억력)
-        Cube(0x8B5E3C, 22, 0.6f, 16, 1.4f, 0.08f, 1.0f, true);
-        Cube(0xF8F0E3, 20.4f, 1.0f, 15.2f, 1.4f, 1.8f, 0.08f);
-        Cube(0xFF8FB0, 20.4f, 1.1f, 15.25f, 1.1f, 1.3f, 0.02f);
-        Cube(0xF8F0E3, 23.6f, 1.0f, 15.2f, 1.4f, 1.8f, 0.08f);
-        Cube(0x74C0FC, 23.6f, 1.1f, 15.25f, 1.1f, 1.3f, 0.02f);
-        Cube(0x28242C, 22, 0.7f, 18.6f, 2.6f, 1.0f, 1.0f, true);
-        for (int i = 0; i < 10; i++) Cube(0xFFFFFF, 20.95f + i * 0.235f, 1.21f, 18.95f, 0.2f, 0.04f, 0.3f);
+        Area("Culture", CultureArea);
         Spot("sense", "예술", 22, 17, 3.2f, "notUni");
-        foreach (var (x, z) in new[] { (34f, 13f), (46f, 13f), (34f, 21f), (46f, 21f) }) Cyl(0xF8F0E3, x, 1.8f, z, 0.3f, 3.6f, true);
-        Cube(0x8F5AA8, 40, 3.75f, 17, 13.4f, 0.4f, 9.4f);
-        Cube(0xB197FC, 40, 4.6f, 17, 9f, 1.4f, 6f);
-        foreach (float x in new[] { 37f, 43f }) { Cube(0x6B4A32, x, 1.1f, 13.4f, 2.4f, 2.2f, 0.6f, true); for (int k = 0; k < 3; k++) Cube(new[] { 0xFF6B6B, 0x4DABF7, 0xFFD43B }[k], x, 0.5f + k * 0.7f, 13.05f, 2.1f, 0.45f, 0.1f); }
-        Cube(0x8B5E3C, 40, 0.7f, 17.5f, 3.4f, 0.08f, 1.2f, true);
-        Sign("동네 도서관", 40, 4.9f, 12.2f, 4.6f, 0.8f);
         Spot("intel", "도서관 공부", 40, 20.6f, 2.6f, "notUni", null, "memory");
-        Lamp(40, 3, 17, 0xFFF0C0, 10);
-        Flowers(28, 30, 4, 1.6f, r);
-        Flowers(48, 30, 4, 1.6f, r);
-        foreach (var (x, z) in new[] { (24f, 44f), (52f, 44f), (36f, 44f) }) Tree(x, z, 0.9f);
 
         // 우리 동네 (남서쪽): 집 · 기숙사(휴식)
         Area("Home", HomeArea);
@@ -873,9 +855,9 @@ public static class BuildLife
         {
             float u = x / (float)A, v = y / (float)A;
             float grain = Hash(x, y, 3) * 0.025f + Fbm(u, v, 32, 5, 2) * 0.04f;
-            float puddle = SS(0.56f, 0.63f, Fbm(u, v, 3, 11));
+            float puddle = SS(0.50f, 0.74f, Fbm(u, v, 3, 11));
             float g = 0.085f + grain - puddle * 0.03f;
-            float smooth = Mathf.Lerp(0.42f + grain, 0.94f, puddle);
+            float smooth = Mathf.Lerp(0.50f + grain, 0.88f, puddle);
             return new Color(g * 0.95f, g * 0.96f, g * 1.06f, smooth);
         });
         texAsphaltN = NormalFrom("asphalt_wet_n", A, (x, y) => Hash(x, y, 3) * 0.6f * (1 - SS(0.56f, 0.63f, Fbm(x / (float)A, y / (float)A, 3, 11))), 1.6f);
@@ -1158,11 +1140,11 @@ public static class BuildLife
         // 1층 진열창 + 문 + 아래 벽
         float shopW = w - 1.6f;
         Cube(0x1C1F26, x, 1.45f, front + 0.06f, shopW + 0.3f, 2.4f, 0.1f);                       // 창틀
-        Cube(0xFFC27A, x - 0.6f, 1.55f, front + 0.12f, shopW - 2.2f, 1.7f, 0.03f, false, 1.6f);  // 불 켜진 진열창
+        CubeM(Lit("ShopGlass", 0xC9A070, 0xFFBE6A, 1.9f, 0.3f), x - 0.6f, 1.55f, front + 0.12f, shopW - 2.2f, 1.7f, 0.03f);  // 불 켜진 진열창
         TierLight("Shop Window Glow", LightType.Spot, x - 0.6f, 2.3f, front + 0.4f, 0xFFB46A, 7, 5f, 1, Quaternion.Euler(55, 180, 0), 120, 70);
         for (float mx = x - 0.6f - (shopW - 2.2f) / 2 + 1.4f; mx < x - 0.6f + (shopW - 2.2f) / 2 - 0.3f; mx += 1.4f) Cube(0x1C1F26, mx, 1.55f, front + 0.14f, 0.07f, 1.7f, 0.03f);
         Cube(0x2B2F38, x + shopW / 2 - 0.65f, 1.15f, front + 0.12f, 1.0f, 2.2f, 0.04f);          // 문
-        Cube(0xFFE2B0, x + shopW / 2 - 0.65f, 1.45f, front + 0.15f, 0.6f, 1.2f, 0.02f, false, 1.2f);
+        CubeM(Pane(2), x + shopW / 2 - 0.65f, 1.45f, front + 0.15f, 0.6f, 1.2f, 0.02f);
         Cube(Darker(wall), x, 0.18f, front + 0.08f, w, 0.36f, 0.16f);                              // 아래 벽
         // 차양: 두 색 줄무늬, 거리 쪽으로 기울어짐
         int stripes = Mathf.Max(4, Mathf.RoundToInt(shopW / 0.6f));
@@ -1180,7 +1162,7 @@ public static class BuildLife
             {
                 Cube(0x1C1F26, wx, y, front + 0.05f, 1.3f, 1.4f, 0.08f);
                 bool lit = r.NextDouble() < 0.7;
-                Cube(lit ? (r.NextDouble() < 0.7 ? 0xFFCF8A : 0xA8C8FF) : 0x2A3140, wx, y, front + 0.1f, 1.1f, 1.2f, 0.03f, false, lit ? WinGlow[winR.Next(3)] : 0);
+                CubeM(lit ? Pane(winR.Next(3)) : Dark, wx, y, front + 0.1f, 1.1f, 1.2f, 0.03f);
                 Cube(0x1C1F26, wx, y, front + 0.12f, 0.05f, 1.2f, 0.02f);
                 Cube(Darker(wall), wx, y - 0.78f, front + 0.12f, 1.45f, 0.1f, 0.22f);
                 if (r.NextDouble() < 0.25) { Cube(0xC9CCD2, wx + 0.35f, y - 1.08f, front + 0.32f, 0.8f, 0.5f, 0.45f); Cube(0x6B7078, wx + 0.35f, y - 1.08f, front + 0.56f, 0.5f, 0.38f, 0.02f); }
@@ -1192,7 +1174,7 @@ public static class BuildLife
                     bool lit = r.NextDouble() < 0.6;
                     float sx = x + sideWindows * (w / 2 + 0.04f);
                     Cube(0x1C1F26, sx, y, wz, 0.08f, 1.3f, 1.1f);
-                    Cube(lit ? 0xFFCF8A : 0x2A3140, sx + sideWindows * 0.04f, y, wz, 0.03f, 1.1f, 0.9f, false, lit ? 1.6f : 0);
+                    CubeM(lit ? Pane(winR.Next(3)) : Dark, sx + sideWindows * 0.04f, y, wz, 0.03f, 1.1f, 0.9f);
                 }
         // 옥상: 물탱크 · 실외기 · 안테나
         if (tank)
@@ -2022,6 +2004,10 @@ public static class BuildLife
         Ground(Grass, Box2(-13.7f, -48.5f, 72, -12.1f), 0.016f, 8);   // 길 위를 덮지 않게 구역마다 풀밭
         Ground(Grass, Box2(-72, -48.5f, -19.3f, 35.4f), 0.006f, 8);
         Ground(Grass, Box2(-72, 40.4f, 72, 62), 0.016f, 8);
+
+        // 둥근 길모퉁이 밑에도 아스팔트
+        Ground(Asphalt, Box2(-13.7f, -2.1f, 13, 23.2f), 0.012f, 4); Ground(Asphalt, Box2(-13.7f, 28.2f, 13, 35.4f), 0.012f, 4);
+        foreach (var (x, z) in new[] { (-13.7f, -14.1f), (10.1f, -14.1f), (-21.3f, 33.4f) }) Ground(Asphalt, Box2(x, z, x + 2, z + 2), 0.019f, 4);
 
         Island(Rounded(2.6f, PlazaEdge));
         Island(Rounded(2.2f, -13.7f, 28.2f, 13.5f, 28.2f, 13.5f, 35.4f, -13.7f, 35.4f));
