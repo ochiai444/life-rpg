@@ -9,6 +9,7 @@ public class DayCycle : MonoBehaviour
     [Tooltip("있으면 저녁에만 켜지는 밤 색 보정 볼륨 (본편만, 시즌 모드는 비워 둔다)")] public UnityEngine.Rendering.Volume nightGrade;
     [Tooltip("안개가 시작하고 끝나는 거리")] public float fogStart = 28, fogEnd = 75;
     [Tooltip("저녁의 은은한 빛을 이만큼 곱한다 (1 = 그대로)")] public float nightFill = 1;
+    [Tooltip("켜면 저녁을 노을 진 동네 빛으로 (본편). 끄면 시즌 모드의 보랏빛 밤")] public bool duskTown;
     /// <summary>지금 얼마나 저녁인지 (0 낮 ~ 1 저녁)</summary>
     public float Night => cur.lamps;
 
@@ -25,6 +26,9 @@ public class DayCycle : MonoBehaviour
         new Look { sun = Palette.Hex(0xFFE9C8), sunI = 2.1f, sky = Palette.Hex(0x98C2F0), equator = Palette.Hex(0xD0C6B4), ground = Palette.Hex(0x6E645A), fog = Palette.Hex(0xB2D4F0), lamps = 0f, pitch = 48, yaw = 60 },
         new Look { sun = Palette.Hex(0x9C8CFF), sunI = 0.6f, sky = Palette.Hex(0x4A42A0), equator = Palette.Hex(0x5A4A80), ground = Palette.Hex(0x221C2C), fog = Palette.Hex(0x2A2048), lamps = 1f, pitch = 50, yaw = 30 },
     };
+
+    static readonly Look Dusk = new() { sun = Palette.Hex(0xD2AAC6), sunI = 0.55f, sky = Palette.Hex(0x44568F), equator = Palette.Hex(0x6A5A7C), ground = Palette.Hex(0x2E2630), fog = Palette.Hex(0x2C2448), lamps = 1f, pitch = 50, yaw = 30 };
+    Look At(int slot) => slot >= 2 && duskTown ? Dusk : Looks[Mathf.Clamp(slot, 0, 2)];
 
     readonly List<Light> lamps = new();
     readonly List<float> lampBase = new();
@@ -44,7 +48,7 @@ public class DayCycle : MonoBehaviour
         RenderSettings.fogMode = FogMode.Linear;
         RenderSettings.fogStartDistance = fogStart;
         RenderSettings.fogEndDistance = fogEnd;
-        from = to = Looks[2];
+        from = to = At(2);
         Apply(to);
         if (GameLoop.I != null) GameLoop.I.SlotAdvanced += s => Go(s);
     }
@@ -53,7 +57,7 @@ public class DayCycle : MonoBehaviour
     public void Go(int slot)
     {
         from = Current();
-        to = Looks[Mathf.Clamp(slot, 0, 2)];
+        to = At(slot);
         t = 0;
     }
 

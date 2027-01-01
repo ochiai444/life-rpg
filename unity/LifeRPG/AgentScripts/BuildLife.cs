@@ -63,7 +63,8 @@ public static class BuildLife
         go.AddComponent<LifeReflections>().probes = probes.ToArray();
         dc.sun = sun;
         dc.cam = cam;
-        dc.fogStart = 42; dc.fogEnd = 150; dc.nightFill = 1.55f;
+        dc.fogStart = 42; dc.fogEnd = 150; dc.nightFill = 1.5f; dc.duskTown = true;
+        mood.wet.Add(Tile); mood.wet.Add(Asphalt);
         mood.day = dc;
         foreach (var (name, keep) in litKeep) { mood.lit.Add(mats[name]); mood.keep.Add(keep); }
         var g = go.AddComponent<LifeGame>();
@@ -386,24 +387,13 @@ public static class BuildLife
         Spot("grades", "컴퓨터 (성적 관리)", 0, -16.4f, 2.6f, "uni");
 
         // 중앙 광장: 분수 · 게시판 · 단계 친구
-        Cyl(0x6B7280, 0, 0.35f, 4, 3.5f, 0.7f, true);
-        Cyl(0x1F5EFF, 0, 0.68f, 4, 3.0f, 0.1f, false, 1.2f);
-        Cyl(0x8A909C, 0, 1.2f, 4, 0.6f, 1.8f);
-        Ball(0x8FB4FF, 0, 2.4f, 4, 0.7f, 2.5f);
-        Lamp(0, 2.2f, 4, 0x3D7BFF, 9, 8);
+        Area("Plaza", PlazaArea);
         Cube(0x8B5E3C, -7, 1.2f, -6, 0.25f, 2.4f, 0.25f, true);
         Cube(0x8B5E3C, -4.4f, 1.2f, -6, 0.25f, 2.4f, 0.25f, true);
         Cube(0xA47148, -5.7f, 1.8f, -6, 3.2f, 1.6f, 0.2f);
         Cube(0xFFF3C4, -6.3f, 1.85f, -5.88f, 0.9f, 1.1f, 0.04f);
         Cube(0xC5F6FA, -5.1f, 1.75f, -5.88f, 0.9f, 0.9f, 0.04f);
         Spot("board", "퀘스트 게시판", -5.7f, -4.6f, 2.2f);
-        foreach (var (x, z) in new[] { (-9f, 10f), (9f, 10f) }) { Cube(0x8B5E3C, x, 0.45f, z, 1.8f, 0.1f, 0.6f, true); Cube(0x2A2F37, x, 0.22f, z, 1.6f, 0.44f, 0.1f); }
-        Flowers(-8, -2, 3, 1.4f, r);
-        Flowers(8, -2, 3, 1.4f, r);
-        Flowers(-6, 16, 3, 1.4f, r);
-        Flowers(6, 16, 3, 1.4f, r);
-        LampPost(-11, 4);
-        LampPost(11, 4, false);
         Block(7.6f, 10.4f, 0.8f, 0.8f);
         Spot("friend", "친구", 7.6f, 10.4f, 2.6f, "all", "stage");
 
@@ -1600,10 +1590,10 @@ public static class BuildLife
         var p = root.TransformPoint(P(x, z));
         bool side = Mathf.Abs(Mathf.Sin(root.eulerAngles.y * Mathf.Deg2Rad)) > 0.7f;
         if (rz <= 0) rz = rx;
-        glow.Add((p, (Color)Palette.Hex(color).linear * power, side ? rz : rx, side ? rx : rz, 0, false));
+        glow.Add((p, (Color)Palette.Hex(color).linear * power * 1.9f, side ? rz : rx, side ? rx : rz, 0, false));
     }
     /// <summary>젖은 바닥에 길게 비친 등</summary>
-    static void Streak(float x, float z, int color, float power, float height) => glow.Add((root.TransformPoint(P(x, z)), (Color)Palette.Hex(color).linear * power, 0, 0, height, true));
+    static void Streak(float x, float z, int color, float power, float height) => glow.Add((root.TransformPoint(P(x, z)), (Color)Palette.Hex(color).linear * power * 1.25f, 0, 0, height, true));
 
     static void GlowMesh()
     {
@@ -1701,8 +1691,8 @@ public static class BuildLife
             float u = x / (float)N, v = y / (float)N, tv = Hash(x / cell, y / cell, 5) * 0.07f - 0.035f, n = Fbm(u, v, 12, 17, 3) * 0.05f;
             var c = Color.Lerp(new Color(0.27f, 0.24f, 0.25f), new Color(0.56f + tv + n, 0.49f + tv + n, 0.46f + tv + n), J(x, y));
             float wet = SS(0.60f, 0.70f, Fbm(u, v, 2, 23));
-            c *= 1 - wet * 0.16f;
-            c.a = Mathf.Lerp(0.42f + n, 0.80f, wet);
+            c *= 1 - wet * 0.06f;
+            c.a = Mathf.Lerp(0.56f + n, 0.67f, wet);
             return c;
         });
         texTileN = NormalFrom("tiles_warm_n", N, (x, y) => J(x, y) + Hash(x, y, 6) * 0.05f, 1.6f);
@@ -1755,14 +1745,14 @@ public static class BuildLife
     static Material Lit(string name, int baseColor, int glowColor, float power, float keep, float smooth = 0.6f)
     {
         var m = M(name, Palette.Hex(baseColor), smooth, 1);
-        m.SetColor("_EmissionColor", (Color)Palette.Hex(glowColor) * power);
+        m.SetColor("_EmissionColor", (Color)Palette.Hex(glowColor).linear * power);
         litKeep[name] = keep;
         return m;
     }
     /// <summary>창문 유리: 낮에는 푸른 유리, 저녁에는 주황 불빛 (밝기 세 가지)</summary>
-    static Material Pane(int i) => Lit("WindowLit" + i, 0x6F8FA8, i == 1 ? 0xFFA94A : i == 2 ? 0xFFC26A : 0xFF9A3C, i == 2 ? 1.9f : 1.4f, 0.02f, 0.8f);
+    static Material Pane(int i) => Lit("WindowLit" + i, 0x6F8FA8, i == 1 ? 0xFFBE62 : i == 2 ? 0xFFD28A : 0xFFAE50, i == 2 ? 2.2f : 1.7f, 0.02f, 0.8f);
     static Material Dark => M("WindowDark", Palette.Hex(0x3C4C62), 0.85f);
-    static Material LampGlass => Lit("LampGlass", 0xFFE2B0, 0xFFA040, 4.2f, 0.06f);
+    static Material LampGlass => Lit("LampGlass", 0xFFE2B0, 0xFFB45A, 5.5f, 0.06f);
 
     static GameObject CubeM(Material m, float x, float y, float z, float w, float h, float d, bool solid = false, float rotY = 0)
     {
@@ -2096,14 +2086,14 @@ public static class BuildLife
         Rim(Hex(0xB9B2B4, 0.35f), Circle(3.5f), 0.55f, 0.72f);
         Rim(Hex(0xD3CCCB, 0.4f), Circle(3.62f), 0.78f, 0.84f, 0.7f);
         var hit = Cyl(0, 0, 0.35f, 4, 3.5f, 0.7f, true); Object.DestroyImmediate(hit.GetComponent<MeshRenderer>()); Object.DestroyImmediate(hit.GetComponent<MeshFilter>());
-        var water = Lit("FountainWater", 0x2F8FD0, 0x1F8CFF, 1.5f, 0.12f, 0.95f);
+        var water = Lit("FountainWater", 0x1F7FC8, 0x1A86FF, 0.55f, 0.12f, 0.95f);
         Ground(water, Circle(3.0f), 0.6f, 1, null);
-        foreach (float q in new[] { 1.2f, 2.0f }) Rim(Lit("FountainRipple", 0x9AD8F5, 0x66C8FF, 1.6f, 0.2f), Circle(q), 0.07f, 0.615f, 0.6f);
+        foreach (float q in new[] { 1.2f, 2.0f }) Rim(Lit("FountainRipple", 0x9AD8F5, 0x66C8FF, 1.0f, 0.2f), Circle(q), 0.07f, 0.615f, 0.6f);
         Mark(TownPlan.Kind.Mark, Circle(3.6f)); Mark(TownPlan.Kind.Water, Circle(2.9f));
         Cyl(0xC9C3C4, 0, 0.7f, 4, 0.75f, 0.5f); Cyl(0xB9B2B4, 0, 1.3f, 4, 0.48f, 1.1f); Cyl(0xD3CCCB, 0, 1.88f, 4, 0.66f, 0.14f);
-        var orb = Ball(0xFFFFFF, 0, 2.6f, 4, 0.72f); orb.GetComponent<Renderer>().sharedMaterial = Lit("FountainOrb", 0xA9DDF2, 0x49B4FF, 1.9f, 0.12f);
-        TierLight("Fountain Light", LightType.Point, 0, 2.6f, 4, 0x4FA8FF, 11, 9, 0);
-        Pool(0, 4, 0x2F8CFF, 0.5f, 6.2f); Streak(0, 4, 0x49A8FF, 1.1f, 2.6f);
+        var orb = Ball(0xFFFFFF, 0, 2.6f, 4, 0.72f); orb.GetComponent<Renderer>().sharedMaterial = Lit("FountainOrb", 0xA9DDF2, 0x49B4FF, 1.5f, 0.12f);
+        TierLight("Fountain Light", LightType.Point, 0, 2.6f, 4, 0x4FA8FF, 11, 4.5f, 0);
+        Pool(0, 4, 0x2F8CFF, 0.35f, 6.2f); Streak(0, 4, 0x49A8FF, 1.1f, 2.6f);
 
         // 등불 · 깃발 (네 모퉁이), 벤치, 꽃밭, 나무
         foreach (var (x, z, flag, tier) in new[] { (-11.6f, -5.1f, true, 0), (9.2f, -5.5f, true, 0), (-11.6f, 21, true, 0), (11.4f, 21, true, 0), (-11.6f, 4, false, 0), (11.2f, 4, false, 0), (15.9f, 1.6f, false, 1), (-11.6f, 12.6f, false, 1) }) Lantern(x, z, 3.3f, flag, tier);

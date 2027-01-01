@@ -10,9 +10,12 @@ public class TownMood : MonoBehaviour
     [Tooltip("저녁에 켜지는 재료")] public List<Material> lit = new();
     [Tooltip("같은 차례: 낮에 남는 밝기 비율")] public List<float> keep = new();
 
+    [Tooltip("낮에는 마르고 저녁에는 젖어 보이는 바닥 재료")] public List<Material> wet = new();
+
+    readonly List<(Material m, float smooth)> floors = new();
     readonly List<(Material m, Color glow, float keep)> live = new();
     float shown = -1;
-    static readonly int Night = Shader.PropertyToID("_TownNight"), Fog = Shader.PropertyToID("_TownFog"), Glow = Shader.PropertyToID("_EmissionColor");
+    static readonly int Night = Shader.PropertyToID("_TownNight"), Fog = Shader.PropertyToID("_TownFog"), Glow = Shader.PropertyToID("_EmissionColor"), Smooth = Shader.PropertyToID("_Smoothness");
 
     void Start()
     {
@@ -25,12 +28,19 @@ public class TownMood : MonoBehaviour
             copy[lit[i]] = m;
             live.Add((m, lit[i].GetColor(Glow), keep[i]));
         }
+        foreach (var w in wet)
+        {
+            if (!w || copy.ContainsKey(w)) continue;
+            var m = new Material(w) { name = w.name };
+            copy[w] = m;
+            floors.Add((m, w.GetFloat(Smooth)));
+        }
         foreach (var r in GetComponentsInChildren<MeshRenderer>(true))
             if (r.sharedMaterial && copy.TryGetValue(r.sharedMaterial, out var m)) r.sharedMaterial = m;
         LateUpdate();
     }
 
-    void OnDestroy() { foreach (var l in live) Destroy(l.m); }
+    void OnDestroy() { foreach (var l in live) Destroy(l.m); foreach (var f in floors) Destroy(f.m); }
 
     void LateUpdate()
     {
@@ -39,6 +49,7 @@ public class TownMood : MonoBehaviour
         if (Mathf.Abs(n - shown) < 0.002f) return;
         shown = n;
         Shader.SetGlobalFloat(Night, n);
+        foreach (var (m, s) in floors) m.SetFloat(Smooth, s * Mathf.Lerp(0.6f, 1, n));
         foreach (var (m, glow, k) in live) m.SetColor(Glow, glow * Mathf.Lerp(k, 1, n));
     }
 }
