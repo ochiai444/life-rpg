@@ -13,7 +13,7 @@ public partial class StoryStage : MonoBehaviour
     public enum Castle { None, Building, Standing, Rubble, Big }
 
     /// <summary>성 자리와 그 앞 (유치원 앞 공부 자리 오른쪽 빈터). 앞은 -z (광장 쪽)</summary>
-    public static readonly Vector3 CastlePos = new(7f, 0.03f, 19.2f), Front = new(5.0f, 0.1f, 17.5f), MinjunPos = new(9.1f, 0, 17.8f);
+    public static readonly Vector3 CastlePos = new(7f, 0, 19.2f), Front = new(5.0f, 0.1f, 17.5f), MinjunPos = new(9.1f, 0, 17.8f);
 
     /// <summary>대본 연출 글의 앞부분 → 연출 이름. ! 로 시작하면 만드는 사람에게 하는 말("조작이 멈춘다" 등)이라 자막 없이 몸으로만 보여 준다</summary>
     public static readonly Dictionary<string, string> Fx = new()

@@ -35,7 +35,7 @@ public partial class StoryStage
     };
 
     /// <summary>생일상 앞: 주인공(왼쪽) · 상 · 서연(오른쪽, 늘 서 있는 친구 자리)</summary>
-    public static readonly Vector3 PartyHero = new(5.2f, 0.1f, -10.4f), PartyFriend = new(7.6f, 0, -10.4f), PartyTable = new(6.4f, 0.03f, -9.6f);
+    public static readonly Vector3 PartyHero = new(5.2f, 0.1f, -10.4f), PartyFriend = new(7.6f, 0, -10.4f), PartyTable = new(6.4f, 0, -9.6f);
     /// <summary>다음 날 학교 앞에서 서연이 신발 끈을 묶는 자리</summary>
     public static readonly Vector3 SchoolFriend = new(3.6f, 0, 15.2f);
 

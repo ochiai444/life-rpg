@@ -42,6 +42,7 @@ public static class BuildLife
         plan = town.gameObject.AddComponent<TownPlan>();
         mood = town.gameObject.AddComponent<TownMood>();
         litKeep.Clear();
+        foreach (var m in rocks.Values) if (m && !AssetDatabase.Contains(m)) Object.DestroyImmediate(m);
         rocks.Clear();
         var placeSign = Town();
         var home = new GameObject("Home").transform;
@@ -1289,7 +1290,7 @@ public static class BuildLife
         // 연석
         Cube(0x8E8A86, 34.5f, 0.06f, -12.1f, 45, 0.12f, 0.25f);
         // 차도는 Roads() 가 깐다. 여기는 가운데 노란 점선 + 횡단보도
-        for (float x = 20; x < 56; x += 3f) Cube(0xF2B132, x, 0.03f - GroundDrop, -7.1f, 1.5f, 0.01f, 0.14f);
+        for (float x = 20; x < 56; x += 3f) if (Mathf.Abs(x - 41) > 2) Cube(0xF2B132, x, 0.03f - GroundDrop, -7.1f, 1.5f, 0.01f, 0.14f);
         for (float z = -11.2f; z < -3f; z += 0.9f) { var b = Box2(14.5f, z - 0.25f, 17.1f, z + 0.25f); Ground(Hex(0xE8E6E0, 0.45f), b, 0.032f, 1); Mark(TownPlan.Kind.Mark, b); }
         // 골목: 빵집과 카페 사이, 막다른 뒷골목
         Slab(TexMat("AsphaltAlley", texAsphalt, texAsphaltN, new Vector2(6.5f / 4f, 8.5f / 4f)), 37.75f, -27.6f, 6.5f, 8.5f, 0.035f);
@@ -2251,7 +2252,7 @@ public static class BuildLife
             if (x > -39.5f && z is > 12.2f and < 16.2f) continue;   // 전망 마루
             float s = 0.35f + Hash(i, 2, 91) * 0.45f; Blob(Hex(i % 3 == 0 ? 0x7C7A7C : 0x95928E, 0.2f), x, s * 0.35f, z, s, s * 0.7f, s * 0.9f, i, 0.2f);
         }
-        foreach (var (x, z, s) in new[] { (-46.5f, 12.6f, 0.55f), (-43.6f, 13.4f, 0.45f), (-41.2f, 12.4f, 0.5f), (-47.2f, 15.6f, 0.5f), (-40.6f, 15.8f, 0.6f) }) { Cyl(0x4F9A4B, x, 0.065f, z, s, 0.03f); Cyl(0x63AE58, x + 0.55f, 0.065f, z + 0.3f, s * 0.6f, 0.03f); if (s > 0.5f) { Blob(Hex(0xF2A9C4, 0.2f), x, 0.17f, z, 0.16f, 0.13f, 0.16f, 3); } }
+        foreach (var (x, z, s) in new[] { (-46.5f, 12.6f, 0.55f), (-43.6f, 13.4f, 0.45f), (-41.2f, 12.4f, 0.5f), (-47.2f, 15.6f, 0.5f), (-40.6f, 15.8f, 0.6f) }) { Cyl(0x4F9A4B, x, 0.02f, z, s, 0.03f); Cyl(0x63AE58, x + 0.55f, 0.02f, z + 0.3f, s * 0.6f, 0.03f); if (s > 0.5f) { Blob(Hex(0xF2A9C4, 0.2f), x, 0.125f, z, 0.16f, 0.13f, 0.16f, 3); } }
         for (int i = 0; i < 26; i++) { float a = 0.25f + i / 26f * 2.6f, r = 1.04f + Hash(i, 1, 92) * 0.08f, x = -44 + Mathf.Cos(a) * 7.3f * r, z = 14 + Mathf.Sin(a) * 5.1f * r, h = 0.9f + Hash(i, 3, 92) * 0.7f; if (x > -39.5f && z < 16.2f) continue; var b = Cube(0x5C8A3A, x, h / 2, z, 0.05f, h, 0.05f); b.transform.localRotation = Quaternion.Euler(Hash(i, 4, 92) * 16 - 8, 0, Hash(i, 5, 92) * 16 - 8); if (i % 3 == 0) Cyl(0x6E4630, x, h + 0.08f, z, 0.05f, 0.26f); }
         // 나무 전망 마루 (연못 동쪽): 물 위로 조금 나온다
         for (int i = 0; i < 9; i++) Cube(i % 2 == 0 ? 0x9A6240 : 0x8A5638, -37.4f + i * 0.26f, 0.13f, 14.2f, 0.24f, 0.12f, 2.6f);
@@ -2293,7 +2294,7 @@ public static class BuildLife
         // 집 앞 골목: 보도블록 마당길과 집집마다 낮은 담장
         Ground(Tile, Rounded(0.6f, -36, 27, -32, 27, -32, 33.8f, -36, 33.8f), 0.032f, 4, TownPlan.Kind.Walk);
         Ground(Tile, Box2(-54, 31.4f, -21.5f, 33.8f), 0.030f, 4, TownPlan.Kind.Walk);
-        Cube(0xB47850, -34, 0.06f, 28.2f, 2.4f, 0.04f, 1.2f);
+        Cube(0xB47850, -34, 0.018f, 28.2f, 2.4f, 0.044f, 1.2f);
         // 우리 집: 크기와 문 자리는 예전과 같다 (문은 실행할 때 LifeHouse 가 단다)
         At(-34, 24, 0, () =>
         {

@@ -44,7 +44,7 @@ Shader "Life/TownSky"
                 night = lerp(night, float3(0.17, 0.065, 0.28), smoothstep(0.08, 0.32, d.y));
                 night = lerp(night, float3(0.030, 0.028, 0.10), smoothstep(0.25, 0.75, d.y));
                 // 구름: 높은 데서 납작하게
-                float2 c = d.xz / (d.y + 0.16);
+                float2 c = d.xz / (max(d.y, 0) + 0.16);
                 float cloud = smoothstep(0.52, 0.78, fbm(c * float2(0.9, 1.7))) * smoothstep(0.03, 0.14, d.y) * (1 - smoothstep(0.55, 0.9, d.y));
                 day = lerp(day, float3(0.95, 0.97, 1.0), cloud * 0.75);
                 night = lerp(night, lerp(float3(1.0, 0.36, 0.22), float3(0.34, 0.11, 0.34), smoothstep(0.05, 0.35, d.y)), cloud * 0.6);
