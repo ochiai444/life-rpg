@@ -43,6 +43,7 @@ public partial class LifeGame
         miniIndoor = indoor.gameObject;
         miniInside = UiKit.Label(window.transform, "Inside", "집 안", 34, Color.white, TextAnchor.MiddleCenter, new Vector2(0.5f, 1), new Vector2(0, -14), new Vector2(MiniSize, 44), true);
         miniInside.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.9f);
+        miniGoal.SetAsLastSibling();   // 별이 글자에 가리지 않게
         var rim = HudFrame.Add(mini, "Rim", C, Vector2.zero, new Vector2(MiniSize, MiniSize), cut);
         rim.color = Color.clear;
         Small(mini, "Key", "<color=#FF8A3A>M</color> 지도", 22, UiKit.Ink, TextAnchor.MiddleRight, new Vector2(1, 1), new Vector2(-6, 30), new Vector2(120, 28))

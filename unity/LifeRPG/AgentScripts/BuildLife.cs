@@ -374,7 +374,8 @@ public static class BuildLife
         double[] wb = Extras.WorldBounds; // 웹 좌표 [x0, z0, x1, z1]
         float wx0 = (float)wb[0], wz0 = (float)wb[1], wx1 = (float)wb[2], wz1 = (float)wb[3];
         // 바닥 · 포장 · 길
-        Cube(0x3F7A36, 0, -0.5f, 0, wx1 - wx0 + 30, 1, wz1 - wz0 + 30, true);
+        var land = Cube(0x3F7A36, 0, -0.5f - GroundDrop - 0.005f, 0, wx1 - wx0 + 30, 1, wz1 - wz0 + 30, true);
+        land.GetComponent<BoxCollider>().center = new Vector3(0, GroundDrop + 0.005f, 0);   // 걷는 높이는 그대로 0
         Area("Roads", Roads);
         // 북쪽 배경 건물 (웹 -z = Unity 화면 위쪽)
         Area("Skyline", () =>
@@ -1288,8 +1289,8 @@ public static class BuildLife
         // 연석
         Cube(0x8E8A86, 34.5f, 0.06f, -12.1f, 45, 0.12f, 0.25f);
         // 차도는 Roads() 가 깐다. 여기는 가운데 노란 점선 + 횡단보도
-        for (float x = 20; x < 56; x += 3f) Cube(0xF2B132, x, 0.045f, -7.1f, 1.5f, 0.01f, 0.14f);
-        for (float z = -11.2f; z < -3f; z += 0.9f) Cube(0xE8E6E0, 15.8f, 0.045f, z, 2.6f, 0.01f, 0.5f);
+        for (float x = 20; x < 56; x += 3f) Cube(0xF2B132, x, 0.03f - GroundDrop, -7.1f, 1.5f, 0.01f, 0.14f);
+        for (float z = -11.2f; z < -3f; z += 0.9f) { var b = Box2(14.5f, z - 0.25f, 17.1f, z + 0.25f); Ground(Hex(0xE8E6E0, 0.45f), b, 0.032f, 1); Mark(TownPlan.Kind.Mark, b); }
         // 골목: 빵집과 카페 사이, 막다른 뒷골목
         Slab(TexMat("AsphaltAlley", texAsphalt, texAsphaltN, new Vector2(6.5f / 4f, 8.5f / 4f)), 37.75f, -27.6f, 6.5f, 8.5f, 0.035f);
         Cube(0x2E2B36, 37.75f, 4f, -32.5f, 6.6f, 8f, 1.2f, true);             // 막힌 뒷벽
@@ -1446,8 +1447,11 @@ public static class BuildLife
     }
 
     /// <summary>바닥 한 판. kind 가 있으면 지도에도 그린다</summary>
+    /// <summary>바닥 그림(길 · 보도 · 표시)을 이만큼 낮춰 보도 윗면을 걷는 높이 0 에 맞춘다. 이야기에서 바닥에 놓는 카드나 물그림자가 묻히지 않게</summary>
+    const float GroundDrop = 0.036f;
     static void Ground(Material mat, Vector2[] pts, float y, float uv, TownPlan.Kind? kind = null)
     {
+        if (y < 0.075f) y -= GroundDrop;
         Put(Flat(pts, y, uv), mat, false, "Ground");
         if (kind.HasValue) Mark(kind.Value, pts);
     }
@@ -1457,6 +1461,8 @@ public static class BuildLife
     /// <summary>둘레를 따라 낮은 턱 (연석 · 화단 테두리). 안쪽으로 w 만큼</summary>
     static void Rim(Material mat, Vector2[] pts, float w, float h, float y0 = 0, bool closed = true)
     {
+        if (h < 0.075f) h -= GroundDrop;
+        if (y0 < 0.075f) y0 -= GroundDrop;
         if (closed && Turn(pts) < 0) pts = pts.Reverse().ToArray();
         int n = pts.Length;
         var vs = new List<Vector3>(); var ns = new List<Vector3>(); var ts = new List<int>();
@@ -1583,7 +1589,7 @@ public static class BuildLife
             int k = vs.Count;
             foreach (var (u, v) in new[] { (-1f, 0f), (1f, 0f), (1f, 1f), (-1f, 1f) })
             {
-                vs.Add(streak ? new Vector3(at.x, 0.062f, at.z) : new Vector3(at.x + u * rx, 0.058f, at.z + (v * 2 - 1) * rz));
+                vs.Add(streak ? new Vector3(at.x, 0.062f - GroundDrop, at.z) : new Vector3(at.x + u * rx, 0.058f - GroundDrop, at.z + (v * 2 - 1) * rz));
                 uv.Add(streak ? new Vector2(u, v) : new Vector2(u, v * 2 - 1));
                 cs.Add(c);
                 lamp.Add(new Vector4(at.x, at.z, height, streak ? 1 : 0));
@@ -1624,6 +1630,7 @@ public static class BuildLife
             if (!groups.TryGetValue(key, out var l)) groups[key] = l = new();
             l.Add(f);
         }
+        var made = groups.Values.SelectMany(l => l).Select(f => f.sharedMesh).Distinct().Where(m => !AssetDatabase.Contains(m) && !EditorUtility.IsPersistent(m) && !rocks.ContainsValue(m)).ToList();
         int n = 0;
         foreach (var ((mat, shadow, cx, cz), list) in groups.Select(k => (k.Key, k.Value)))
         {
@@ -1652,6 +1659,7 @@ public static class BuildLife
             mr.shadowCastingMode = shadow;
             foreach (var f in list) { var h = f.gameObject; Object.DestroyImmediate(h.GetComponent<MeshRenderer>()); Object.DestroyImmediate(f); }
         }
+        foreach (var m in made) Object.DestroyImmediate(m);   // 합치고 남은 임시 메시
         // 빈 껍데기 치우기
         foreach (var t in g.GetComponentsInChildren<Transform>().Reverse().ToList())
             if (t && t != g && t.childCount == 0 && t.GetComponents<Component>().Length == 1) Object.DestroyImmediate(t.gameObject);
@@ -2037,7 +2045,7 @@ public static class BuildLife
         Dashes(-16.5f, -46, -16.5f, -18); Dashes(-16.5f, -6, -16.5f, 0); Dashes(-16.5f, 4.5f, -16.5f, 22); Dashes(16.25f, 19, 16.25f, 23);
         Dashes(-70, 37.9f, -20, 37.9f); Dashes(-12, 37.9f, -2.5f, 37.9f); Dashes(2.5f, 37.9f, 12, 37.9f); Dashes(20, 37.9f, 70, 37.9f);
         // 맨홀 두 개
-        foreach (var (x, z) in new[] { (7.5f, 26.6f), (-17.8f, 12f) }) { Cyl(0x3A3E47, x, 0.022f, z, 0.55f, 0.02f); Cyl(0x4B505B, x, 0.03f, z, 0.42f, 0.02f); }
+        foreach (var (x, z) in new[] { (7.5f, 26.6f), (-17.8f, 12f) }) { Cyl(0x3A3E47, x, 0.022f - GroundDrop, z, 0.55f, 0.02f); Cyl(0x4B505B, x, 0.03f - GroundDrop, z, 0.42f, 0.02f); }
 
         // 길이 동네 밖으로 이어지는 곳: 낮은 공사 막대로 막아 둔다
         foreach (var (x, z, rot) in new[] { (-56f, 37.9f, 90f), (56f, 37.9f, 90f), (-16.5f, -46f, 0f), (56f, -7.1f, 90f) })
