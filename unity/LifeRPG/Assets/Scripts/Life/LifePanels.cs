@@ -40,6 +40,7 @@ public partial class LifeGame
         BuildModal();
         cardRoot = UiKit.Stretch(t, "Cards");
         BuildCard();
+        BuildMap(t);
         titleRoot = UiKit.Stretch(t, "Title");
         var mg = UiKit.Canvas("MinigameUI", 20);
         Minigame = gameObject.AddComponent<MinigameView>();
@@ -127,6 +128,7 @@ public partial class LifeGame
         }
         if (Session == null || State == Mode.Title) { SetPrompt(null); return; }
         FitHud();
+        UpdateMap();
         if ((hudTimer -= Time.unscaledDeltaTime) <= 0) { hudTimer = 0.25f; RefreshHud(); }
         // E 안내
         if (State == Mode.Play)
@@ -290,6 +292,7 @@ public partial class LifeGame
 
     public void CloseModal()
     {
+        if (MapOpen) { CloseMap(); return; }
         modalRoot.gameObject.SetActive(false);
         modalRefresh = null;
         if (modalReturnTitle) { ShowTitle(); return; }

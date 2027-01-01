@@ -74,6 +74,7 @@ public partial class LifeGame
         AddHudButton("가방", "B", ShowBag);
         AddHudButton("도감", "C", ShowCollection);
         AddHudButton("일기", "J", ShowDiary);
+        AddHudButton("지도", "M", ToggleMap);
         AddHudButton("메뉴", "Esc", ShowMenu);
 
         void Divider(float x) => UiKit.Img(hudCard, "Divider", Palette.Sodium, tl, new Vector2(x, -16), new Vector2(3, 114));

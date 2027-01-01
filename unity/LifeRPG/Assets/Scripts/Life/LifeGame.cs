@@ -266,6 +266,7 @@ public partial class LifeGame : MonoBehaviour
             if (kb != null)
             {
                 if (kb.escapeKey.wasPressedThisFrame) { if (State == Mode.Modal) CloseModal(); else if (State == Mode.Play) ShowMenu(); }
+                if (kb.mKey.wasPressedThisFrame) ToggleMap();
                 if (State == Mode.Play)
                 {
                     if (kb.bKey.wasPressedThisFrame) ShowBag();

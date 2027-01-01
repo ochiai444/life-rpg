@@ -38,7 +38,7 @@ public class HudFrame : MaskableGraphic
         var inner = Inset(outer, line);
         // 테두리는 띠로만 그린다: 반투명한 안쪽에 테두리 색이 비치지 않게
         int n = outer.Count, at = vh.currentVertCount;
-        for (int i = 0; i < n; i++) { vh.AddVert(outer[i], edge * new Color(1, 1, 1, color.a > 0 ? 1 : 0), Vector2.zero); vh.AddVert(inner[i], edge, Vector2.zero); }
+        for (int i = 0; i < n; i++) { vh.AddVert(outer[i], edge, Vector2.zero); vh.AddVert(inner[i], edge, Vector2.zero); }
         for (int i = 0; i < n; i++)
         {
             int a = at + i * 2, b = at + (i + 1) % n * 2;
