@@ -79,11 +79,9 @@ public static class BuildLife
         g.homeOrigin = HomeOrigin;
 
         EditorSceneManager.SaveScene(scene, "Assets/Scenes/Life.unity");
-        // 본편이 첫 씬, 시즌 모드(Town)는 메뉴에서
         EditorBuildSettings.scenes = new[]
         {
             new EditorBuildSettingsScene("Assets/Scenes/Life.unity", true),
-            new EditorBuildSettingsScene("Assets/Scenes/Town.unity", true),
         };
         AssetDatabase.SaveAssets();
         return $"ok: town {town.childCount} · home {home.childCount} objects, {Object.FindObjectsByType<LifeSpot>(FindObjectsSortMode.None).Length} spots, {mats.Count} materials";
@@ -674,7 +672,7 @@ public static class BuildLife
         return a;
     }
 
-    /// <summary>본편 화질 낮음 · 중간 · 높음: PC_RPAsset 을 복사한 URP 에셋과 품질 단계 "Life Low/Mid/High". 시즌 모드가 쓰는 PC 단계는 건드리지 않는다</summary>
+    /// <summary>본편 화질 낮음 · 중간 · 높음: PC_RPAsset 을 복사한 URP 에셋과 품질 단계 "Life Low/Mid/High". 기본 PC 단계는 건드리지 않는다</summary>
     static void GfxLevels()
     {
         const string dir = "Assets/Settings/Life";
@@ -744,7 +742,7 @@ public static class BuildLife
         return l;
     }
 
-    /// <summary>본편 전용 후처리 (시즌 모드가 쓰는 NightLeagueVolume.asset 은 그대로).
+    /// <summary>본편 후처리.
     /// 바탕: ACES · 블룸 · 비네트 · 색 조정. 밤 보정(화이트 밸런스 · 스플릿 토닝 · 대비)은 따로 두고 DayCycle 이 저녁에만 켠다</summary>
     static (Volume main, Volume night) Volume()
     {

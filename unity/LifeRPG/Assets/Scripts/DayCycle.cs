@@ -6,10 +6,10 @@ public class DayCycle : MonoBehaviour
 {
     public Light sun;
     public Camera cam;
-    [Tooltip("있으면 저녁에만 켜지는 밤 색 보정 볼륨 (본편만, 시즌 모드는 비워 둔다)")] public UnityEngine.Rendering.Volume nightGrade;
+    [Tooltip("있으면 저녁에만 켜지는 밤 색 보정 볼륨")] public UnityEngine.Rendering.Volume nightGrade;
     [Tooltip("안개가 시작하고 끝나는 거리")] public float fogStart = 28, fogEnd = 75;
     [Tooltip("저녁의 은은한 빛을 이만큼 곱한다 (1 = 그대로)")] public float nightFill = 1;
-    [Tooltip("켜면 저녁을 노을 진 동네 빛으로 (본편). 끄면 시즌 모드의 보랏빛 밤")] public bool duskTown;
+    [Tooltip("켜면 저녁을 노을 진 동네 빛으로. 끄면 보랏빛 밤")] public bool duskTown;
     /// <summary>지금 얼마나 저녁인지 (0 낮 ~ 1 저녁)</summary>
     public float Night => cur.lamps;
 
@@ -50,7 +50,6 @@ public class DayCycle : MonoBehaviour
         RenderSettings.fogEndDistance = fogEnd;
         from = to = At(2);
         Apply(to);
-        if (GameLoop.I != null) GameLoop.I.SlotAdvanced += s => Go(s);
     }
 
     /// <summary>슬롯(0 아침, 1 오후, 2 저녁)으로 바꾼다</summary>

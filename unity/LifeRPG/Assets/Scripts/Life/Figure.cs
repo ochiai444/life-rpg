@@ -1,4 +1,4 @@
-// 실행 중에 만드는 블록 사람 · 고양이 (캐릭터 모델 작업은 보류 중이라 시즌 모드와 같은 블록 스타일).
+// 실행 중에 만드는 블록 사람 · 고양이 (블록 스타일).
 using UnityEngine;
 
 public static class Figure

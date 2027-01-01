@@ -3,7 +3,6 @@
 //   그래서 벽 처리(AvoidObstacles)와 전용 카메라(대화 · 미니게임 · 이야기, Priority 100)로 넘어가고 돌아오는 방식이 모두 같다.
 // - 버튼 없이 마우스만 움직여도 돈다. 단, 커서가 게임에 잠겨 있을 때만 (규칙은 아래 "커서").
 // - 이동은 보는 방향 기준 (PlayerController.MoveFrame). 1인칭은 몸도 그쪽을 본다.
-// 시즌 모드(Town 씬)는 기존 CameraRig 를 그대로 쓴다.
 using System.Collections.Generic;
 using LifeRpg.Core;
 using Unity.Cinemachine;

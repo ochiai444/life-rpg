@@ -11,8 +11,6 @@ using UnityEngine.InputSystem;
 public partial class LifeGame : MonoBehaviour
 {
     public static LifeGame I { get; private set; }
-    /// <summary>시즌 모드에서 돌아올 때: 타이틀을 건너뛰고 본편 저장을 바로 이어 한다</summary>
-    public static bool ResumeOnLoad;
 
     public enum Mode { Title, Play, Minigame, Modal, Card, Busy }
     public Mode State { get; private set; } = Mode.Title;
@@ -83,10 +81,7 @@ public partial class LifeGame : MonoBehaviour
     void Start()
     {
         dynamicRoot = new GameObject("Dynamic").transform;
-        bool resume = ResumeOnLoad && Loaded?.Data?.Character != null && Loaded.CanWrite;
-        ResumeOnLoad = false;
-        if (resume) Begin(Loaded.Data);
-        else ShowTitle();
+        ShowTitle();
     }
 
     /// <summary>저장(또는 새 판)으로 게임을 시작한다</summary>
@@ -579,18 +574,11 @@ public partial class LifeGame : MonoBehaviour
         done?.Invoke();
     }
 
-    // ---------------- 시즌 모드 ----------------
     /// <summary>시작 자리로 옮기고 앞(+z)을 보게, 카메라도 바로 뒤로</summary>
     void ToSpawn()
     {
         player.Teleport(Spawn);
         player.transform.rotation = Quaternion.identity;
         lifeCam.Snap(Figure.Scale(Session.Stage.Key), 0f);
-    }
-
-    public void OpenSeasonMode()
-    {
-        Persist();
-        UnityEngine.SceneManagement.SceneManager.LoadScene("Town");
     }
 }

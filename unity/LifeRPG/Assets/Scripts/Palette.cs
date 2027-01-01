@@ -22,13 +22,4 @@ public static class Palette
 
     public static Color Hex(int rgb, float a = 1f) =>
         new Color(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f, a);
-
-    public static Color Of(SeasonStat s) => s switch
-    {
-        SeasonStat.Intel => Intel,
-        SeasonStat.Strength => Strength,
-        SeasonStat.Sense => Sense,
-        SeasonStat.Social => Social,
-        _ => Sodium,
-    };
 }

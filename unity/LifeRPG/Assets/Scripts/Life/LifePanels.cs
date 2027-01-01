@@ -103,8 +103,6 @@ public partial class LifeGame
         y -= 104;
         UiKit.Button(titleRoot, "Import", "📥 다른 판의 기록 가져오기", C, new Vector2(0, y), new Vector2(760, 84), ShowImport, UiKit.Fill2, 32);
         y -= 104;
-        UiKit.Button(titleRoot, "Season", "🏀 시즌 모드 (7일 나이트 리그)", C, new Vector2(0, y), new Vector2(760, 84), OpenSeasonMode, Palette.Court, 32);
-        y -= 90;
         if (status != "") UiKit.Label(titleRoot, "Status", status, 26, Palette.Hazard, TextAnchor.MiddleCenter, C, new Vector2(0, y), new Vector2(1300, 60), false, true);
         UiKit.Label(titleRoot, "Keys", "이동 WASD · 달리기 Shift · 행동 E · 시점 V · 커서 Alt · 인사 Q · 가방 B · 도감 C · 일기 J · 메뉴 Esc", 24, UiKit.Soft, TextAnchor.MiddleCenter, new Vector2(0.5f, 0), new Vector2(0, 50), new Vector2(1600, 40));
     }
@@ -715,7 +713,6 @@ public partial class LifeGame
             Row("📖 도감", 70, null, ("열기", () => { CloseModal(); ShowCollection(); }, true));
             Row("📝 성장 일기", 70, null, ("열기", () => { CloseModal(); ShowDiary(); }, true));
             Row("📥 다른 판의 기록 가져오기", 70, null, ("열기", () => { CloseModal(); ShowImport(); }, true));
-            Row("🏀 시즌 모드 (7일 나이트 리그)", 70, null, ("하러 가기", OpenSeasonMode, true));
             CameraRows();
             GfxRow();
             Row("🏠 타이틀로", 70, null, ("타이틀", () => { Persist(); Loaded = Store.Load(); CloseModal(); Session = null; UiKit.Clear(dynamicRoot); ShowTitle(); }, true));

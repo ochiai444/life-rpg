@@ -58,37 +58,25 @@
 
 ## 🎮 Unity판: LIFE RPG Night League (Windows)
 
-같은 디자인으로 **Unity 6 (6000.3, URP)** 에서 따로 만든 짧은 시즌 모드입니다 (`unity/LifeRPG` 폴더).
+같은 이야기를 **Unity 6 (6000.3, URP)** 로 만든 3D 본편입니다 (`unity/LifeRPG` 폴더). 아기부터 대학생까지 한 동네에서 자랍니다.
 
-![Unity판 타이틀](docs/unity/01-title.jpg)
+- **하루**: 아침 → 오후 → 저녁. 공부 · 운동 · 예술 · 친구 · 휴식 가운데 골라 경험치와 네 가지 스탯을 키웁니다
+- **몸으로 하는 미니게임**: 농구 자유투 · 도서관 책 읽기 · 야간 자율학습(졸음 참기) · 댄스 · 봉사활동
+- **이야기**: 시기마다 큰 이야기 하나와 의뢰, 그리고 에필로그
+- **나이트 리그**: 고등학생이 「결승 전날」을 끝내면 박 코치가 권하는 저녁 농구장 대회. 예선 · 준결승 · 결승에서 상대와 번갈아 자유투를 던집니다. 져도 다시 할 수 있고, 안 나가도 대학에 갈 수 있습니다
 
-🎬 **플레이 영상** (소리 포함): [docs/unity/life_rpg_unity_demo.mp4](docs/unity/life_rpg_unity_demo.mp4)
-— 영상은 짧게 보여 주려고 시즌을 3일 · 목표 OVR 55 로 줄인 데모 설정입니다 (실제 게임은 7일 · OVR 72).
-
-- **목표**: 7일 안에 **OVR 72** 를 찍어 리그 스카우트 합격 (승리). 7일이 지나면 OVR 에 따라 동네 에이스 / 주말 리그 레귤러 / 벤치의 전설 엔딩
-- **훈련 스팟 4곳 + 집**: 🏀 농구 코트(체력) · 📚 도서관(지능) · 🎨 그래피티 벽(감성) · 🎤 버스킹 무대(사회성) · 🏠 집(휴식, 다음 날로)
-- **타이밍 미니게임**: 바늘이 초록 구간에 올 때 Space · E · 클릭, 가운데 노란 칸이면 **PERFECT** (+15). 날이 갈수록 빨라지고 구간이 좁아집니다
-- **피로**: 훈련마다 +15, 70 이상이면 훈련 효과 절반 → 언제 쉴지 고르는 게 핵심
-- 아침(새벽 파랑) → 오후(노을) → 저녁(보랏빛 밤 + 나트륨 가로등) 조명 변화, URP 블룸·톤매핑·비네트
-- 소리는 코드로 합성 (효과음 + 96 BPM 밤거리 비트), HUD 는 uGUI 로 코드에서 생성 (셰브런 패널 스프라이트도 코드로 생성)
-
-| PERFECT! | 저녁 거리 |
-|---|---|
-| ![](docs/unity/02-perfect.jpg) | ![](docs/unity/03-night.jpg) |
-| **그래피티 벽** | **시즌 결과** |
-| ![](docs/unity/04-graffiti.jpg) | ![](docs/unity/05-win.jpg) |
-
-조작: WASD 이동 · Shift 달리기 · E 상호작용 · Space/E/클릭 판정 · 타이틀/엔딩에서 Space 로 시작
+조작: WASD 이동 · 마우스 시점 · Shift 달리기 · E 행동 · V 시점 바꾸기 · Esc 메뉴
 
 ```bash
 # Unity CLI (winget install Unity.CLI) 로 열기·빌드
 unity open unity/LifeRPG
-unity command script run --file AgentScripts/BuildTown.cs --entry BuildTown.All     # 동네 씬 다시 만들기 (Editor 안에서)
+unity command script run --file AgentScripts/BuildLife.cs --entry BuildLife.All     # 동네 씬 다시 만들기 (Editor 안에서)
 unity command script run --file AgentScripts/BuildPlayer.cs --entry BuildPlayer.Win # Build/Windows/LifeRPG.exe
-# 데모 영상 프레임·소리 녹화: LifeRPG.exe -screen-width 1920 -screen-height 1080 -popupwindow -demo <폴더>
 ```
 
-구조: `Assets/Scripts/` — `GameLoop`(상태의 단 하나의 주인) · `PlayerController` · `Station` · `TimingGame` · `CameraRig` · `DayCycle` · `Hud` · `Sfx` · `DemoRecorder` · `Palette`(아트 바이블) / `AgentScripts/BuildTown.cs`(씬·재료·볼륨을 만드는 에디터 스크립트)
+구조: `Assets/Core`(규칙 · 저장 · 이야기 · 나이트 리그, Unity 없이 테스트) · `Assets/Scripts/Life`(화면과 무대) · `Assets/Resources/Data`(대본과 숫자) · `AgentScripts`(씬 만들기와 검사)
+
+예전의 7일짜리 시즌 모드는 본편에 합치고 지웠습니다. 코드는 [`season-final`](https://github.com/ochiai444/life-rpg/tree/season-final) 태그에, 영상은 [docs/unity/life_rpg_unity_demo.mp4](docs/unity/life_rpg_unity_demo.mp4)에 남아 있습니다.
 
 ### 사용한 에이전트 스킬
 

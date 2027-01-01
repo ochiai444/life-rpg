@@ -9,7 +9,7 @@ using System.Linq;
 
 namespace LifeRpg.Core
 {
-    /// <summary>본편 스탯 (시즌 모드의 SeasonStat 과 다름). 순서는 웹의 STAT_KEYS 와 같다</summary>
+    /// <summary>본편 스탯. 순서는 웹의 STAT_KEYS 와 같다</summary>
     public enum StatKey { Intel, Strength, Sense, Social }
 
     /// <summary>미니게임 결과 등급. 순서는 웹의 GRADES 와 같다 (좋은 것부터)</summary>

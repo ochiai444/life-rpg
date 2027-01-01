@@ -1,5 +1,5 @@
 // 본편 화질: 낮음 · 중간 · 높음. 프로젝트 품질 단계 "Life Low/Mid/High"(각자 URP 에셋: 렌더 배율 · 그림자 · 실시간 반사)를 쓰고,
-// 단계에 맞지 않는 조명 · 반사 프로브(LifeTierObject)는 끈다. 고른 값은 PlayerPrefs 에 저장. 씬을 떠나면 원래 품질 단계로 돌려서 시즌 모드는 그대로.
+// 단계에 맞지 않는 조명 · 반사 프로브(LifeTierObject)는 끈다. 고른 값은 PlayerPrefs 에 저장. 씬을 떠나면 원래 품질 단계로 돌린다.
 using System;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;

@@ -30,7 +30,7 @@ public static class BuildPlayer
         PlayerSettings.runInBackground = true;
         var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
         {
-            scenes = new[] { "Assets/Scenes/Life.unity", "Assets/Scenes/Town.unity" }, // 본편이 첫 씬, 시즌 모드는 메뉴에서
+            scenes = new[] { "Assets/Scenes/Life.unity" },
             locationPathName = "Build/Windows/LifeRPG.exe",
             target = BuildTarget.StandaloneWindows64,
             options = BuildOptions.None,

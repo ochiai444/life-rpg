@@ -49,16 +49,6 @@ public class Sfx : MonoBehaviour
     void Start()
     {
         music.Play();
-        var g = GameLoop.I;
-        if (g != null)
-        {
-            g.StateChanged += s => { if (s == RunState.Won) Play("win"); else if (s == RunState.Lost) Play("lose"); else if (s == RunState.Running) Play("click"); };
-        }
-        if (ActivityGame.I != null)
-        {
-            ActivityGame.I.Resolved += gr => Play(gr switch { SeasonGrade.Perfect => "perfect", SeasonGrade.Great => "great", SeasonGrade.Good => "good", _ => "miss" });
-            ActivityGame.I.Judged += j => Play(j switch { Judge.Perfect => "hit", Judge.Good => "click", _ => "bump" });
-        }
     }
 
     /// <summary>줄거리 소리는 처음 쓸 때 만든다</summary>
