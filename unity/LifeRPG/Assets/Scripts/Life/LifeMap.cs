@@ -134,6 +134,25 @@ public partial class LifeGame
         return who ? who.transform.position : null;
     }
 
+    float arrowYaw, arrowBody, arrowCam;
+    Vector3 arrowAt;
+    bool arrowLook;
+
+    /// <summary>화살표가 가리킬 쪽: 걸으면 주인공이 가는 쪽, 서서 카메라를 돌리면 카메라가 보는 쪽 (1인칭은 늘 시선). 둘 사이는 부드럽게 돈다</summary>
+    float ArrowYaw()
+    {
+        float body = player.transform.eulerAngles.y, cam = lifeCam.Yaw;
+        var at = player.transform.position;
+        float gone = Flat(at - arrowAt);
+        if (gone > 0.002f || Mathf.Abs(Mathf.DeltaAngle(body, arrowBody)) > 0.05f) arrowLook = false;
+        else if (Mathf.Abs(Mathf.DeltaAngle(cam, arrowCam)) > 0.01f) arrowLook = true;
+        (arrowBody, arrowCam, arrowAt) = (body, cam, at);
+        if (lifeCam.View == CameraView.First) return arrowYaw = cam;
+        float want = arrowLook ? cam : body;
+        // 순간이동하면 바로 맞춘다
+        return arrowYaw = gone > 2 ? want : Mathf.LerpAngle(arrowYaw, want, 1 - Mathf.Exp(-16 * Time.unscaledDeltaTime));
+    }
+
     void UpdateMap()
     {
         bool town = !InHome;
@@ -141,8 +160,7 @@ public partial class LifeGame
         if (!town || (!mini.gameObject.activeInHierarchy && !MapOpen)) return;
         var me = MapSpot;
         var goal = StoryTarget();
-        // 카메라가 아니라 주인공이 보는 쪽: 마우스로 둘러보아도 화살표는 그대로다. 1인칭은 내 눈이 곧 주인공의 눈
-        var turn = Quaternion.Euler(0, 0, -(lifeCam.View == CameraView.First ? lifeCam.Yaw : player.transform.eulerAngles.y));
+        var turn = Quaternion.Euler(0, 0, -ArrowYaw());
         if (mini.gameObject.activeInHierarchy)
         {
             if (miniIndoor.activeSelf != Inside) { miniIndoor.SetActive(Inside); miniInside.gameObject.SetActive(Inside); }
