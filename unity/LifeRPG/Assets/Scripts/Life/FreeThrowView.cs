@@ -690,7 +690,7 @@ public class FreeThrowView : MonoBehaviour
 
     static AudioClip chargeClip;   // 한 번 만들어 계속 쓴다
 
-    static AudioClip ChargeClip()
+    internal static AudioClip ChargeClip()
     {
         const int Rate = 44100;
         var data = new float[Rate];

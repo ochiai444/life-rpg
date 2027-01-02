@@ -29,6 +29,7 @@ public partial class LifeGame : MonoBehaviour
     public LoadResult Loaded { get; private set; }
     public MinigameView Minigame { get; private set; }
     public FreeThrowView FreeThrow { get; private set; }
+    public FreeKickView FreeKick { get; private set; }
     public BookView BookRead { get; private set; }
     /// <summary>행동의 실제 동작 미니게임 (야간 자율학습 · 댄스 · 봉사 · 피아노)</summary>
     public ActionView Acting { get; private set; }
@@ -64,6 +65,7 @@ public partial class LifeGame : MonoBehaviour
         UiKit.Init();
         GameData.Current = GameData.FromJson(name => Resources.Load<TextAsset>("Data/" + name).text);
         FreeThrowConfig.Current = FreeThrowConfig.FromJson(Resources.Load<TextAsset>("Data/freethrow").text);
+        SportsConfig.Current = SportsConfig.FromJson(Resources.Load<TextAsset>("Data/sports").text);
         Store = new SaveStore(Application.persistentDataPath);
         Loaded = Store.Load();
         PlayerController.MoveGate = () => State == Mode.Play || (StorySet && StorySet.Moving);
@@ -463,6 +465,20 @@ public partial class LifeGame : MonoBehaviour
             });
             return;
         }
+        if (act.Game is SportGame sport && SportFor(act.Id) is { } view)
+        {
+            // 축구 · 야구 · 테니스: 운동장이나 테니스장에서 피규어가 직접 한다
+            labelRoot.gameObject.SetActive(false);
+            foreach (var (_, t) in pickups) if (t) t.gameObject.SetActive(false);
+            view.Begin(sport, player, title, act.Help, g =>
+            {
+                foreach (var (_, t) in pickups) if (t) t.gameObject.SetActive(true);
+                labelRoot.gameObject.SetActive(true);
+                hudRoot.gameObject.SetActive(true);
+                Finish(key, g, variant, true);
+            });
+            return;
+        }
         if (act.Game is BookGame bg && BookRead)
         {
             // 책 읽기: 도서관 책상에 앉아 큰 책을 넘기며 읽는다
@@ -494,6 +510,23 @@ public partial class LifeGame : MonoBehaviour
             hudRoot.gameObject.SetActive(true);
             Finish(key, g, variant, true);
         });
+    }
+
+    /// <summary>운동 장면마다 맞는 화면 (없으면 null)</summary>
+    public SportView SportFor(string id) => Activities.SceneOf(id) switch
+    {
+        ActScene.FreeKick => FreeKick,
+        _ => null,
+    };
+
+    T AddSport<T>(Transform canvas) where T : SportView { var v = gameObject.AddComponent<T>(); v.Build(canvas); return v; }
+
+    /// <summary>운동 상대로 나올 몸: 프리팹 · 지금 동네에 서 있는 그 사람 · 크기. npc "stage" 는 지금 시기의 친구</summary>
+    public (GameObject prefab, Transform now, float size) SportFigure(string npc)
+    {
+        var friend = npc == "stage" ? Session.Data.Friends[Session.Stage.Key] : null;
+        npcFigures.TryGetValue(npc, out var now);
+        return (Resources.Load<GameObject>("Life/Figures/npc-" + (friend != null ? friend.Id : npc)), now, friend != null ? Figure.Scale(Session.Stage.Key) : 1.06f);
     }
 
     void Finish(ActionKey key, Grade grade, string variant, bool hadGame)

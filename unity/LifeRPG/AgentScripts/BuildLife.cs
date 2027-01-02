@@ -1644,7 +1644,7 @@ public static class BuildLife
         foreach (var f in g.GetComponentsInChildren<MeshFilter>())
         {
             var r = f.GetComponent<MeshRenderer>();
-            if (!r || !f.sharedMesh || r.GetComponentInParent<LifeSpot>() || r.GetComponent<LifeTierObject>() || r.GetComponentInParent<LifeHoop>()) continue;
+            if (!r || !f.sharedMesh || r.GetComponentInParent<LifeSpot>() || r.GetComponent<LifeTierObject>() || r.GetComponentInParent<LifeHoop>() || r.GetComponentInParent<LifeProp>()) continue;
             var c = r.bounds.center;
             bool wide = r.bounds.size.x > 30 || r.bounds.size.z > 30;
             var key = (r.sharedMaterial, r.shadowCastingMode, wide ? 99 : Mathf.FloorToInt((c.x + 60) / 30), wide ? 99 : Mathf.FloorToInt((c.z + 60) / 30));
@@ -2220,15 +2220,53 @@ public static class BuildLife
         Ground(Hex(0x2F7A3E, 0.1f), pitch, 0.042f, 1, TownPlan.Kind.Grass);
         for (int i = 0; i < 4; i++) Ground(Hex(0x398A48, 0.1f), Box2(14.9f, -43.2f + i * 3.9f, 21.7f, -41.3f + i * 3.9f), 0.045f, 1);
         Rim(Hex(0xE8F0E6, 0.2f), Box2(15, -43.6f, 21.6f, -29), 0.08f, 0.05f, 0.03f); Ground(Hex(0xE8F0E6, 0.2f), Box2(15, -36.34f, 21.6f, -36.26f), 0.05f, 1);
-        foreach (float s in new[] { -1f, 1f })
-        {
-            float gz = -36.3f + s * 7.2f;
-            foreach (float o in new[] { -1.3f, 1.3f }) Cyl(0xF4F1E8, 18.3f + o, 0.8f, gz, 0.05f, 1.6f, true); Cube(0xF4F1E8, 18.3f, 1.6f, gz, 2.7f, 0.1f, 0.1f);
-            var net = Cube(0xFFFFFF, 18.3f, 0.8f, gz + s * 0.7f, 2.6f, 1.6f, 0.02f); net.GetComponent<Renderer>().sharedMaterial = TexMat("ChainLink_Goal", texChain, null, new Vector2(7, 4), 0.5f, true);
-        }
+        SchoolGoal("goal-north", 18.3f, -43.5f, 0); SchoolGoal("goal-south", 18.3f, -29.1f, 180);
+        ChainRun(12.6f, -46.95f, 24.1f, -46.95f, 1.6f);   // 공막이 철망 (북쪽 골대 뒤)
         // 운동장 조명탑
         At(24.6f, -40, -90, () => { Cyl(0x2A2F37, 0, 3.6f, 0, 0.12f, 7.2f, true); Cube(0x2A2F37, 0, 7.3f, 0.1f, 1.7f, 0.9f, 0.2f); for (int i = 0; i < 6; i++) CubeM(Lit("FloodGlass", 0xFFF1D6, 0xFFE2B0, 4, 0.05f), -0.52f + i % 3 * 0.52f, 7.1f + i / 3 * 0.42f, 0.22f, 0.42f, 0.32f, 0.05f); });
         TierLight("Field Light", LightType.Spot, 24.2f, 7.1f, -40, 0xFFE8C8, 22, 55, 1, Quaternion.LookRotation(P(18, -36, 0) - P(24.2f, -40, 7.1f)), 95, 50);
+    }
+
+    /// <summary>골대 (4.6 x 2.1 m, 그물 깊이 1 m). 축구 · 야구 미니게임이 감출 수 있게 합치지 않는다. rot 0 = 그물이 북쪽</summary>
+    static void SchoolGoal(string id, float x, float z, float rot)
+    {
+        var old = root;
+        var g = new GameObject(id).transform;
+        g.SetParent(old, false); g.localPosition = P(x, z); g.localRotation = Quaternion.Euler(0, rot, 0);
+        g.gameObject.AddComponent<LifeProp>().id = id;
+        root = g;
+        const float W = 4.6f, H = 2.1f, D = 1.0f;
+        foreach (float s in new[] { -1f, 1f })
+        {
+            Cyl(0xF4F1E8, s * (W / 2 + 0.06f), H / 2, 0, 0.06f, H, true);
+            Cyl(0xC9CDD2, s * (W / 2 + 0.03f), H * 0.45f, -D, 0.03f, H * 0.9f);
+            Cube(0xC9CDD2, s * (W / 2 + 0.03f), H * 0.95f, -D / 2, 0.05f, 0.05f, D); Cube(0xC9CDD2, s * (W / 2 + 0.03f), 0.04f, -D / 2, 0.05f, 0.05f, D);
+        }
+        Cube(0xF4F1E8, 0, H + 0.06f, 0, W + 0.24f, 0.12f, 0.12f); Cube(0xC9CDD2, 0, H * 0.9f, -D, W, 0.05f, 0.05f);
+        Material Net(string n, float w, float h) { var m = TexMat("GoalNet_" + n, texChain, null, new Vector2(w / 0.5f, h / 0.5f), 0.5f, true); m.SetColor("_BaseColor", new Color(1.9f, 1.9f, 1.9f)); return m; }
+        void Panel(Material m, Vector3 at, Vector3 size, float rx) { var c = Cube(0xFFFFFF, at.x, at.y, at.z, size.x, size.y, size.z); c.transform.localRotation = Quaternion.Euler(rx, 0, 0); var r = c.GetComponent<Renderer>(); r.sharedMaterial = m; r.shadowCastingMode = ShadowCastingMode.Off; }
+        Panel(Net("Back", W, H * 0.9f), new Vector3(0, H * 0.45f, -D), new Vector3(W, H * 0.9f, 0.015f), 0);
+        Panel(Net("Top", W, D), new Vector3(0, H * 0.96f, -D / 2), new Vector3(W, D * 1.02f, 0.015f), 101);
+        foreach (float s in new[] { -1f, 1f }) Panel(Net("Side", D, H * 0.95f), new Vector3(s * W / 2, H * 0.47f, -D / 2), new Vector3(0.015f, H * 0.95f, D), 0);
+        Block(0, -D, W, 0.1f, H); Block(-W / 2, -D / 2, 0.1f, D, H); Block(W / 2, -D / 2, 0.1f, D, H);
+        foreach (var b in g.GetComponentsInChildren<BoxCollider>()) if (b.name == "Block") Thin(b.gameObject);
+        root = old;
+    }
+
+    /// <summary>철망 울타리 한 줄 (가로 · 세로로만). 카메라는 지나가고, 주인공을 가리면 비쳐 보인다</summary>
+    static void ChainRun(float ax, float az, float bx, float bz, float h)
+    {
+        bool alongX = Mathf.Abs(bx - ax) > Mathf.Abs(bz - az);
+        float len = alongX ? Mathf.Abs(bx - ax) : Mathf.Abs(bz - az), cx = (ax + bx) / 2, cz = (az + bz) / 2, rot = alongX ? 0 : 90;
+        var mesh = Cube(0xFFFFFF, cx, h / 2, cz, len, h, 0.02f, false, 0, null, rot);
+        var chain = TexMat($"ChainLow_{Mathf.RoundToInt(len * 2)}_{Mathf.RoundToInt(h * 10)}", texChain, null, new Vector2(len / 0.5f, h / 0.5f), 0.5f, true);
+        ToFade(chain);
+        mesh.GetComponent<Renderer>().sharedMaterial = chain;
+        Cube(0x3A3F48, cx, h, cz, len, 0.05f, 0.05f, false, 0, null, rot);
+        int n = Mathf.Max(1, Mathf.RoundToInt(len / 2.4f));
+        for (int i = 0; i <= n; i++) Cyl(0x3A3F48, Mathf.Lerp(ax, bx, i / (float)n), h / 2, Mathf.Lerp(az, bz, i / (float)n), 0.04f, h + 0.05f);
+        Block(cx, cz, alongX ? len : 0.12f, alongX ? 0.12f : len, h);
+        Thin(root.GetChild(root.childCount - 1).gameObject);
     }
 
     static void Bike(float x, float z, int color)

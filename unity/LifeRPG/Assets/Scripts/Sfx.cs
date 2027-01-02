@@ -38,6 +38,11 @@ public class Sfx : MonoBehaviour
         clips["rim"] = Ring(new[] { 520f, 1180f, 1930f, 2870f }, new[] { 1f, 0.6f, 0.35f, 0.2f }, 0.7f, 5.5f, 0.5f);
         clips["board"] = Ring(new[] { 140f, 310f, 620f }, new[] { 1f, 0.5f, 0.25f }, 0.25f, 16f, 0.55f, 0.35f);
         clips["net"] = Noise(0.32f, 0.22f);
+        // 본편 축구 · 야구 · 테니스: 차는 소리 · 장갑 · 방망이 · 라켓
+        clips["kick"] = Ring(new[] { 78f, 150f, 330f }, new[] { 1f, 0.6f, 0.3f }, 0.2f, 22f, 0.85f, 0.5f);
+        clips["glove"] = Ring(new[] { 180f, 420f }, new[] { 1f, 0.4f }, 0.14f, 32f, 0.6f, 0.6f);
+        clips["bat"] = Ring(new[] { 620f, 1340f, 2450f }, new[] { 1f, 0.7f, 0.35f }, 0.22f, 26f, 0.7f, 0.45f);
+        clips["racket"] = Ring(new[] { 340f, 690f, 1100f }, new[] { 1f, 0.5f, 0.2f }, 0.16f, 30f, 0.65f, 0.3f);
         // 줄거리: 블록 무너지는 소리(여러 번 부딪침) · 테이프 감기는 소리
         clips["crash"] = Clatter();
         clips["tape"] = Tape();

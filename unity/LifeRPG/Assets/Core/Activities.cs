@@ -1,5 +1,5 @@
 // 행동마다 "진짜 그 행동"을 하는 미니게임 표: 단계 × 행동 → 장면 이름과 미니게임. 웹판 activities.ts 와 같다.
-// 다른 점: 농구(basketball)는 Unity 본편에서 자유투(FreeThrowGame, Core/FreeThrow.cs)로 바꿨고,
+// 다른 점: 농구(basketball)는 Unity 본편에서 자유투(FreeThrowGame, Core/FreeThrow.cs), 축구(soccer)는 프리킥(FreeKickGame, Core/FreeKick.cs)으로 바꿨고,
 // 도서관에서 기억력 카드(memory) 대신 고를 수 있는 책 읽기(book, Core/BookGame.cs)를 더했다.
 using System;
 using System.Collections.Generic;
@@ -23,7 +23,7 @@ namespace LifeRpg.Core
         None,
         /// <summary>2D 판 (MinigameView)</summary>
         Board,
-        Book, FreeThrow, Study, Dance, Piano, Clean,
+        Book, FreeThrow, FreeKick, Study, Dance, Piano, Clean,
     }
 
     public static class Activities
@@ -33,12 +33,13 @@ namespace LifeRpg.Core
             "sleep" => ActScene.None,
             "book" => ActScene.Book,
             "basketball" => ActScene.FreeThrow,
+            "soccer" => ActScene.FreeKick,
             "night_study" => ActScene.Study,
             "dance" => ActScene.Dance,
             "piano" => ActScene.Piano,
             "volunteer" => ActScene.Clean,
             "read" or "drink" or "sing" or "peekaboo" or "stack" or "run" or "draw" or "house" or "dictation" or "taekwondo" or "party"
-                or "study" or "soccer" or "drums" or "council" or "memory" or "cafe" => ActScene.Board,
+                or "study" or "drums" or "council" or "memory" or "cafe" => ActScene.Board,
             _ => throw new ArgumentException($"알 수 없는 장면입니다: {id}"),
         };
 
@@ -67,7 +68,7 @@ namespace LifeRpg.Core
             { "piano", "음표가 건반에 닿을 때 ← ↓ → (1 2 3)로 건반을 눌러요" },
             { "party", "1 · 2 · 3 으로 친구에게 할 말을 골라요" },
             { "study", "문제를 보고 1 · 2 · 3 으로 정답을 골라 풀어요. 빨리 풀면 PERFECT" },
-            { "soccer", "Space를 꾹 눌러 힘을 모으고 초록 칸에서 떼면 슛!" },
+            { "soccer", "← → 로 방향, Space를 꾹 눌렀다 떼면 슛! 모으면서 ← → 를 누르면 휘어요" },
             { "drums", "음표가 북에 닿을 때 ← → (1 2)로 드럼을 쳐요" },
             { "council", "1 · 2 · 3 으로 회의에서 할 말을 골라요" },
             { "night_study", "졸음 게이지가 빨간 칸에 오면 Space로 정신 차리고 계속 공부해요" },
@@ -99,7 +100,7 @@ namespace LifeRpg.Core
                 case "dictation": return new QuizGame(Minigames.Shuffle((data ?? GameData.Require()).Spelling, rng).Take(3));
                 case "study": return new QuizGame(new[] { 0, 1, 2 }.Select(_ => Minigames.MathQuestion(rng)).ToList());
                 case "taekwondo": return new PowerGame(rng, 3, 0.2);
-                case "soccer": return new PowerGame(rng, 3, 0.18);
+                case "soccer": return new FreeKickGame(rng); // Unity 본편: 프리킥 (웹판은 PowerGame)
                 case "basketball": return new FreeThrowGame(rng); // Unity 본편: 자유투 (웹판은 PowerGame)
                 case "party":
                 case "council": return new TalkGame(rng, data);

@@ -221,8 +221,8 @@ namespace LifeRpg.Tests
                 var stage = Rules.ParseStage(S(c, "stage"));
                 var key = Rules.ParseAction(S(c, "key"));
                 string where = $"{S(c, "id")} seed {N(c, "seed")}";
-                // 농구는 Unity 본편에서 자유투로 바꿨다 (웹판 기준값과 다르다). FreeThrowTests 가 따로 확인한다
-                if (S(c, "id") == "basketball") { skipped++; continue; }
+                // 농구 · 축구는 Unity 본편에서 자유투 · 프리킥으로 바꿨다 (웹판 기준값과 다르다). FreeThrowTests · FreeKickTests 가 따로 확인한다
+                if (S(c, "id") is "basketball" or "soccer") { skipped++; continue; }
                 var act = Activities.Make(stage, key, S(c, "variant"), JsRandom.Seeded((uint)N(c, "seed")), data);
                 var g = act.Game;
                 Assert.AreEqual(S(c, "id"), act.Id, where);
@@ -251,8 +251,8 @@ namespace LifeRpg.Tests
                 Assert.AreEqual(N(c, "time"), g.Time, where);
                 count++;
             }
-            Assert.AreEqual(3, skipped);
-            Assert.AreEqual(63, count);
+            Assert.AreEqual(6, skipped);
+            Assert.AreEqual(60, count);
         }
 
         static void AssertSetup(object s, Minigame g, string where)

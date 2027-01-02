@@ -18,6 +18,7 @@ namespace LifeRpg.Tests
             data ??= GameData.FromFolder(DataFolder);
             GameData.Current = data;
             FreeThrowConfig.Current ??= FreeThrowConfig.FromJson(File.ReadAllText(Path.Combine(DataFolder, "freethrow.json")));
+            SportsConfig.Current ??= SportsConfig.FromJson(File.ReadAllText(Path.Combine(DataFolder, "sports.json")));
             return data;
         }
 

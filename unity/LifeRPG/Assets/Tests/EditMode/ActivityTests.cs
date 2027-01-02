@@ -26,7 +26,7 @@ namespace LifeRpg.Tests
             [(StageKey.Elementary, ActionKey.Sense, null)] = ("piano", ActScene.Piano, typeof(RhythmGame)),
             [(StageKey.Elementary, ActionKey.Social, null)] = ("party", ActScene.Board, typeof(TalkGame)),
             [(StageKey.Middle, ActionKey.Intel, null)] = ("study", ActScene.Board, typeof(QuizGame)),
-            [(StageKey.Middle, ActionKey.Strength, null)] = ("soccer", ActScene.Board, typeof(PowerGame)),
+            [(StageKey.Middle, ActionKey.Strength, null)] = ("soccer", ActScene.FreeKick, typeof(FreeKickGame)),
             [(StageKey.Middle, ActionKey.Sense, null)] = ("drums", ActScene.Board, typeof(RhythmGame)),
             [(StageKey.Middle, ActionKey.Social, null)] = ("council", ActScene.Board, typeof(TalkGame)),
             [(StageKey.High, ActionKey.Intel, null)] = ("night_study", ActScene.Study, typeof(AwakeGame)),
