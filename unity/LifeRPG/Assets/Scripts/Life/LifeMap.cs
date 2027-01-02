@@ -141,7 +141,8 @@ public partial class LifeGame
         if (!town || (!mini.gameObject.activeInHierarchy && !MapOpen)) return;
         var me = MapSpot;
         var goal = StoryTarget();
-        var turn = Quaternion.Euler(0, 0, -lifeCam.Yaw);
+        // 카메라가 아니라 주인공이 보는 쪽: 마우스로 둘러보아도 화살표는 그대로다. 1인칭은 내 눈이 곧 주인공의 눈
+        var turn = Quaternion.Euler(0, 0, -(lifeCam.View == CameraView.First ? lifeCam.Yaw : player.transform.eulerAngles.y));
         if (mini.gameObject.activeInHierarchy)
         {
             if (miniIndoor.activeSelf != Inside) { miniIndoor.SetActive(Inside); miniInside.gameObject.SetActive(Inside); }
