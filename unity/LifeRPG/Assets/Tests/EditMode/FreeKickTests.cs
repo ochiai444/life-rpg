@@ -104,7 +104,8 @@ namespace LifeRpg.Tests
             var g = New();
             Shoot(g, 1.8, 0.7);
             Assert.AreEqual(0, g.Marks.Count);
-            while (g.BallTime < g.Current.ResultTime - 2 * DT) { g.Update(DT); Assert.AreEqual(0, g.Marks.Count); }
+            double when = Math.Min(g.Current.ResultTime, g.Current.Path.Duration);
+            for (int i = 0; i < 600 && g.BallTime < when - 2 * DT; i++) { g.Update(DT); Assert.AreEqual(0, g.Marks.Count); }
             for (int i = 0; i < 5; i++) g.Update(DT);
             Assert.AreEqual(1, g.Marks.Count);
         }

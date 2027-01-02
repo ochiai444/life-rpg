@@ -13,12 +13,12 @@ public class RallyView : SportView
     const float BallR = 0.065f, Floor = 0.05f;
     RallyGame T => (RallyGame)Game;
     Transform mine, theirs, ring, shade;
-    int seenHits, contact, seen;
+    int contact, seen;
     float rivalSwing = -1, happy, bounceT;
     bool sad;
     RallyBall ballSeen;
     Vector3 parked;
-    int mySide = 1, sure;
+    int mySide = 1;
     float step;
 
     protected override string CountText => T.IsPractice ? "연습" : $"{T.Round} / {T.Rounds}";
@@ -43,8 +43,8 @@ public class RallyView : SportView
             Shape(PrimitiveType.Cube, ring, new Vector3(Mathf.Cos(a) * 0.5f, 0, Mathf.Sin(a) * 0.5f), new Vector3(0.05f, 0.012f, 0.13f), glow, false).localRotation = Quaternion.Euler(0, -a * Mathf.Rad2Deg, 0);
         }
         shade = Shape(PrimitiveType.Cylinder, set, Vector3.zero, new Vector3(0.2f, 0.004f, 0.2f), Mat(new Color(0.05f, 0.07f, 0.1f), 0, 0), false);
-        sure = 0; step = 0;
-        (seenHits, contact, seen, rivalSwing, happy, bounceT, sad, ballSeen) = (0, 0, 0, -1, 0, 0, false, null);
+        step = 0;
+        (contact, seen, rivalSwing, happy, bounceT, sad, ballSeen) = (0, 0, -1, 0, 0, false, null);
         parked = W(0, 1, T.Config.RivalLine);
         Place(me, W(-Aside, 0, -T.Config.PlayerLine - 0.3), fwd);
         if (rival != null) Place(rival, W(Aside, 0, T.Config.RivalLine + 0.3), -fwd);
@@ -93,18 +93,12 @@ public class RallyView : SportView
             if (T.Ball.FromRival)
             {
                 // 상대가 받았으니 방금 친 공은 들어간 것: 이제 점수에 넣는다 (나간 공의 점수를 보여 줬다가 빼지 않게)
-                sure = T.Points + (T.IsPractice ? 0 : T.RallyPoints);
-                if (T.Hits > 0 && !T.IsPractice) score.text = $"{T.Hits}번 · {sure}점";
+                if (T.Hits > 0) score.text = T.IsPractice ? $"{T.Hits}번" : $"{T.Hits}번 · {T.Points + T.RallyPoints}점";
                 rivalSwing = 0; Sfx.I?.Play("racket", 0.55f); }
             else { Sfx.I?.Play("racket", 1); Pop(ball.position, Palette.Hazard, 5, 0.045f); }
         }
         if (rivalSwing >= 0 && (rivalSwing += dt) > 0.6f) rivalSwing = -1;
         bounceT = Mathf.Max(0, bounceT - dt);
-        if (T.Hits != seenHits)
-        {
-            seenHits = T.Hits;
-            if (seenHits > 0) score.text = T.IsPractice ? $"{seenHits}번" : $"{seenHits}번 · {sure}점";
-        }
         if (T.Ball != null && T.Phase is RallyGame.Phases.Coming or RallyGame.Phases.Going)
             while (contact < T.Ball.Path.Contacts.Count && T.Ball.Path.Contacts[contact].Time <= T.PhaseTime) { contact++; bounceT = 0.12f; Sfx.I?.Play("bounce", 0.4f); }
         if (T.Marks.Count != seen)

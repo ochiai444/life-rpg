@@ -115,6 +115,10 @@ public abstract class SportView : MonoBehaviour
         endTimer = -1;
         resultT = 0;
         seenMarks = 0;
+        space.Clear();
+        spaceDown = Keyboard.current != null && Keyboard.current.spaceKey.isPressed;
+        InputSystem.onEvent -= OnKey;
+        InputSystem.onEvent += OnKey;
         keyL = keyR = false;   // 지난 경기에서 누르고 있던 키를 잊는다
         returnPos = player.transform.position;
         returnRot = player.transform.rotation;
@@ -148,6 +152,7 @@ public abstract class SportView : MonoBehaviour
     void Close()
     {
         Open = false;
+        InputSystem.onEvent -= OnKey;
         Cleanup();
         foreach (var b in new[] { me, rival }) if (b != null && b.rig) b.rig.hips.localPosition = b.hips;
         if (charge) Destroy(charge);
@@ -166,7 +171,7 @@ public abstract class SportView : MonoBehaviour
         Game = null;
     }
 
-    void OnDestroy() { foreach (var o in made) if (o) Destroy(o); }
+    void OnDestroy() { InputSystem.onEvent -= OnKey; foreach (var o in made) if (o) Destroy(o); }
 
     /// <summary>경기 동안 감춘다 (끝나면 다시 켠다)</summary>
     protected void Hide(GameObject g) { if (g && g.activeSelf) { g.SetActive(false); hidden.Add(g); } }
@@ -208,6 +213,7 @@ public abstract class SportView : MonoBehaviour
         if (countdown > 0)
         {
             countdown -= dt;
+            space.Clear();   // 시작하기 전에 누른 것은 세지 않는다
             big.text = countdown > 0.45f ? "연습 한 번" : countdown > 0 ? "GO!" : "";
             big.color = countdown > 0.45f ? UiKit.Ink : Palette.Sodium;
         }
@@ -264,14 +270,29 @@ public abstract class SportView : MonoBehaviour
         void Hold(bool on, ref bool was, string key) { if (on == was) return; was = on; if (on) Game.Press(key); else Game.Release(key); }
         Hold(kb.leftArrowKey.isPressed || kb.aKey.isPressed, ref keyL, "left");
         Hold(kb.rightArrowKey.isPressed || kb.dKey.isPressed, ref keyR, "right");
-        bool down = kb.spaceKey.wasPressedThisFrame, up = kb.spaceKey.wasReleasedThisFrame;
-        float ago = down || up ? Mathf.Clamp((float)(InputState.currentTime - kb.lastUpdateTime), 0, dt) : 0;
-        Advance(dt - ago);
-        if (down) Game.Press("space");
-        if (up) Game.Release("space");
-        Advance(ago);
+        double now = InputState.currentTime;
+        float gone = 0;
+        foreach (var (time, down) in space)
+        {
+            float at = Mathf.Clamp(dt - (float)(now - time), gone, dt);
+            Advance(at - gone);
+            gone = at;
+            if (down) Game.Press("space"); else Game.Release("space");
+        }
+        space.Clear();
+        Advance(dt - gone);
     }
-    bool keyL, keyR;
+    bool keyL, keyR, spaceDown;
+    /// <summary>지난 프레임 동안 Space 를 누르고 뗀 때 (차례대로)</summary>
+    readonly List<(double time, bool down)> space = new();
+    void OnKey(InputEventPtr e, InputDevice device)
+    {
+        if (device is not Keyboard kb || !kb.spaceKey.ReadValueFromEvent(e, out float v)) return;
+        bool down = v > 0.5f;
+        if (down == spaceDown) return;
+        spaceDown = down;
+        space.Add((e.time, down));
+    }
 
     protected static Color Tint(SportMark m) => m switch { SportMark.Best => Palette.Hazard, SportMark.Good => Palette.Social, SportMark.Half => Palette.Sodium, _ => Palette.Strength };
 
