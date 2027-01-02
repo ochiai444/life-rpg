@@ -42,10 +42,11 @@ Shader "Life/TownFade"
     #pragma target 3.5
     #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
     float4 _TownHero, _TownCam;
-    void TownFade(float4 pos)
+    /// 이 점이 비쳐 보이는 정도 (0 그대로, 1 거의 안 보임)
+    float FadeAmount(float4 pos)
     {
         float3 cam = _WorldSpaceCameraPos;
-        if (_TownHero.w < 0.5 || distance(cam, _TownCam.xyz) > 0.05) return;
+        if (_TownHero.w < 0.5 || distance(cam, _TownCam.xyz) > 0.05) return 0;
         float3 p = ComputeWorldSpacePosition(GetNormalizedScreenSpaceUV(pos), pos.z, UNITY_MATRIX_I_VP);
         float3 d = _TownHero.xyz - cam; float len = max(length(d), 0.01); d /= len;
         float t = dot(p - cam, d), size = _TownHero.w;
@@ -54,9 +55,9 @@ Shader "Life/TownFade"
         float wide = lerp(1.5, 0.95 * size, saturate(t / len));
         float k = 1 - smoothstep(wide * 0.6, wide, side);
         k *= 1 - smoothstep(len - 0.55 * size, len - 0.25 * size, t);      // 주인공 뒤와 옆은 그대로
-        k = max(k, 1 - smoothstep(1.5, 3.2, distance(p, cam)));            // 카메라 코앞
-        clip(1 - k * 0.94 - InterleavedGradientNoise(pos.xy, 0) * 0.999 + 0.0005);
+        return max(k, 1 - smoothstep(1.5, 3.2, distance(p, cam)));         // 카메라 코앞
     }
+    void TownFade(float4 pos) { clip(1 - FadeAmount(pos) * 0.94 - InterleavedGradientNoise(pos.xy, 0) * 0.999 + 0.0005); }
     ENDHLSL
 
     SubShader
@@ -147,6 +148,29 @@ Shader "Life/TownFade"
                     , layers
                 #endif
                 );
+            }
+            ENDHLSL
+        }
+
+        // 비쳐 보이며 남은 점들을 스텐실 2 로 표시한다: 그 점마다 주인공 실루엣(HeroGhost)이 찍혀 얼룩지지 않게. 실루엣을 그릴 때만 불린다
+        Pass
+        {
+            Name "TownMark"
+            Tags { "LightMode" = "TownMark" }
+            ZTest LEqual ZWrite Off ColorMask 0
+            Stencil { Ref 2 WriteMask 2 Comp Always Pass Replace }
+            HLSLPROGRAM
+            #pragma vertex DepthOnlyVertex
+            #pragma fragment Frag
+            #pragma shader_feature_local _ALPHATEST_ON
+            #pragma multi_compile_instancing
+            #include "Packages/com.unity.render-pipelines.universal/Shaders/DepthOnlyPass.hlsl"
+            half Frag(Varyings i) : SV_Target
+            {
+                float k = FadeAmount(i.positionCS);
+                clip(1 - k * 0.94 - InterleavedGradientNoise(i.positionCS.xy, 0) * 0.999 + 0.0005);
+                clip(k - 0.02 - 0.5 * InterleavedGradientNoise(i.positionCS.yx, 7));   // 덜 비치는 데로 갈수록 실루엣에 자리를 내준다
+                return DepthOnlyFragment(i);
             }
             ENDHLSL
         }

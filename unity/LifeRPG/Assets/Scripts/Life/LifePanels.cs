@@ -50,6 +50,7 @@ public partial class LifeGame
         BookRead.Build(mg.transform);
         Acting = gameObject.AddComponent<ActionView>();
         Acting.Build(mg.transform);
+        Ghost = gameObject.AddComponent<HeroGhost>();
         Talk = gameObject.AddComponent<TalkView>();
         Talk.Build(mg.transform);
         BuildStoryUi(mg.transform);

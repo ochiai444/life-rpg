@@ -33,6 +33,7 @@ public partial class LifeGame : MonoBehaviour
     /// <summary>고등학생 행동의 실제 동작 미니게임 (야간 자율학습 · 댄스 · 봉사)</summary>
     public ActionView Acting { get; private set; }
     public TalkView Talk { get; private set; }
+    public HeroGhost Ghost { get; private set; }
     public bool InHome => Session != null && Session.Stage.Key == StageKey.Baby;
 
     static readonly Dictionary<StageKey, string> Places = new()
