@@ -99,6 +99,22 @@ namespace LifeRpg.Tests
             Assert.AreEqual(C.GradeFor(g.Goals), g.Grade);
         }
 
+        [Test] public void 결과는_공이_닿은_다음에_나온다()
+        {
+            var g = New();
+            Shoot(g, 1.8, 0.7);
+            Assert.AreEqual(0, g.Marks.Count);
+            while (g.BallTime < g.Current.ResultTime - 2 * DT) { g.Update(DT); Assert.AreEqual(0, g.Marks.Count); }
+            for (int i = 0; i < 5; i++) g.Update(DT);
+            Assert.AreEqual(1, g.Marks.Count);
+        }
+
+        [Test] public void 소리와_그림의_시각이_맞다()
+        {
+            var k = Sim(0, 0.2);
+            foreach (var c in k.Path.Contacts.Where(c => c.Kind == BallHit.Ground)) Assert.AreEqual(c.Z, k.Path.At(c.Time).z, 0.25);
+        }
+
         [Test] public void 계속_누르고_있으면_저절로_차고_날아가는_동안은_또_찰_수_없다()
         {
             var g = New();

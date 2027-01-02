@@ -56,7 +56,7 @@ public class FreeKickView : SportView
 
     protected override void AutoPlay()
     {
-        float want = (K.KeeperX > 0 ? -1 : 1) * 1.8f + AutoError;
+        float want = Mathf.Clamp((K.KeeperX > 0 ? -1 : 1) * 1.8f + AutoError, -2.8f, 2.8f);
         if (K.Phase == FreeKickGame.Phases.Aim)
         {
             K.Release("left"); K.Release("right");
@@ -93,7 +93,7 @@ public class FreeKickView : SportView
                     default: Sfx.I?.Play("bounce", 0.2f + 0.6f * s); break;
                 }
             }
-            if (!shown && t >= cur.ResultTime)
+            if (!shown && K.Judged)
             {
                 shown = true;
                 Say(FreeKickGame.Label(cur.Outcome), K.Marks[^1]);

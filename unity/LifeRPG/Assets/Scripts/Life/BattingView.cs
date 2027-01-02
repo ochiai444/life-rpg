@@ -129,7 +129,8 @@ public class BattingView : SportView
                 // 맞은 자리(방망이)에서 부드럽게 이어진다
                 var (bx, by, bz) = B.PitchAt(p, p.FlightTime + p.Off);
                 MoveBall(W(x, y, z) + (W(bx, by, bz) - W(0, B.Config.ContactHeight, 0)) * (1 - Smooth(0, 0.25f, t)), BallR);
-                grow = 1.2f + Mathf.Clamp01((float)z / 26) * 3f;   // 멀리 가도 보이게
+                grow = 1.2f + Mathf.Clamp01((float)z / 26) * 3f;   // 멀리 가도 보이게 (커진 만큼 들어 땅에 묻히지 않게)
+                ball.position += Vector3.up * (BallR * (grow - 1));
                 break;
             }
             case BattingGame.Phases.After: show = false; break;
@@ -146,16 +147,19 @@ public class BattingView : SportView
         bool good = p.Made && (B.Phase == BattingGame.Phases.After && t > 0.55f || Ending);
         happy = Mathf.MoveTowards(happy, good ? 1 : 0, dt * 3);
         float sw = (float)B.SwingTime, hit = (float)B.Config.SwingDelay;
+        // 빨리 치면 공이 앞에, 늦게 치면 뒤에 있다: 몸을 그쪽으로 옮기고 방망이도 그 자리에서 만난다
+        float gap = p.Swung && Mathf.Abs((float)p.Off) <= (float)B.Config.FoulWindow ? (float)B.PitchAt(p, p.FlightTime + p.Off).z : 0;
+        float lunge = Mathf.Clamp(gap * 0.6f, -0.6f, 0.6f), meet = 90 + Mathf.Atan2(gap - lunge, 0.5f) * Mathf.Rad2Deg;
         float turn, rise, lift;   // turn: 뒤(투수 반대쪽) 0° → 공 앞 90° → 투수 쪽 180° …, rise: 방망이가 들린 각도, lift: 손 높이
         float back = B.Phase == BattingGame.Phases.Reset ? Smooth(0.1f, 0.7f, t) : 0;
         if (sw < 0) { float w = 0.5f + 0.5f * Mathf.Sin(Time.time * 4); (turn, rise, lift) = (-15 + 6 * w, 58 + 6 * w, 0.02f); }
-        else if (sw < hit) { float u = sw / hit; u *= u * (1.6f - 0.6f * u); (turn, rise, lift) = (Mathf.Lerp(-15, 90, u), Mathf.Lerp(58, 0, Mathf.Clamp01(u * 1.5f)), Mathf.Lerp(0.02f, -1, u)); }
-        else { float u = Smooth(hit, hit + 0.24f, sw); (turn, rise, lift) = (Mathf.Lerp(90, 262, u), Mathf.Lerp(0, 38, u), Mathf.Lerp(-1, 0.05f, u)); }
+        else if (sw < hit) { float u = sw / hit; u *= u * (1.6f - 0.6f * u); (turn, rise, lift) = (Mathf.Lerp(-15, meet, u), Mathf.Lerp(58, 0, Mathf.Clamp01(u * 1.5f)), Mathf.Lerp(0.02f, -1, u)); }
+        else { float u = Smooth(hit, hit + 0.24f, sw); (turn, rise, lift) = (Mathf.Lerp(meet, 262, u), Mathf.Lerp(0, 38, u), Mathf.Lerp(-1, 0.05f, u)); }
         if (back > 0) (turn, rise, lift) = (Mathf.Lerp(turn, -15, back), Mathf.Lerp(rise, 58, back), Mathf.Lerp(lift, 0.02f, back));
         float load = B.Phase == BattingGame.Phases.Windup ? Smooth(0.6f, 1.2f, t) : B.Phase == BattingGame.Phases.Flying ? 1 : 0;
         float through = sw < 0 ? 0 : Smooth(0, hit + 0.1f, sw) * (1 - back);
         float hop = happy * Mathf.Abs(Mathf.Sin(Time.time * 8));
-        if (!Ending || me.me) Place(me, W(-0.78, 0, 0) + fwd * (0.1f * through), Quaternion.AngleAxis(-38 * through, Vector3.up) * side);
+        if (!Ending || me.me) Place(me, W(-0.78, 0, 0) + fwd * (0.1f * through + lunge * (sw < 0 ? 0 : Smooth(0, hit, sw)) * (1 - back)), Quaternion.AngleAxis(-38 * through, Vector3.up) * side);
         Stand(me, 0.3f + 0.1f * load - 0.15f * through + 0.15f * happy * (1 - hop), hop * 2.5f + 0.4f * through * (1 - happy), 0, 12 - 6 * through, Mathf.Lerp(20 + 14 * load, -34, through), -4, 14);
         if (me.rig && me.rig.head)
         {

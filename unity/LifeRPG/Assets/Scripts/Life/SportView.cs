@@ -7,6 +7,7 @@ using LifeRpg.Core;
 using Unity.Cinemachine;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.UI;
 
 [DefaultExecutionOrder(50)]
@@ -114,6 +115,7 @@ public abstract class SportView : MonoBehaviour
         endTimer = -1;
         resultT = 0;
         seenMarks = 0;
+        keyL = keyR = false;   // 지난 경기에서 누르고 있던 키를 잊는다
         returnPos = player.transform.position;
         returnRot = player.transform.rotation;
         set = new GameObject("Sport Set").transform;
@@ -211,10 +213,7 @@ public abstract class SportView : MonoBehaviour
         }
         else if (!Ending)
         {
-            if (Auto) AutoPlay(); else ReadInput();
-            // 느린 컴퓨터에서도 누른 순간이 어긋나지 않게 잘게 나아간다
-            int n = Mathf.CeilToInt(dt / (1 / 90f));
-            for (int i = 0; i < n && !Game.Done; i++) Game.Update(dt / n);
+            if (Auto) { AutoPlay(); Advance(dt); } else ReadInput(dt);
             if (Game.Done)
             {
                 endTimer = EndSeconds;
@@ -250,18 +249,29 @@ public abstract class SportView : MonoBehaviour
 
     void LateUpdate() { if (Open && Game != null) Pose(Mathf.Min(Time.deltaTime, 0.1f)); }
 
-    void ReadInput()
+    /// <summary>잘게 나아간다 (느린 컴퓨터에서도 같은 결과가 나오게)</summary>
+    void Advance(float dt)
+    {
+        int n = Mathf.CeilToInt(dt / (1 / 90f));
+        for (int i = 0; i < n && !Game.Done; i++) Game.Update(dt / n);
+    }
+
+    /// <summary>지난 프레임 동안 Space 를 누르거나 뗀 바로 그때까지 나아간 다음 알려 주고, 남은 만큼 더 나아간다 (프레임이 느려도 판정이 밀리지 않게)</summary>
+    void ReadInput(float dt)
     {
         var kb = Keyboard.current;
-        if (kb == null) return;
+        if (kb == null) { Advance(dt); return; }
         void Hold(bool on, ref bool was, string key) { if (on == was) return; was = on; if (on) Game.Press(key); else Game.Release(key); }
         Hold(kb.leftArrowKey.isPressed || kb.aKey.isPressed, ref keyL, "left");
         Hold(kb.rightArrowKey.isPressed || kb.dKey.isPressed, ref keyR, "right");
-        if (kb.spaceKey.wasPressedThisFrame) Game.Press("space");
-        if (kb.spaceKey.wasReleasedThisFrame) Game.Release("space");
+        bool down = kb.spaceKey.wasPressedThisFrame, up = kb.spaceKey.wasReleasedThisFrame;
+        float ago = down || up ? Mathf.Clamp((float)(InputState.currentTime - kb.lastUpdateTime), 0, dt) : 0;
+        Advance(dt - ago);
+        if (down) Game.Press("space");
+        if (up) Game.Release("space");
+        Advance(ago);
     }
     bool keyL, keyR;
-    void OnDisable() => keyL = keyR = false;
 
     protected static Color Tint(SportMark m) => m switch { SportMark.Best => Palette.Hazard, SportMark.Good => Palette.Social, SportMark.Half => Palette.Sodium, _ => Palette.Strength };
 

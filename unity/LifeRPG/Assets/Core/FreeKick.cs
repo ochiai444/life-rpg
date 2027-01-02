@@ -60,7 +60,7 @@ namespace LifeRpg.Core
             var k = new Kick { Power = power, Aim = aim, Spin = spin, Distance = distance, GoalX = goalX, KeeperX = keeperX };
             double v = c.SpeedFor(power), lift = c.LiftFor(power) * Math.PI / 180, yaw = Math.Atan2(goalX + aim, distance);
             double vx = v * Math.Cos(lift) * Math.Sin(yaw), vz = v * Math.Cos(lift) * Math.Cos(yaw), vy = v * Math.Sin(lift);
-            double x = 0, y = c.BallRadius, z = 0, r = c.BallRadius, half = c.GoalWidth / 2, H = c.GoalHeight, hit = r + c.PostRadius;
+            double x = 0, y = c.BallRadius, z = 0, r = c.BallRadius, half = c.GoalWidth / 2, H = c.GoalHeight, hit = r + c.PostRadius, postX = half + c.PostRadius, barY = H + c.PostRadius;
             double curl = (spin - c.NaturalCurl * aim / c.AimMax) * c.Curl;
             double keeperZ = distance - 0.45;
             var path = k.Path;
@@ -68,6 +68,7 @@ namespace LifeRpg.Core
             bool decided = false, inside = false, post = false, keeperDone = !keeper, saved = false;
             double lastPost = -1;
             int every = (int)Math.Round(path.SampleStep / c.Step), steps = (int)(5 / c.Step);
+            path.SampleStep = every * c.Step;   // 그림과 소리가 어긋나지 않게
             k.DiveStart = c.KeeperReact;
 
             void Touch(BallHit kind, double t, double speed) => path.Contacts.Add(new BallContact { Kind = kind, Time = t, Speed = speed, X = x, Y = y, Z = z });
@@ -130,8 +131,8 @@ namespace LifeRpg.Core
                 // 골대
                 if (Math.Abs(z - distance) < 0.4)
                 {
-                    foreach (int s in new[] { -1, 1 }) if (y < H) Round(x - (goalX + s * half), 0, z - distance, t);
-                    if (Math.Abs(x - goalX) < half) Round(0, y - H, z - distance, t);
+                    foreach (int s in new[] { -1, 1 }) if (y < barY) Round(x - (goalX + s * postX), 0, z - distance, t);
+                    if (Math.Abs(x - goalX) < postX) Round(0, y - barY, z - distance, t);
                 }
                 double gx = x - goalX;
                 if (!inside && pz < distance + r && z >= distance + r)
@@ -183,6 +184,8 @@ namespace LifeRpg.Core
         public Kick Current { get; private set; }
         public readonly List<Kick> Results = new();
         public int Goals { get; private set; }
+        /// <summary>지금 날아가는 공의 결과가 나왔는지</summary>
+        public bool Judged { get; private set; }
         public double Distance => Spots[Math.Min(Round, Spots.Count - 1)].distance;
         public double GoalX => Spots[Math.Min(Round, Spots.Count - 1)].goalX;
         public double DiveSpeed => IsPractice ? Config.KeeperPractice : Lerp(Config.KeeperFirst, Config.KeeperLast, Rounds < 2 ? 0 : (Round - 1) / (double)(Rounds - 1));
@@ -230,6 +233,7 @@ namespace LifeRpg.Core
                     if (HoldTime >= Config.MaxHoldSeconds) Shoot();
                     break;
                 case Phases.Flight:
+                    if (!Judged && BallTime >= Math.Min(Current.ResultTime, Current.Path.Duration)) Judge();
                     if (BallTime < Current.Path.Duration) break;
                     if (LastRound) Done = true; else Enter(Phases.Reset);
                     break;
@@ -260,9 +264,16 @@ namespace LifeRpg.Core
         {
             Current = FreeKickSim.Simulate(Config, Distance, GoalX, Aim, Power, Spin, KeeperX, DiveSpeed);
             Results.Add(Current);
+            Judged = false;
+            Enter(Phases.Flight);
+        }
+
+        /// <summary>공이 들어가거나 막힌 순간에 센다 (차자마자 결과가 보이지 않게)</summary>
+        void Judge()
+        {
+            Judged = true;
             Marks.Add(Current.Made ? SportMark.Best : Current.Outcome is KickOutcome.Saved or KickOutcome.Post ? SportMark.Half : SportMark.Miss);
             if (!IsPractice && Current.Made) Goals++;
-            Enter(Phases.Flight);
         }
 
         void Enter(Phases p) { Phase = p; PhaseTime = 0; }

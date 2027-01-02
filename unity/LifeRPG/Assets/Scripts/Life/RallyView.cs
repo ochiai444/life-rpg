@@ -18,7 +18,8 @@ public class RallyView : SportView
     bool sad;
     RallyBall ballSeen;
     Vector3 parked;
-    int mySide = 1;
+    int mySide = 1, sure;
+    float step;
 
     protected override string CountText => T.IsPractice ? "연습" : $"{T.Round} / {T.Rounds}";
 
@@ -42,6 +43,7 @@ public class RallyView : SportView
             Shape(PrimitiveType.Cube, ring, new Vector3(Mathf.Cos(a) * 0.5f, 0, Mathf.Sin(a) * 0.5f), new Vector3(0.05f, 0.012f, 0.13f), glow, false).localRotation = Quaternion.Euler(0, -a * Mathf.Rad2Deg, 0);
         }
         shade = Shape(PrimitiveType.Cylinder, set, Vector3.zero, new Vector3(0.2f, 0.004f, 0.2f), Mat(new Color(0.05f, 0.07f, 0.1f), 0, 0), false);
+        sure = 0; step = 0;
         (seenHits, contact, seen, rivalSwing, happy, bounceT, sad, ballSeen) = (0, 0, 0, -1, 0, 0, false, null);
         parked = W(0, 1, T.Config.RivalLine);
         Place(me, W(-Aside, 0, -T.Config.PlayerLine - 0.3), fwd);
@@ -88,15 +90,20 @@ public class RallyView : SportView
         {
             ballSeen = T.Ball;
             contact = 0;
-            if (T.Ball.FromRival) { rivalSwing = 0; Sfx.I?.Play("racket", 0.55f); }
+            if (T.Ball.FromRival)
+            {
+                // 상대가 받았으니 방금 친 공은 들어간 것: 이제 점수에 넣는다 (나간 공의 점수를 보여 줬다가 빼지 않게)
+                sure = T.Points + (T.IsPractice ? 0 : T.RallyPoints);
+                if (T.Hits > 0 && !T.IsPractice) score.text = $"{T.Hits}번 · {sure}점";
+                rivalSwing = 0; Sfx.I?.Play("racket", 0.55f); }
             else { Sfx.I?.Play("racket", 1); Pop(ball.position, Palette.Hazard, 5, 0.045f); }
         }
         if (rivalSwing >= 0 && (rivalSwing += dt) > 0.6f) rivalSwing = -1;
         bounceT = Mathf.Max(0, bounceT - dt);
         if (T.Hits != seenHits)
         {
-            if (T.Hits > seenHits) { var g = T.Hits; score.text = T.IsPractice ? $"{g}번" : $"{g}번 · {T.Points + T.RallyPoints}점"; }
             seenHits = T.Hits;
+            if (seenHits > 0) score.text = T.IsPractice ? $"{seenHits}번" : $"{seenHits}번 · {sure}점";
         }
         if (T.Ball != null && T.Phase is RallyGame.Phases.Coming or RallyGame.Phases.Going)
             while (contact < T.Ball.Path.Contacts.Count && T.Ball.Path.Contacts[contact].Time <= T.PhaseTime) { contact++; bounceT = 0.12f; Sfx.I?.Play("bounce", 0.4f); }
@@ -153,7 +160,10 @@ public class RallyView : SportView
         happy = Mathf.MoveTowards(happy, won ? 1 : 0, dt * 4);
         bool run = T.Moving != 0 && T.Phase is not RallyGame.Phases.Over && !Ending;
         if (T.SwingTime < 0 && T.Ball != null) mySide = T.Ball.X >= T.PlayerX - Aside ? 1 : -1;
-        Player(me, mine, W(T.PlayerX - Aside, Floor, -T.Config.PlayerLine - 0.3), fwd, run ? T.Moving : 0, (float)T.SwingTime, mySide, happy, dt);
+        // 빨리 치면 앞으로, 늦게 치면 뒤로 한 걸음 옮겨 공이 있는 자리에서 친다
+        float want = T.SwingTime >= 0 && T.SwingTime < 0.3 ? Mathf.Clamp((float)(T.MeetZ + T.Config.PlayerLine), -1.2f, 1.2f) * 0.85f : 0;
+        step = Mathf.MoveTowards(step, want, dt * (want != 0 ? 11 : 3.5f));
+        Player(me, mine, W(T.PlayerX - Aside, Floor, -T.Config.PlayerLine - 0.3 + step), fwd, run ? T.Moving : 0, (float)T.SwingTime, mySide, happy, dt);
         // ---- 상대 ----
         if (rival == null) return;
         float gap = (float)(T.RivalGoal - T.RivalX);

@@ -23,7 +23,7 @@ namespace LifeRpg.Core
         public double SpeedMin = 19, SpeedMax = 31, LiftMin = 11, LiftMax = 31, SprayAngle = 36;
         public double HomeRun = 45;   // 이만큼 날아가면 홈런 (m)
         public double Gravity = 9.81, Drag = 0.0062, Bounce = 0.45, Step = 0.002;
-        public double WallDistance = 17.5, WallHeight = 1.5;
+        public double WallDistance = 17.45, WallHeight = 1.6;
         public int GradePerfect = 5, GradeGreat = 4, GradeGood = 2;
         public Grade GradeFor(int hits) => hits >= GradePerfect ? Grade.Perfect : hits >= GradeGreat ? Grade.Great : hits >= GradeGood ? Grade.Good : Grade.Bad;
     }
@@ -169,6 +169,7 @@ namespace LifeRpg.Core
             p.Carry = -1;
             bool wall = false;
             int every = (int)Math.Round(p.Path.SampleStep / c.Step);
+            p.Path.SampleStep = every * c.Step;
             for (int i = 1; i * c.Step < 9; i++)
             {
                 double sp = Math.Sqrt(vx * vx + vy * vy + vz * vz), d = c.Drag * sp * c.Step, t = i * c.Step, pz = z;

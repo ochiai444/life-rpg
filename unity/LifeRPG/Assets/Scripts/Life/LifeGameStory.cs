@@ -326,6 +326,15 @@ public partial class LifeGame
             Stand(step, friend);
             yield break;
         }
+        if (game is SportGame sport && SportFor(step.Activity) is { } field)
+        {
+            StorySet.DropCam();
+            field.Begin(sport, player, step.Goal, Activities.HelpText[step.Activity], g => { done(g); over = true; });
+            while (!over) yield return null;
+            npcFigures.TryGetValue("stage", out var mate);
+            Stand(step, mate);
+            yield break;
+        }
         if (ActionView.Can(step.Activity) && Acting)
         {
             StorySet.DropCam();

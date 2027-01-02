@@ -113,13 +113,26 @@ namespace LifeRpg.Tests
                     was = g.Ball; seen++;
                     var p = was.Path;
                     int net = Enumerable.Range(1, p.Z.Count - 1).First(k => p.Z[k - 1] * p.Z[k] <= 0);
-                    Assert.Greater(p.Y[net], C.NetHeight, "그물");
+                    Assert.Greater(p.Y[net], C.NetHeight + 0.1, "그물");
                     Assert.Less(Math.Abs(p.Contacts[0].Z), C.HalfLength, "튄 자리");
                     Assert.AreEqual(C.ContactHeight, p.At(was.Arrive).y, 0.15, "치는 높이");
                 }
                 Step(g);
             }
             Assert.Greater(seen, 20);
+        }
+
+        [Test] public void 빨리_치든_늦게_치든_공은_있던_자리에서_이어진다()
+        {
+            foreach (double off in new[] { -0.11, -0.05, 0, 0.05, 0.11 })
+            {
+                var g = New(4);
+                (double x, double y, double z) was = default;
+                for (int i = 0; i < 4000 && g.Phase != RallyGame.Phases.Going; i++) { if (g.Phase == RallyGame.Phases.Coming) was = g.Ball.Path.At(g.PhaseTime); Step(g, off); }
+                var now = g.Ball.Path.At(0);
+                Assert.AreEqual(was.x, now.x, 0.05); Assert.AreEqual(was.y, now.y, 0.08); Assert.AreEqual(was.z, now.z, 0.15);
+                if (off != 0) Assert.AreEqual(Math.Sign(-off), Math.Sign(now.z + C.PlayerLine), "빨리 치면 앞, 늦게 치면 뒤");
+            }
         }
 
         [Test] public void 구석으로_보내면_다음_공이_느려진다()

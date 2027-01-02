@@ -14,7 +14,7 @@ namespace LifeRpg.Core
     {
         public int Rallies = 5, Returns = 4;
         // 코트 (m): 가운데가 원점, 내 쪽이 −Z
-        public double HalfLength = 8.5, HalfWidth = 3.8, NetHeight = 0.95, PlayerLine = 7.6, RivalLine = 7.8;
+        public double HalfLength = 8.5, HalfWidth = 3.8, NetHeight = 0.95, NetClear = 0.2, PlayerLine = 7.6, RivalLine = 7.8;
         public double MoveSpeed = 5.0, MoveRoom = 4.4, Reach = 1.35;
         /// <summary>상대가 치고 땅에 튕기기까지 (초). 이어질수록 Faster 배, 상대가 겨우 받았으면 Stretched 배</summary>
         public double FlightSeconds = 1.0, Faster = 0.96, Stretched = 1.16, PracticeSlow = 1.15, BounceAt = 4.4;
@@ -66,6 +66,10 @@ namespace LifeRpg.Core
         public double SwingTime { get; private set; } = -1;
         /// <summary>방금 친 공이 어긋난 시간 (−: 빨리)</summary>
         public double Off { get; private set; }
+        /// <summary>방금 공을 친 자리 (앞뒤). 몸이 그쪽으로 한 걸음 옮겨 친다</summary>
+        public double HitZ { get; private set; }
+        /// <summary>휘두르는 동안: 라켓이 지나갈 때 공이 있을 앞뒤 자리 (못 맞히면 내 자리 줄)</summary>
+        public double MeetZ => pending && Ball != null && Math.Abs(planned) <= Config.Window ? Ball.Path.At(Ball.Arrive + planned).z : Phase == Phases.Going ? HitZ : -Config.PlayerLine;
         public bool RivalStretched { get; private set; }
         readonly Rng rng;
         bool left, right, pending;
@@ -155,7 +159,7 @@ namespace LifeRpg.Core
             double x = side * Range(rng, Config.WideMin, serve ? Config.WideMin + 0.8 : Config.WideMax);
             double room = Config.MoveSpeed * flight * 0.75;
             x = Clamp(x, PlayerX - room, PlayerX + room);
-            Ball = Fly(RivalX, Config.RivalLine, x, -Config.PlayerLine, -Config.BounceAt, flight, true);
+            Ball = Fly(RivalX, Config.ContactHeight, Config.RivalLine, x, -Config.PlayerLine, -Config.BounceAt, flight, true);
             RivalGoal = 0;
             Enter(Phases.Coming);
         }
@@ -166,17 +170,23 @@ namespace LifeRpg.Core
             Hits++;
             double x = PlayerX * 0.1 + off / Config.Window * Config.Spread;
             RivalStretched = Math.Abs(x - RivalX) >= Config.StretchAt;
-            Ball = Fly(Ball.X, -Config.PlayerLine, x, Config.RivalLine, Config.BounceAt + 0.4, Config.BackSeconds * 0.78, false);
+            var (bx, by, bz) = Ball.Path.At(PhaseTime);   // 공이 지금 있는 바로 그 자리에서
+            HitZ = bz;
+            Ball = Fly(bx, by, bz, x, Config.RivalLine, Config.BounceAt + 0.4, Config.BackSeconds * 0.9, false);
             // 마지막 공은 상대가 못 따라간다
-            RivalGoal = Hits >= Config.Returns ? Clamp(x - Math.Sign(x - RivalX) * 2.2, -4, 4) : Clamp(x, -Config.HalfWidth, Config.HalfWidth);
+            RivalGoal = Hits >= Config.Returns ? Clamp(x - (x >= RivalX ? 1 : -1) * 2.2, -4.5, 4.5) : Clamp(x, -Config.HalfWidth, Config.HalfWidth);
             Enter(Phases.Going);
         }
 
         /// <summary>포물선 → 한 번 튕김 → 받는 사람 줄을 지나 조금 더</summary>
-        RallyBall Fly(double x0, double z0, double x1, double z1, double bounceZ, double flight, bool rival)
+        RallyBall Fly(double x0, double y0, double z0, double x1, double z1, double bounceZ, double flight, bool rival)
         {
             var b = new RallyBall { X = x1, FromRival = rival };
-            double g = Config.Gravity, h = Config.ContactHeight, vz = (bounceZ - z0) / flight, vy = (0.05 - h + 0.5 * g * flight * flight) / flight;
+            double g = Config.Gravity, h = Config.ContactHeight;
+            // 그물 위를 넉넉히 넘을 때까지 조금씩 높이 (천천히) 띄운다
+            double At(double T) { double t = T * z0 / (z0 - bounceZ); return y0 + (0.05 - y0 + 0.5 * g * T * T) / T * t - 0.5 * g * t * t; }
+            while (At(flight) < Config.NetHeight + Config.NetClear && flight < 2) flight += 0.02;
+            double vz = (bounceZ - z0) / flight, vy = (0.05 - y0 + 0.5 * g * flight * flight) / flight;
             double vz2 = vz * Config.BounceOn, vy2 = (g * flight - vy) * Config.BounceUp;
             b.Arrive = flight + (z1 - bounceZ) / vz2;
             double vx = (x1 - x0) / b.Arrive, end = b.Arrive + 0.9, dt = b.Path.SampleStep;
@@ -185,7 +195,7 @@ namespace LifeRpg.Core
             for (int i = 0; i * dt <= end; i++)
             {
                 double t = i * dt, u = t - flight;
-                double y = u < 0 ? h + vy * t - 0.5 * g * t * t : 0.05 + vy2 * u - 0.5 * g2 * u * u;
+                double y = u < 0 ? y0 + vy * t - 0.5 * g * t * t : 0.05 + vy2 * u - 0.5 * g2 * u * u;
                 b.Path.Add(x0 + vx * t, Math.Max(0.05, y), u < 0 ? z0 + vz * t : bounceZ + vz2 * u);
             }
             b.Path.Contacts.Add(new BallContact { Kind = BallHit.Ground, Time = flight, Speed = g * flight - vy, X = x0 + vx * flight, Z = bounceZ });
