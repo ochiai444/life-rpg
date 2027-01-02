@@ -21,7 +21,7 @@ public partial class LifeGame
         "storage" => StoryStage.Storage + new Vector3(-0.3f, 0, -0.5f),
         "alley" => StoryStage.Shutter + new Vector3(-0.3f, 0, -2.0f),
         "court-bench" => StoryStage.CourtBench + new Vector3(-0.6f, 0, -1.6f),
-        null when step.Do == "action" => LifeSpot.All.FirstOrDefault(s => s.key == step.At.Spot) is { } spot && spot ? spot.transform.position : null,
+        null when step.Do == "action" => LifeSpot.All.FirstOrDefault(s => s.key == step.At.Spot && !s.IsSport) is { } spot && spot ? spot.transform.position : null,
         "pond" => StoryStage.Pond + new Vector3(0.6f, 0, 0.9f),
         _ => null,
     };

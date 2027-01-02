@@ -73,7 +73,7 @@ public partial class LifeGame
             Name(Extras.DistrictOf(key).Name, at, 36, Color.white, true);
         schoolName = Name("", new Vector2(0, 38), 24, UiKit.Ink, false);
         homeName = Name("우리 집", new Vector2(-34, -22.6f), 24, UiKit.Ink, false);
-        foreach (var (text, x, z) in new[] { ("게시판", -5.7f, 8f), ("분수", 0f, -4f), ("농구장", -36f, 17f), ("연못", -44f, -14f), ("매점", 19f, 20f), ("빵집", 30f, 27f), ("카페", 45f, 27f), ("도서관", 40f, -17f) })
+        foreach (var (text, x, z) in new[] { ("게시판", -5.7f, 8f), ("분수", 0f, -4f), ("농구장", -36f, 17f), ("연못", -44f, -14f), ("매점", 19f, 20f), ("빵집", 30f, 27f), ("카페", 45f, 27f), ("도서관", 40f, -17f), ("작은 운동장", 18.3f, 36.3f) })
             Name(text, new Vector2(x, z), 24, UiKit.Ink, false);
         mapHome = Pin(mapSheet, "🏠", 42);
         mapGoal = Pin(mapSheet, "⭐", 46);

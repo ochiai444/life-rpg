@@ -431,6 +431,7 @@ public static class BuildLife
         Court(-36, -8);   // 바닥 · 철망 · 벤치 · 조명탑 · 전봇대 · 골대 둘 (림 · 그물은 LifeHoop)
         Ball(0xE8662A, -37.5f, 0.32f, -7, 0.32f);
         Spot("strength", "운동", -36, -8, 5, "notUni");
+        Spot("strength", "작은 운동장", 13.6f, -25.9f, 2.4f, "teen", null, "field");   // 축구 · 야구 (중 · 고등학생)
         Area("Park", ParkArea);
         Block(-44, 14, 13, 9);
 

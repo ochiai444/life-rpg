@@ -50,7 +50,7 @@ public abstract class SportView : MonoBehaviour
     const float Countdown = 1.6f, EndSeconds = 1.8f;
     readonly List<UnityEngine.Object> made = new();
     readonly List<GameObject> hidden = new();
-    readonly List<(Transform t, Vector3 v, float life)> pops = new();
+    readonly List<(Transform t, Vector3 v, float life, float size)> pops = new();
     Action<Grade> onDone;
     Vector3 returnPos;
     Quaternion returnRot;
@@ -58,6 +58,7 @@ public abstract class SportView : MonoBehaviour
     int seenMarks;
     Text title, help, big, practiceTag;
     Image[] pips;
+    Image helpPlate;
     AudioSource charge;
     static AudioClip chargeClip;
     static readonly Color Empty = new(1, 1, 1, 0.18f);
@@ -86,6 +87,7 @@ public abstract class SportView : MonoBehaviour
         root = UiKit.Stretch(canvas, GetType().Name);
         var top = new Vector2(0.5f, 1);
         title = UiKit.Label(root, "Title", "", 48, Palette.Sodium, TextAnchor.MiddleCenter, top, new Vector2(0, -52), new Vector2(1200, 64), true);
+        helpPlate = UiKit.Img(root, "Help Plate", new Color(UiKit.Fill.r, UiKit.Fill.g, UiKit.Fill.b, 0.85f), top, new Vector2(0, -104), new Vector2(1000, 44), UiKit.Cut);
         help = UiKit.Label(root, "Help", "", 26, UiKit.Ink, TextAnchor.MiddleCenter, top, new Vector2(0, -104), new Vector2(1400, 40));
         UiKit.Img(root, "Pips Plate", new Color(UiKit.Fill.r, UiKit.Fill.g, UiKit.Fill.b, 0.85f), top, new Vector2(-38, -152), new Vector2(470, 54), UiKit.Cut);
         practiceTag = UiKit.Label(root, "Practice", "연습", 24, UiKit.Ink, TextAnchor.MiddleCenter, top, new Vector2(-210, -152), new Vector2(80, 36));
@@ -130,6 +132,8 @@ public abstract class SportView : MonoBehaviour
         IconText.Set(title, titleText);
         IconText.Set(help, helpText);
         help.gameObject.SetActive(true);
+        helpPlate.gameObject.SetActive(true);
+        helpPlate.rectTransform.sizeDelta = new Vector2(help.preferredWidth + 48, 44);
         result.text = score.text = "";
         foreach (var p in pips) p.color = Empty;
         gauge.Clear();
@@ -234,7 +238,8 @@ public abstract class SportView : MonoBehaviour
         {
             if (seenMarks < pips.Length) pips[seenMarks].color = Tint(Game.Marks[seenMarks]);
             seenMarks++;
-            help.gameObject.SetActive(false);   // 연습이 끝나면 설명은 숨긴다
+            help.gameObject.SetActive(false);
+            helpPlate.gameObject.SetActive(false);   // 연습이 끝나면 설명은 숨긴다
         }
         if (UsesGauge) gauge.SetCaption(CountText);
         practiceTag.color = Game.IsPractice ? Palette.Sodium : UiKit.Ink;
@@ -404,25 +409,25 @@ public abstract class SportView : MonoBehaviour
     }
 
     /// <summary>튀어 오르는 작은 조각 (잘했을 때)</summary>
-    protected void Pop(Vector3 pos, Color c, int count)
+    protected void Pop(Vector3 pos, Color c, int count, float size = 0.08f)
     {
         var m = Mat(c, 1.5f);
         for (int i = 0; i < count; i++)
-            pops.Add((Shape(PrimitiveType.Cube, set, pos, Vector3.one * 0.08f, m, false), new Vector3(UnityEngine.Random.Range(-1.6f, 1.6f), UnityEngine.Random.Range(1.4f, 3.4f), UnityEngine.Random.Range(-1.6f, 1.6f)), 0.9f));
+            pops.Add((Shape(PrimitiveType.Cube, set, pos, Vector3.one * size, m, false), new Vector3(UnityEngine.Random.Range(-1.6f, 1.6f), UnityEngine.Random.Range(1.4f, 3.4f), UnityEngine.Random.Range(-1.6f, 1.6f)), 0.9f, size));
     }
 
     void Pops(float dt)
     {
         for (int i = pops.Count - 1; i >= 0; i--)
         {
-            var (t, v, life) = pops[i];
+            var (t, v, life, size) = pops[i];
             life -= dt;
             if (life <= 0 || !t) { if (t) Destroy(t.gameObject); pops.RemoveAt(i); continue; }
             v.y -= 6 * dt;
             t.position += v * dt;
-            t.localScale = Vector3.one * 0.08f * Mathf.Clamp01(life * 1.8f);
+            t.localScale = Vector3.one * size * Mathf.Clamp01(life * 1.8f);
             t.Rotate(300 * dt, 200 * dt, 0);
-            pops[i] = (t, v, life);
+            pops[i] = (t, v, life, size);
         }
     }
 }

@@ -56,6 +56,7 @@ public partial class LifeGame
         BuildStoryUi(mg.transform);
         FreeThrow.Build(mg.transform);
         FreeKick = AddSport<FreeKickView>(mg.transform);
+        Batting = AddSport<BattingView>(mg.transform);
         var fc = UiKit.Canvas("FadeUI", 30);
         fade = UiKit.Img(fc.transform, "Fade", Color.black, C, Vector2.zero, Vector2.zero);
         fade.rectTransform.anchorMin = Vector2.zero;
@@ -465,6 +466,28 @@ public partial class LifeGame
             Row($"무엇을 할까요?   (지능 행동 · {Session.Slot} 1턴)", 70);
             Row("📖 책 읽기   책상에 앉아 책장을 넘기며 읽고, 질문 2개에 답해요", 90, null, ("책 읽기", () => { CloseModal(); DoAction(ActionKey.Intel, "book"); }, true));
             Row("🃏 기억력 카드   카드를 뒤집어 같은 그림 짝을 찾아요", 90, null, ("기억력 카드", () => { CloseModal(); DoAction(ActionKey.Intel, "memory"); }, true));
+            Row("다음에 할래요", 70, null, ("닫기", CloseModal, true));
+        });
+    }
+
+    // ---------------- 운동 고르기 ----------------
+    /// <summary>중 · 고등학생의 체력 행동: 어떤 운동을 할지 고른다 (보상과 피로는 모두 같다)</summary>
+    void ShowSports(IEnumerable<string> ids)
+    {
+        OpenModal("💪 무슨 운동을 할까요?", () =>
+        {
+            Row($"체력 행동 · {Session.Slot} 1턴   (어느 것을 해도 오르는 양은 같아요)", 70);
+            foreach (var id in ids)
+            {
+                string sport = id, name = Activities.SportName(id);
+                Row(id switch
+                {
+                    "soccer" => "축구 · 프리킥   방향을 정하고 힘을 모아 골키퍼를 뚫어요",
+                    "basketball" => "농구 · 자유투   힘을 모았다 떼서 골대에 넣어요",
+                    "baseball" => "야구 · 타격   날아오는 공을 보고 때맞춰 휘둘러요",
+                    _ => "테니스 · 받아치기   공을 따라가 이어서 받아쳐요",
+                }, 90, null, (name, () => { CloseModal(); DoAction(ActionKey.Strength, sport); }, true));
+            }
             Row("다음에 할래요", 70, null, ("닫기", CloseModal, true));
         });
     }

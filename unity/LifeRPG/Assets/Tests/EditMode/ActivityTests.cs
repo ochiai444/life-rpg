@@ -29,6 +29,15 @@ namespace LifeRpg.Tests
             [(StageKey.Middle, ActionKey.Strength, null)] = ("soccer", ActScene.FreeKick, typeof(FreeKickGame)),
             [(StageKey.Middle, ActionKey.Sense, null)] = ("drums", ActScene.Board, typeof(RhythmGame)),
             [(StageKey.Middle, ActionKey.Social, null)] = ("council", ActScene.Board, typeof(TalkGame)),
+            [(StageKey.Middle, ActionKey.Strength, "soccer")] = ("soccer", ActScene.FreeKick, typeof(FreeKickGame)),
+            [(StageKey.Middle, ActionKey.Strength, "baseball")] = ("baseball", ActScene.Batting, typeof(BattingGame)),
+            [(StageKey.High, ActionKey.Strength, "basketball")] = ("basketball", ActScene.FreeThrow, typeof(FreeThrowGame)),
+            [(StageKey.High, ActionKey.Strength, "baseball")] = ("baseball", ActScene.Batting, typeof(BattingGame)),
+            // 그 시기에 없는 운동 · 다른 행동에 붙은 운동 이름은 원래 행동으로
+            [(StageKey.Kinder, ActionKey.Strength, "baseball")] = ("run", ActScene.Board, typeof(MashGame)),
+            [(StageKey.Elementary, ActionKey.Strength, "soccer")] = ("taekwondo", ActScene.Board, typeof(PowerGame)),
+            [(StageKey.High, ActionKey.Strength, "soccer")] = ("basketball", ActScene.FreeThrow, typeof(FreeThrowGame)),
+            [(StageKey.Middle, ActionKey.Sense, "baseball")] = ("drums", ActScene.Board, typeof(RhythmGame)),
             [(StageKey.High, ActionKey.Intel, null)] = ("night_study", ActScene.Study, typeof(AwakeGame)),
             [(StageKey.High, ActionKey.Strength, null)] = ("basketball", ActScene.FreeThrow, typeof(FreeThrowGame)),
             [(StageKey.High, ActionKey.Sense, null)] = ("dance", ActScene.Dance, typeof(RhythmGame)),
@@ -61,6 +70,32 @@ namespace LifeRpg.Tests
             }
             Same(("cafe", ActScene.Board, typeof(OrderGame)), Activities.Make(StageKey.High, ActionKey.Job, null, JsRandom.Seeded(5), TestData.Load()), "cafe");
             Assert.AreEqual(ActScene.None, Activities.SceneOf(Activities.ActivityId(StageKey.High, ActionKey.Rest)));
+        }
+
+        [Test] public void 어느_운동을_골라도_오르는_양과_피로는_같고_이름만_다르다()
+        {
+            foreach (var stage in new[] { StageKey.Middle, StageKey.High })
+                foreach (Grade grade in Enum.GetValues(typeof(Grade)))
+                {
+                    (string msg, string stats, double fatigue, int xp, double coins, string diary) Do(string sport)
+                    {
+                        var save = SaveData.FreshRun("시험", "male-a", null, new Random(3));
+                        save.Character.Xp = (Rules.Stages.First(x => x.Key == stage).MinLevel - 1) * Rules.XpPerLevel;
+                        var s = new LifeSession(save, TestData.Load());
+                        Assert.IsNotNull(s.StartAction(ActionKey.Strength, sport));
+                        var o = s.FinishAction(ActionKey.Strength, grade, sport);
+                        return (o.Result.Message, string.Join(",", s.C.Stats), s.C.Fatigue, s.C.Xp, s.Save.Coins, s.ActionTitle(ActionKey.Strength, sport));
+                    }
+                    var plain = Do(null);
+                    Assert.AreEqual(plain, Do(Activities.SportsFor(stage)[0]));
+                    foreach (var sport in Activities.SportsFor(stage).Skip(1))
+                    {
+                        var r = Do(sport);
+                        Assert.AreEqual((plain.stats, plain.fatigue, plain.xp, plain.coins), (r.stats, r.fatigue, r.xp, r.coins), $"{stage} {sport} {grade}");
+                        StringAssert.StartsWith(Activities.SportName(sport), r.msg);
+                        Assert.AreEqual(Activities.SportName(sport), r.diary);
+                    }
+                }
         }
 
         [Test] public void 피아노와_댄스는_규칙이_같아도_장면이_다르다()

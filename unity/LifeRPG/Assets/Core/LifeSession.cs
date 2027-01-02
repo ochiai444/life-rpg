@@ -248,7 +248,7 @@ namespace LifeRpg.Core
             return act;
         }
 
-        public string ActionTitle(ActionKey key, string variant = null) => variant == "memory" ? "도서관 공부" : variant == "book" ? "도서관 책 읽기" : ActionFor(key)?.Name ?? "";
+        public string ActionTitle(ActionKey key, string variant = null) => variant == "memory" ? "도서관 공부" : variant == "book" ? "도서관 책 읽기" : Activities.ChosenSport(Stage.Key, key, variant) is { } sport && sport != Activities.SportsFor(Stage.Key)[0] ? Activities.SportName(sport) : ActionFor(key)?.Name ?? "";
         /// <summary>책 읽기에서 방금 읽은 책 (저장하지 않는다)</summary>
         /// <summary>방금 읽은 책 (저장된다: 다시 켜도 같은 책이 연달아 나오지 않는다)</summary>
         public string LastBook => Save.LastBook;
@@ -277,7 +277,10 @@ namespace LifeRpg.Core
             StatKey? stat = key == ActionKey.Job ? null : Rules.FindAction(Rules.StageOf(before), key)?.Stat;
             int bonus = stat != null && WeatherInfo.Stat == stat ? 1 : 0;
             if (key == ActionKey.Job) Save.Jobs += 1;
+            string title = ActionTitle(key, variant), plain = ActionFor(key)?.Name ?? "";   // 저장을 바꾸기 전 시기의 이름
             var result = Rules.ApplyAction(before, key, g, bonus, Context());
+            // 고른 운동의 이름으로 알리고 일기에 적는다 (오르는 양은 그대로)
+            if (Activities.ChosenSport(Rules.StageOf(before).Key, key, variant) != null && plain != "" && result.Message.StartsWith(plain)) result.Message = title + result.Message.Substring(plain.Length);
             Save.Character = result.State;
             o.Result = result;
             o.WeatherBonus = bonus > 0;

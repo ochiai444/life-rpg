@@ -114,7 +114,7 @@ public partial class LifeGame
     Vector3 TownPoint(StoryStep step)
     {
         if (StoryPlace(step) is { } at) return at;
-        var spot = LifeSpot.All.FirstOrDefault(s => s.key == step.At.Spot && (s.key != "friend" || s.npc == (step.At.Npc ?? "stage")));
+        var spot = LifeSpot.All.FirstOrDefault(s => s.key == step.At.Spot && !s.IsSport && (s.key != "friend" || s.npc == (step.At.Npc ?? "stage")));
         if (!spot) return player.transform.position;
         // 말 걸기 자리는 사람 바로 앞, 게시판은 조금 옆 (게시판 보기와 겹치지 않게)
         return spot.transform.position + (spot.key == "friend" ? Vector3.back * 1.2f : new Vector3(-1.9f, 0, -0.9f));

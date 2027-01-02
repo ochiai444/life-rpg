@@ -23,7 +23,7 @@ namespace LifeRpg.Core
         None,
         /// <summary>2D 판 (MinigameView)</summary>
         Board,
-        Book, FreeThrow, FreeKick, Study, Dance, Piano, Clean,
+        Book, FreeThrow, FreeKick, Batting, Study, Dance, Piano, Clean,
     }
 
     public static class Activities
@@ -34,6 +34,7 @@ namespace LifeRpg.Core
             "book" => ActScene.Book,
             "basketball" => ActScene.FreeThrow,
             "soccer" => ActScene.FreeKick,
+            "baseball" => ActScene.Batting,
             "night_study" => ActScene.Study,
             "dance" => ActScene.Dance,
             "piano" => ActScene.Piano,
@@ -69,6 +70,7 @@ namespace LifeRpg.Core
             { "party", "1 · 2 · 3 으로 친구에게 할 말을 골라요" },
             { "study", "문제를 보고 1 · 2 · 3 으로 정답을 골라 풀어요. 빨리 풀면 PERFECT" },
             { "soccer", "← → 로 방향, Space를 꾹 눌렀다 떼면 슛! 모으면서 ← → 를 누르면 휘어요" },
+            { "baseball", "공이 몸 앞에 올 때 Space로 휘둘러요. 공의 빠르기가 조금씩 달라요!" },
             { "drums", "음표가 북에 닿을 때 ← → (1 2)로 드럼을 쳐요" },
             { "council", "1 · 2 · 3 으로 회의에서 할 말을 골라요" },
             { "night_study", "졸음 게이지가 빨간 칸에 오면 Space로 정신 차리고 계속 공부해요" },
@@ -101,6 +103,7 @@ namespace LifeRpg.Core
                 case "study": return new QuizGame(new[] { 0, 1, 2 }.Select(_ => Minigames.MathQuestion(rng)).ToList());
                 case "taekwondo": return new PowerGame(rng, 3, 0.2);
                 case "soccer": return new FreeKickGame(rng); // Unity 본편: 프리킥 (웹판은 PowerGame)
+                case "baseball": return new BattingGame(rng);
                 case "basketball": return new FreeThrowGame(rng); // Unity 본편: 자유투 (웹판은 PowerGame)
                 case "party":
                 case "council": return new TalkGame(rng, data);
@@ -112,13 +115,30 @@ namespace LifeRpg.Core
             }
         }
 
-        /// <summary>variant "memory": 도서관 기억력 카드, "book": 도서관 책 읽기</summary>
+        /// <summary>체력 행동에서 고를 수 있는 운동 (첫 번째가 그 시기의 원래 행동). 고르지 않는 시기는 비어 있다</summary>
+        public static IReadOnlyList<string> SportsFor(StageKey stage) => stage switch
+        {
+            StageKey.Middle => MiddleSports,
+            StageKey.High => HighSports,
+            _ => Array.Empty<string>(),
+        };
+        static readonly string[] MiddleSports = { "soccer", "baseball" }, HighSports = { "basketball", "baseball" };
+
+        /// <summary>운동 이름 (제목 · 알림 · 일기에 쓴다)</summary>
+        public static string SportName(string id) => id switch { "soccer" => "축구 하기", "basketball" => "농구 하기", "baseball" => "야구 하기", "tennis" => "테니스 치기", _ => null };
+
+        /// <summary>이 시기에 고른 운동이면 그 이름, 아니면 null (원래 행동으로 한다)</summary>
+        public static string ChosenSport(StageKey stage, ActionKey key, string variant) =>
+            key == ActionKey.Strength && variant != null && SportsFor(stage).Contains(variant) ? variant : null;
+
+        /// <summary>variant "memory": 도서관 기억력 카드, "book": 도서관 책 읽기, 운동 이름: 체력 행동에서 고른 운동</summary>
         public static string ActivityId(StageKey stage, ActionKey key, string variant = null)
         {
             if (key == ActionKey.Job) return "cafe";
             if (key == ActionKey.Rest) return "sleep";
             if (variant == "memory") return "memory";
             if (variant == "book") return "book";
+            if (ChosenSport(stage, key, variant) is { } sport) return sport;
             var row = Table[stage == StageKey.University ? StageKey.High : stage];
             return row[(int)key];
         }

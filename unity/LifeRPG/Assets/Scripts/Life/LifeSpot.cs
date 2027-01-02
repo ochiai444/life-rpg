@@ -12,10 +12,12 @@ public class LifeSpot : MonoBehaviour
     public string icon;
     /// <summary>friend 일 때: "stage" 면 그 단계의 친구, 아니면 주민 id</summary>
     public string npc;
-    /// <summary>다른 미니게임을 쓰는 자리 ("memory": 도서관)</summary>
+    /// <summary>다른 미니게임을 쓰는 자리 ("memory": 도서관, "field": 작은 운동장, "tennis": 테니스장)</summary>
     public string variant;
     public float reach = 2.4f;
-    /// <summary>all · notUni · uni · work (알바할 수 있을 때)</summary>
+    /// <summary>중 · 고등학생의 운동 자리. 이야기가 찾는 "체력 자리"(농구장)에는 들지 않는다</summary>
+    public bool IsSport => show == "teen";
+    /// <summary>teen(중 · 고등학생) · all · notUni · uni · work (알바할 수 있을 때)</summary>
     public string show = "all";
     /// <summary>home(아기 방) · town · house(집 안, LifeHouse 가 만든다)</summary>
     public string world = "town";

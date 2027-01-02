@@ -61,6 +61,7 @@ namespace LifeRpg.Core
     public sealed class SportsConfig
     {
         public FreeKickConfig Soccer = new();
+        public BattingConfig Baseball = new();
 
         /// <summary>게임이 쓰는 설정 (본편 시작 때 sports.json 에서 읽는다. 비어 있으면 기본값)</summary>
         public static SportsConfig Current { get; set; }
@@ -70,6 +71,7 @@ namespace LifeRpg.Core
             var c = new SportsConfig();
             var o = MiniJson.Parse(json);
             Fill(c.Soccer, J.Get(o, "soccer"));
+            Fill(c.Baseball, J.Get(o, "baseball"));
             return c;
         }
 

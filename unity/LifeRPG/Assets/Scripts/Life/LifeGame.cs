@@ -30,6 +30,7 @@ public partial class LifeGame : MonoBehaviour
     public MinigameView Minigame { get; private set; }
     public FreeThrowView FreeThrow { get; private set; }
     public FreeKickView FreeKick { get; private set; }
+    public BattingView Batting { get; private set; }
     public BookView BookRead { get; private set; }
     /// <summary>행동의 실제 동작 미니게임 (야간 자율학습 · 댄스 · 봉사 · 피아노)</summary>
     public ActionView Acting { get; private set; }
@@ -140,6 +141,7 @@ public partial class LifeGame : MonoBehaviour
             bool ok = inWorld && s.show switch
             {
                 "uni" => uni,
+                "teen" => Activities.SportsFor(stage).Count > 0,
                 "notUni" => !uni,
                 "work" => Rules.CanWork(Session.C),
                 _ => true,
@@ -229,6 +231,8 @@ public partial class LifeGame : MonoBehaviour
             case "rest": return uni ? "침대" : Session.ActionFor(ActionKey.Rest)?.Name ?? s.label;
         }
         if (s.variant == "memory") return "도서관 공부";
+        if (s.IsSport) return s.variant == "field" ? "작은 운동장" : "테니스장";
+        if (s.key == "strength" && !InHome && Activities.SportsFor(Session.Stage.Key).Count > 0) return "운동 고르기";
         return IsActionKey(s.key, out var k) ? Session.ActionFor(k)?.Name ?? s.label : s.label;
     }
 
@@ -390,6 +394,14 @@ public partial class LifeGame : MonoBehaviour
             case "rest" when Session.InUniversity: DormSleep(); return;
         }
         if (s.variant == "memory") { ShowLibrary(); return; }   // 도서관: 책 읽기와 기억력 카드 중에서
+        var sports = s.key == "strength" && !InHome ? Activities.SportsFor(Session.Stage.Key) : null;
+        if (sports != null && sports.Count > 0)
+        {
+            // 농구장: 이 시기의 모든 운동. 작은 운동장 · 테니스장: 거기서 하는 것만 (하나뿐이면 바로)
+            var here = !s.IsSport ? sports.ToList() : sports.Where(x => s.variant == "field" ? x is "soccer" or "baseball" : x == s.variant).ToList();
+            if (here.Count > 1) ShowSports(here); else if (here.Count == 1) DoAction(ActionKey.Strength, here[0]);
+            return;
+        }
         if (IsActionKey(s.key, out var k)) DoAction(k, s.variant);
     }
 
@@ -516,6 +528,7 @@ public partial class LifeGame : MonoBehaviour
     public SportView SportFor(string id) => Activities.SceneOf(id) switch
     {
         ActScene.FreeKick => FreeKick,
+        ActScene.Batting => Batting,
         _ => null,
     };
 
