@@ -370,7 +370,7 @@ public static class CheckCamera
     }
     static void EndGame(object view)
     {
-        var t = view.GetType(); const BindingFlags F = BindingFlags.Instance | BindingFlags.NonPublic;
+        var t = view is SportView ? typeof(SportView) : view.GetType(); const BindingFlags F = BindingFlags.Instance | BindingFlags.NonPublic;
         var done = (Action<Grade>)t.GetFields(F).First(f => f.FieldType == typeof(Action<Grade>)).GetValue(view);
         t.GetMethod("Close", F, null, Type.EmptyTypes, null).Invoke(view, null);
         done(Grade.Good);
