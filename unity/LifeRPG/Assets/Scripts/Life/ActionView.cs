@@ -1,7 +1,8 @@
-// 본편 고등학생 행동의 실제 동작 미니게임: 야간 자율학습(도서관 책상) · 댄스 실기(문화 거리) · 봉사활동(농구장 청소).
+// 본편 행동의 실제 동작 미니게임: 고등학생의 야간 자율학습(도서관 책상) · 댄스 실기(문화 거리) · 봉사활동(농구장 청소), 초등학생의 피아노(문화 거리 예술 마당).
 // 예전 시즌 모드(season-final 태그)에 있던 장면을 피규어 주인공의 뼈로 옮겼다. 규칙 · 판정은 Core 의 AwakeGame · RhythmGame(3줄) · CollectGame 그대로라 등급과 성장은 바뀌지 않는다.
 //   야간 자율학습: 졸음이 차면 고개가 떨어지고, 빨간 칸에서 Space 로 볼을 톡 치며 깬다
 //   댄스: 왼쪽 판에서 내려오는 화살표에 맞춰 ← ↓ →, 맞출 때마다 그 방향 동작
+//   피아노: 피아노 앞에 앉아, 음표가 건반에 닿을 때 ← ↓ → 로 손을 내려 건반을 친다 (댄스와 규칙은 같아도 장면은 행동 Id 로 나눈다)
 //   봉사: WASD 로 걸어 다니며 집게로 쓰레기를 집어 봉투에 넣는다
 using System;
 using System.Collections.Generic;
@@ -20,8 +21,9 @@ public class ActionView : MonoBehaviour
     /// <summary>테스트 · 데모: 사람 대신 스스로 한다</summary>
     public bool Auto;
 
-    /// <summary>이 미니게임은 여기서 몸으로 한다</summary>
-    public static bool Can(Minigame g) => g is AwakeGame || g is CollectGame || g is RhythmGame { LaneCount: 3 };
+    /// <summary>이 행동은 여기서 몸으로 한다. 게임 모양이 아니라 행동 종류로 고른다</summary>
+    public static bool Can(string id) => Activities.SceneOf(id) is ActScene.Study or ActScene.Dance or ActScene.Piano or ActScene.Clean;
+    public ActScene Scene { get; private set; }
 
     const float Intro = 2.0f, TongLength = 0.42f;
     static readonly Vector3 DanceAt = new(27.6f, 0, -17f), CleanAt = new(-36f, 0, 8f);
@@ -51,6 +53,16 @@ public class ActionView : MonoBehaviour
     readonly float[] move = new float[3];
     Material floorMat;
     int danced;
+    // 피아노
+    readonly Transform[] keys = new Transform[3];
+    readonly Material[] keyMats = new Material[3];
+    Transform stool;
+    Vector3 keyAt;      // 건반 가운데 윗면
+    bool stoolPlaced;
+    int played;
+    const float KeyGap = 0.2f;
+    /// <summary>화음이 한 마디씩 바뀐다 (도 · 솔 · 라 · 파): 왼쪽 낮은 음, 오른쪽 높은 음</summary>
+    static readonly int[][] Chords = { new[] { 60, 64, 67 }, new[] { 59, 62, 67 }, new[] { 60, 64, 69 }, new[] { 60, 65, 69 } };
     // 봉사
     readonly Transform[] trash = new Transform[CollectGame.COUNT];
     readonly bool[] got = new bool[CollectGame.COUNT];
@@ -64,7 +76,8 @@ public class ActionView : MonoBehaviour
     Text title, help, status, judge, big;
     Image sleepFill;
     readonly List<(RectTransform rt, Text t)> arrows = new();
-    readonly Image[] rings = new Image[3];
+    readonly Image[] rings = new Image[3], ringIns = new Image[3];
+    readonly Text[] ringTexts = new Text[3];
     static readonly Color[] LaneColor = { Palette.Court, Palette.Sense, Palette.Sodium };
     static readonly string[] LaneArrow = { "←", "↓", "→" };
     const float SleepW = 620, LaneTop = 250, LaneHit = -215;
@@ -97,8 +110,8 @@ public class ActionView : MonoBehaviour
             float x = (i - 1) * 122;
             UiKit.Img(laneUi, "Lane", new Color(1, 1, 1, 0.06f), mid, new Vector2(x, 20), new Vector2(104, 560));
             rings[i] = UiKit.Img(laneUi, "Hit", LaneColor[i], mid, new Vector2(x, LaneHit), new Vector2(104, 104), UiKit.Cut);
-            UiKit.Img(rings[i].transform, "In", UiKit.Fill, mid, Vector2.zero, new Vector2(88, 88), UiKit.Cut);
-            UiKit.Label(rings[i].transform, "A", LaneArrow[i], 60, new Color(1, 1, 1, 0.45f), TextAnchor.MiddleCenter, mid, Vector2.zero, new Vector2(100, 100), true);
+            ringIns[i] = UiKit.Img(rings[i].transform, "In", UiKit.Fill, mid, Vector2.zero, new Vector2(88, 88), UiKit.Cut);
+            ringTexts[i] = UiKit.Label(rings[i].transform, "A", LaneArrow[i], 60, new Color(1, 1, 1, 0.45f), TextAnchor.MiddleCenter, mid, Vector2.zero, new Vector2(100, 100), true);
         }
         for (int i = 0; i < RhythmGame.NOTES; i++)
         {
@@ -109,10 +122,11 @@ public class ActionView : MonoBehaviour
     }
 
     // ---------------- 시작과 끝 ----------------
-    public void Begin(Minigame game, PlayerController player, string titleText, string helpText, Action<Grade> done)
+    public void Begin(string id, Minigame game, PlayerController player, string titleText, string helpText, Action<Grade> done)
     {
         if (game is CollectGame) helpText = helpText.Replace("공원을", "농구장을");   // 설명은 웹판과 함께 쓰고, 여기 무대는 농구장이다
         Game = game;
+        Scene = Activities.SceneOf(id);
         pc = player;
         onDone = done;
         Open = true;
@@ -135,11 +149,19 @@ public class ActionView : MonoBehaviour
         foreach (var s in LifeSpot.All) if (s && s.marker && s.marker.gameObject.activeSelf) { s.marker.gameObject.SetActive(false); hiddenMarks.Add(s.marker.gameObject); }
         vcam = new GameObject("Action Camera").AddComponent<CinemachineCamera>();
         vcam.Priority = 100;
-        switch (game)
+        switch (Scene)
         {
-            case AwakeGame: SetStudy(); break;
-            case CollectGame c: SetClean(c); break;
-            default: SetDance(); break;
+            case ActScene.Study: SetStudy(); break;
+            case ActScene.Clean: SetClean((CollectGame)game); break;
+            case ActScene.Piano: SetPiano(); break;
+            case ActScene.Dance: SetDance(); break;
+            default: throw new ArgumentException($"몸으로 하는 장면이 아니에요: {id}");
+        }
+        for (int i = 0; i < 3; i++)
+        {
+            bool piano = Scene == ActScene.Piano;   // 피아노는 판정 칸도 흰 건반
+            ringIns[i].color = piano ? Palette.Hex(0xF7F4EA) : UiKit.Fill;
+            ringTexts[i].color = piano ? new Color(0.1f, 0.1f, 0.14f, 0.8f) : new Color(1, 1, 1, 0.45f);
         }
         IconText.Set(title, titleText);
         IconText.Set(help, helpText);
@@ -204,11 +226,12 @@ public class ActionView : MonoBehaviour
             return;
         }
         if (judgeT > 0 && (judgeT -= dt) <= 0) judge.text = "";
-        switch (Game)
+        switch (Scene)
         {
-            case AwakeGame a: TickStudy(a, dt); break;
-            case CollectGame c: TickClean(c, dt); break;
-            case RhythmGame r: TickDance(r, dt); break;
+            case ActScene.Study: TickStudy((AwakeGame)Game, dt); break;
+            case ActScene.Clean: TickClean((CollectGame)Game, dt); break;
+            case ActScene.Dance: TickDance((RhythmGame)Game, dt); break;
+            case ActScene.Piano: TickPiano((RhythmGame)Game, dt); break;
         }
         Draw(dt);
         Pops(dt);
@@ -258,6 +281,7 @@ public class ActionView : MonoBehaviour
         var last = Game is RhythmGame rg ? rg.Last : ((AwakeGame)Game).Last;
         if (last is not { } j) return;
         Judged(Minigames.Id(j), j == Judge.Perfect ? Palette.Hazard : j == Judge.Good ? Palette.Social : Palette.Strength);
+        if (Scene == ActScene.Piano && j != Judge.Miss) return;   // 피아노 소리가 대신 난다 (TickPiano)
         Sfx.I?.Play(j switch { Judge.Perfect => "hit", Judge.Good => "click", _ => "bump" });
     }
 
@@ -275,7 +299,7 @@ public class ActionView : MonoBehaviour
                 break;
             case CollectGame c: status.text = $"주운 쓰레기 {c.Count} / {CollectGame.COUNT}   ·   남은 시간 {Mathf.CeilToInt((float)c.Remaining)}초"; break;
             case RhythmGame r:
-                status.text = $"맞춘 동작 {r.Judged.Count(j => j is Judge.Perfect or Judge.Good)} / {RhythmGame.NOTES}";
+                status.text = $"{(Scene == ActScene.Piano ? "맞게 친 음" : "맞춘 동작")} {r.Judged.Count(j => j is Judge.Perfect or Judge.Good)} / {RhythmGame.NOTES}";
                 for (int i = 0; i < arrows.Count; i++)
                 {
                     float left = (float)(r.Notes[i] - r.Time);
@@ -469,6 +493,99 @@ public class ActionView : MonoBehaviour
         Arm(armL, foreL, rig.handL, Hand(armL, -1, c, a), -1);
     }
 
+    // ---------------- 피아노 ----------------
+    /// <summary>예술 마당 피아노의 건반 가운데 (BuildLife 의 CultureArea 와 같은 자리). 건반은 남쪽을 본다</summary>
+    static readonly Vector3 PianoKeys = new(22, 0.7f, -18.98f);
+
+    void SetPiano()
+    {
+        fwd = Vector3.forward; side = Vector3.right;
+        keyAt = PianoKeys;
+        float s = rig ? rig.transform.lossyScale.y : 1;
+        at = new Vector3(keyAt.x, returnPos.y, keyAt.z - 0.17f - 0.3f * s);
+        pc.Teleport(at);
+        pc.transform.rotation = Quaternion.LookRotation(fwd);
+        for (int i = 0; i < 3; i++)
+        {
+            move[i] = 0;
+            keys[i] = Group("Key", keyAt + side * ((i - 1) * KeyGap));
+            var top = Box(keys[i], Vector3.zero, new Vector3(KeyGap - 0.02f, 0.03f, 0.3f), Palette.Hex(0xFBF8EE));
+            var tint = Box(keys[i], new Vector3(0, 0.016f, -0.1f), new Vector3(KeyGap - 0.05f, 0.004f, 0.07f), LaneColor[i], 0.4f);
+            keyMats[i] = tint.GetComponent<Renderer>().sharedMaterial;
+        }
+        // 보면대의 악보
+        var sheet = Group("Sheet", keyAt + new Vector3(0, 0.3f, 0.2f));
+        sheet.localRotation = Quaternion.Euler(14, 0, 0);
+        foreach (float x in new[] { -0.16f, 0.16f })
+        {
+            Box(sheet, new Vector3(x, 0, 0), new Vector3(0.3f, 0.36f, 0.01f), Palette.Hex(0xFFFAF0));
+            for (int k = 0; k < 4; k++) Box(sheet, new Vector3(x, 0.12f - k * 0.08f, -0.007f), new Vector3(0.24f, 0.008f, 0.002f), Palette.Hex(0x6A6E7A));
+            for (int k = 0; k < 6; k++) Round(PrimitiveType.Sphere, sheet, new Vector3(x - 0.1f + k * 0.04f, 0.13f - k % 4 * 0.08f, -0.009f), new Vector3(0.022f, 0.018f, 0.004f), Palette.Hex(0x1A1C22));
+        }
+        stool = Group("Stool", Vector3.zero);
+        stoolPlaced = false;
+        wood = Mat(Palette.Hex(0x3A2A24));
+        played = 0;
+        LightAt(keyAt + new Vector3(0.5f, 1.1f, -0.9f), 0xFFE2B8, 0.7f, 2.6f);
+        // 옆에서 조금 위: 얼굴 옆모습 · 두 손 · 건반이 함께 보인다
+        Look(keyAt + side * 1.95f - fwd * 0.3f + Vector3.up * 0.92f, keyAt + side * -0.1f - fwd * 0.2f + Vector3.up * 0.16f, 46);
+    }
+
+    void TickPiano(RhythmGame g, float dt)
+    {
+        int n = g.Judged.Count(j => j != null);
+        if (n != played)
+        {
+            if (g.Last != Judge.Miss)
+            {
+                move[g.LastLane] = 1;
+                Sfx.I?.Play("piano-" + Chords[played / 2 % Chords.Length][g.LastLane], g.Last == Judge.Perfect ? 1 : 0.7f);
+                Pop(keys[g.LastLane].position + Vector3.up * 0.12f, LaneColor[g.LastLane], g.Last == Judge.Perfect ? 5 : 2);
+            }
+            played = n;
+        }
+        for (int i = 0; i < 3; i++)
+        {
+            move[i] = Mathf.Max(0, move[i] - dt * 3.2f);
+            keys[i].position = keyAt + side * ((i - 1) * KeyGap) + Vector3.up * (0.012f - 0.03f * Mathf.Clamp01(move[i] * 1.5f));
+            keyMats[i].SetColor("_EmissionColor", LaneColor[i] * (0.4f + 2.2f * move[i]));
+        }
+    }
+
+    void LatePiano()
+    {
+        float s = rig.transform.lossyScale.y, ps = rig.hips.parent ? rig.hips.parent.lossyScale.y : 1;
+        const float th = 82, kn = 84;
+        void Leg(Transform thigh, Transform shin, Transform foot, float z)
+        {
+            thigh.localRotation = Quaternion.Euler(-th, 0, z);
+            shin.localRotation = Quaternion.Euler(kn, 0, 0);
+            foot.localRotation = Quaternion.Euler(0, 0, -z);
+        }
+        Leg(thighL, shinL, footL, -7);
+        Leg(thighR, shinR, footR, 7);
+        // 어깨가 건반보다 조금 높게 의자를 올린다 (작은 아이는 발이 조금 뜬다)
+        rig.hips.localPosition = hipsRest;
+        rig.hips.localPosition += Vector3.up * ((keyAt.y + 0.19f - (armL.position.y + armR.position.y) * 0.5f) / ps);
+        float press = Mathf.Max(move[0], Mathf.Max(move[1], move[2])), sway = Mathf.Sin(Time.time * 2.6f);
+        if (rig.spine) rig.spine.localRotation = Quaternion.Euler(8 + 4 * press, 0, 2.5f * sway + 4 * (move[0] - move[2]));
+        if (rig.head) rig.head.localRotation = Quaternion.Euler(12 + 5 * press, 9 * (move[2] - move[0]), 2 * sway);
+        if (!stoolPlaced)
+        {
+            stoolPlaced = true;
+            float h = Mathf.Max(0.14f, rig.hips.position.y - 0.05f * s - at.y);
+            stool.position = new Vector3(at.x, at.y, at.z - 0.05f * s);
+            void Part(Vector3 p, Vector3 size, Material m) => Box(stool, p, size, Color.white).GetComponent<Renderer>().sharedMaterial = m;
+            Part(new Vector3(0, h - 0.04f, 0), new Vector3(0.5f, 0.08f, 0.32f), Mat(Palette.Hex(0xB8433A)));
+            foreach (var (x, z) in new[] { (-1, -1), (1, -1), (-1, 1), (1, 1) }) Part(new Vector3(x * 0.2f, (h - 0.08f) * 0.5f, z * 0.12f), new Vector3(0.045f, h - 0.08f, 0.045f), wood);
+        }
+        // 왼손은 왼쪽 건반, 오른손은 가운데와 오른쪽. 치기 전에는 살짝 들고, 치는 순간 내린다
+        Vector3 Hand(float lane, float hit) => keyAt + side * ((lane - 1) * KeyGap) - fwd * 0.07f + Vector3.up * (0.075f + 0.06f * (1 - Mathf.Clamp01(hit * 1.6f)));
+        float right = Mathf.Lerp(1.55f, move[1] > move[2] ? 1 : 2, Mathf.Clamp01(Mathf.Max(move[1], move[2]) * 3));
+        Arm(armL, foreL, rig.handL, Hand(0, move[0]), -1);
+        Arm(armR, foreR, rig.handR, Hand(right, Mathf.Max(move[1], move[2])), 1);
+    }
+
     // ---------------- 봉사활동 ----------------
     void SetClean(CollectGame g)
     {
@@ -569,11 +686,12 @@ public class ActionView : MonoBehaviour
     void LateUpdate()
     {
         if (!Open || Game == null || !rig || !thighL) return;
-        switch (Game)
+        switch (Scene)
         {
-            case AwakeGame a: LateStudy(a); break;
-            case CollectGame: LateClean(); break;
-            case RhythmGame r: LateDance(r); break;
+            case ActScene.Study: LateStudy((AwakeGame)Game); break;
+            case ActScene.Clean: LateClean(); break;
+            case ActScene.Dance: LateDance((RhythmGame)Game); break;
+            case ActScene.Piano: LatePiano(); break;
         }
     }
 

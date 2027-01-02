@@ -16,8 +16,32 @@ namespace LifeRpg.Core
         public string Help;
     }
 
+    /// <summary>행동이 펼쳐지는 장면. 게임의 모양(줄 수 등)이 아니라 행동 종류(Id)로 정한다: 피아노와 댄스는 둘 다 3줄 리듬이다</summary>
+    public enum ActScene
+    {
+        /// <summary>휴식: 게임이 없다</summary>
+        None,
+        /// <summary>2D 판 (MinigameView)</summary>
+        Board,
+        Book, FreeThrow, Study, Dance, Piano, Clean,
+    }
+
     public static class Activities
     {
+        public static ActScene SceneOf(string id) => id switch
+        {
+            "sleep" => ActScene.None,
+            "book" => ActScene.Book,
+            "basketball" => ActScene.FreeThrow,
+            "night_study" => ActScene.Study,
+            "dance" => ActScene.Dance,
+            "piano" => ActScene.Piano,
+            "volunteer" => ActScene.Clean,
+            "read" or "drink" or "sing" or "peekaboo" or "stack" or "run" or "draw" or "house" or "dictation" or "taekwondo" or "party"
+                or "study" or "soccer" or "drums" or "council" or "memory" or "cafe" => ActScene.Board,
+            _ => throw new ArgumentException($"알 수 없는 장면입니다: {id}"),
+        };
+
         static readonly Dictionary<StageKey, string[]> Table = new()
         {
             // 지능, 체력, 감성, 사회성

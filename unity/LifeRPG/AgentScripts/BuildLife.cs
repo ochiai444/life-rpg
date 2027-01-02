@@ -2366,8 +2366,12 @@ public static class BuildLife
             Cube(0xF8F0E3, x, 1.1f, 15.2f, 1.4f, 1.6f, 0.08f); Cube(c, x, 1.15f, 15.25f, 1.15f, 1.3f, 0.02f); Cube(c2, x - 0.2f, 1.35f, 15.265f, 0.45f, 0.45f, 0.02f, false, 0, null, 0); Cube(0xF4F1E8, x + 0.2f, 0.85f, 15.265f, 0.6f, 0.2f, 0.02f);
             foreach (float s in new[] { -0.5f, 0.5f }) { var l = Cube(0x8A5638, x + s, 0.95f, 15.12f, 0.07f, 2.0f, 0.07f); l.transform.localRotation = Quaternion.Euler(0, 0, s * 12); }
         }
-        Cube(0x28242C, 22, 0.7f, 18.6f, 2.6f, 1.0f, 1.0f, true); Cube(0x3A343E, 22, 1.23f, 18.45f, 2.7f, 0.07f, 0.75f);
-        for (int i = 0; i < 10; i++) Cube(0xFFFFFF, 20.95f + i * 0.235f, 1.21f, 18.95f, 0.2f, 0.04f, 0.3f); for (int i = 0; i < 9; i++) if (i % 7 != 2 && i % 7 != 6) Cube(0x17151B, 21.07f + i * 0.235f, 1.245f, 18.87f, 0.1f, 0.04f, 0.16f);
+        // 업라이트 피아노 (남쪽을 본다). 건반 윗면 0.69 m: 아이가 앉아서 친다 (ActionView.PianoKeys 와 같은 자리)
+        Block(22, 18.6f, 2.6f, 1.0f, 1.3f);
+        Cube(0x28242C, 22, 0.62f, 18.45f, 2.3f, 1.24f, 0.56f); Cube(0x3A343E, 22, 1.27f, 18.45f, 2.42f, 0.07f, 0.66f); Cube(0x3A343E, 22, 0.94f, 18.75f, 2.1f, 0.42f, 0.05f); Cube(0xC9A24A, 22, 1.18f, 18.78f, 0.5f, 0.05f, 0.01f);
+        Cube(0x28242C, 22, 0.61f, 18.98f, 2.3f, 0.12f, 0.46f); foreach (float s in new[] { -1f, 1f }) { Cube(0x3A343E, 22 + s * 1.1f, 0.7f, 18.96f, 0.1f, 0.14f, 0.46f); Cube(0x28242C, 22 + s * 1.08f, 0.3f, 19.12f, 0.1f, 0.6f, 0.1f); }
+        for (int i = 0; i < 21; i++) Cube(0xFFFFFF, 21.0f + i * 0.1f, 0.675f, 18.98f, 0.092f, 0.03f, 0.34f); for (int i = 0; i < 20; i++) if (i % 7 != 2 && i % 7 != 6) Cube(0x17151B, 21.05f + i * 0.1f, 0.7f, 18.9f, 0.05f, 0.03f, 0.18f);
+        for (int i = 0; i < 2; i++) Cube(0xC9A24A, 21.9f + i * 0.2f, 0.06f, 18.78f, 0.08f, 0.03f, 0.16f);
 
         // 도서관: 기둥과 세모 지붕. 책상 · 책장 · 공부 자리는 예전 그대로, 앞(남쪽)은 트여 있다
         Ground(Tile, Box2(32.6f, 11.6f, 47.4f, 22.8f), 0.040f, 4); Rim(Hex(0xD6CBBF, 0.3f), Box2(32.6f, 11.6f, 47.4f, 22.8f), 0.4f, 0.07f, 0.02f);

@@ -15,6 +15,12 @@ public static class StorySounds
     {
         var r = new System.Random(name.Length * 31 + name[0]);
         float Rnd() => (float)r.NextDouble() * 2 - 1;
+        // 피아노 한 음: piano-60 (미디 번호)
+        if (name.StartsWith("piano-") && int.TryParse(name.Substring(6), out int midi))
+        {
+            float hz = 440 * Mathf.Pow(2, (midi - 69) / 12f);
+            return Clip(name, 1.4f, (d, i, t) => (Sin(hz, t) + 0.5f * Sin(hz * 2.001f, t) * Mathf.Exp(-t * 2) + 0.25f * Sin(hz * 3.003f, t) * Mathf.Exp(-t * 4) + 0.12f * Sin(hz * 4.01f, t) * Mathf.Exp(-t * 7)) * Mathf.Exp(-t * 3.2f) * Mathf.Clamp01(t * 300) * 0.34f);
+        }
         switch (name)
         {
             case "ting": return Clip(name, 1.6f, (d, i, t) => (Sin(1568, t) + 0.6f * Sin(3140, t) * Mathf.Exp(-t * 3) + 0.3f * Sin(5270, t) * Mathf.Exp(-t * 7)) * Mathf.Exp(-t * 2.6f) * 0.3f);

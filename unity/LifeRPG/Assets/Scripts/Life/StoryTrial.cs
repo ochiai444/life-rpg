@@ -72,11 +72,17 @@ public static class StoryTrial
         if (step == "" && spot)
         {
             var p = spot.transform.position;
-            g.player.Teleport(p + Vector3.back * 1.6f + Vector3.up * 0.1f);
-            g.player.transform.rotation = Quaternion.identity;
+            // 보통은 남쪽에 서서 북쪽을 본다. 박 코치는 농구장 철망 바로 뒤라, 카메라가 철망 안으로 들어가지 않고 코치도 가리지 않는 옆자리에 선다
+            var (from, turn) = e.StartNpc == "coach" ? (CoachSide, CoachTurn) : (Vector3.back * 1.6f, 0f);
+            g.player.Teleport(p + from + Vector3.up * 0.1f);
+            g.player.transform.rotation = Quaternion.LookRotation(-from);
+            if (e.StartNpc == "coach") g.lifeCam.Snap(Figure.Scale(e.Stage), g.player.transform.eulerAngles.y + turn);
         }
         return $"준비됨: {g.Session.Stage.Name} Lv.{Rules.Level(g.Session.C)} {g.Session.Slot}, {(step == "" ? g.Session.StoryName(e.StartNpc) + "에게 E 로 말 걸기" : e.Title + " / " + step)}";
     }
+
+    static readonly Vector3 CoachSide = new(1.5f, 0, 0.5f);
+    const float CoachTurn = 50;
 
     /// <summary>그 시기의 마지막 경험치 (행동 한 번이면 다음 시기)</summary>
     static int LastXp(StageKey stage)

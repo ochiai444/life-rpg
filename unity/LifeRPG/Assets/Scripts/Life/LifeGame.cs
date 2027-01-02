@@ -30,7 +30,7 @@ public partial class LifeGame : MonoBehaviour
     public MinigameView Minigame { get; private set; }
     public FreeThrowView FreeThrow { get; private set; }
     public BookView BookRead { get; private set; }
-    /// <summary>고등학생 행동의 실제 동작 미니게임 (야간 자율학습 · 댄스 · 봉사)</summary>
+    /// <summary>행동의 실제 동작 미니게임 (야간 자율학습 · 댄스 · 봉사 · 피아노)</summary>
     public ActionView Acting { get; private set; }
     public TalkView Talk { get; private set; }
     public HeroGhost Ghost { get; private set; }
@@ -475,12 +475,12 @@ public partial class LifeGame : MonoBehaviour
             });
             return;
         }
-        if (ActionView.Can(act.Game) && Acting)
+        if (ActionView.Can(act.Id) && Acting)
         {
-            // 야간 자율학습 · 댄스 · 봉사: 그 자리에서 몸으로 한다
+            // 야간 자율학습 · 댄스 · 봉사 · 피아노: 그 자리에서 몸으로 한다
             labelRoot.gameObject.SetActive(false);
             foreach (var (_, t) in pickups) if (t) t.gameObject.SetActive(false);   // 동네의 줍기 표시와 헷갈리지 않게
-            Acting.Begin(act.Game, player, title, act.Help, g =>
+            Acting.Begin(act.Id, act.Game, player, title, act.Help, g =>
             {
                 foreach (var (_, t) in pickups) if (t) t.gameObject.SetActive(true);
                 labelRoot.gameObject.SetActive(true);
@@ -489,7 +489,7 @@ public partial class LifeGame : MonoBehaviour
             });
             return;
         }
-        Minigame.Begin(act.Game, title, act.Help, g =>
+        Minigame.Begin(act.Id, act.Game, title, act.Help, g =>
         {
             hudRoot.gameObject.SetActive(true);
             Finish(key, g, variant, true);

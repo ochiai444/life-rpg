@@ -23,7 +23,7 @@ public class MinigameView : MonoBehaviour
     readonly List<Text> textPool = new();
     readonly List<Button> buttons = new();
     int imgUsed, textUsed;
-    string lastKind;
+    string lastKind, id;
     /// <summary>테스트·데모: 사람 대신 스스로 푼다</summary>
     public bool Auto;
 
@@ -51,9 +51,11 @@ public class MinigameView : MonoBehaviour
         root.gameObject.SetActive(false);
     }
 
-    public void Begin(Minigame game, string titleText, string helpText, Action<Grade> done)
+    /// <param name="activity">행동 종류: 같은 게임이라도 태권도는 격파, 소꿉놀이는 친구라고 말한다</param>
+    public void Begin(string activity, Minigame game, string titleText, string helpText, Action<Grade> done)
     {
         Game = game;
+        id = activity;
         onDone = done;
         Open = true;
         countdown = COUNTDOWN;
@@ -401,7 +403,7 @@ public class MinigameView : MonoBehaviour
     {
         var order = o.Order;
         bool showing = o.Showing > 0 && o.Pause <= 0;
-        Txt(new Vector2(0, 210), $"손님 {Math.Min(o.Customer + 1, OrderGame.CUSTOMERS)} / {OrderGame.CUSTOMERS}", 30, UiKit.Soft);
+        Txt(new Vector2(0, 210), $"{(id == "house" ? "친구" : "손님")} {Math.Min(o.Customer + 1, OrderGame.CUSTOMERS)} / {OrderGame.CUSTOMERS}", 30, UiKit.Soft);
         for (int i = 0; i < order.Count; i++)
         {
             float x = (i - (order.Count - 1) / 2f) * 150;
@@ -409,7 +411,7 @@ public class MinigameView : MonoBehaviour
             string s = showing ? o.MenuItems[order[i]] : i < o.Input.Count ? o.MenuItems[o.Input[i]] : "?";
             Txt(new Vector2(x, 90), s, 72, UiKit.Ink, true);
         }
-        Txt(new Vector2(0, -60), showing ? "주문을 기억하세요!" : o.Pause > 0 ? (o.Results.LastOrDefault() ? "딱 맞았어요!" : "어라, 틀렸어요") : "같은 순서대로 담아요", 32, showing ? Palette.Hazard : UiKit.Ink, true);
+        Txt(new Vector2(0, -60), showing ? id == "house" ? "먹고 싶은 걸 기억하세요!" : "주문을 기억하세요!" : o.Pause > 0 ? (o.Results.LastOrDefault() ? "딱 맞았어요!" : "어라, 틀렸어요") : "같은 순서대로 담아요", 32, showing ? Palette.Hazard : UiKit.Ink, true);
         foreach (var b in buttons) b.interactable = !showing && o.Pause <= 0;
         status.text = $"맞힌 메뉴 {o.Correct} / {o.Total}";
     }
@@ -420,7 +422,7 @@ public class MinigameView : MonoBehaviour
         float power = (float)(p.Holding ? p.Power : p.Shot?.Power ?? 0);
         DrawGauge(power, (float)p.Center, (float)p.Width, Palette.Strength, -40);
         Box(new Vector2((power - 1) * W / 2, -40), new Vector2(power * W, 30), Palette.Strength * new Color(1, 1, 1, 0.8f));
-        string tip = p.Holding ? "지금이다 싶을 때 떼세요!" : p.Pause > 0 ? (p.Shot?.Judge == Judge.Miss ? (p.Shot?.Short == true ? "힘이 모자랐어요" : "너무 셌어요") : "들어갔다!") : "Space 를 꾹 눌러 힘 모으기";
+        string tip = p.Holding ? "지금이다 싶을 때 떼세요!" : p.Pause > 0 ? (p.Shot?.Judge == Judge.Miss ? (p.Shot?.Short == true ? "힘이 모자랐어요" : "너무 셌어요") : id == "taekwondo" ? "격파!" : "들어갔다!") : "Space 를 꾹 눌러 힘 모으기";
         Txt(new Vector2(0, 110), tip, 40, UiKit.Ink, true);
         status.text = $"{Math.Min(p.Round + (p.Pause > 0 ? 0 : 1), p.Rounds)} / {p.Rounds} 번째   ·   점수 {p.Points}";
     }
