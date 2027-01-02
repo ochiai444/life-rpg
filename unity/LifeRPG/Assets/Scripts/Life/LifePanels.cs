@@ -57,6 +57,7 @@ public partial class LifeGame
         FreeThrow.Build(mg.transform);
         FreeKick = AddSport<FreeKickView>(mg.transform);
         Batting = AddSport<BattingView>(mg.transform);
+        Tennis = AddSport<RallyView>(mg.transform);
         var fc = UiKit.Canvas("FadeUI", 30);
         fade = UiKit.Img(fc.transform, "Fade", Color.black, C, Vector2.zero, Vector2.zero);
         fade.rectTransform.anchorMin = Vector2.zero;

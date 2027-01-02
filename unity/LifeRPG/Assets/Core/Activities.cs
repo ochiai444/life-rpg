@@ -23,7 +23,7 @@ namespace LifeRpg.Core
         None,
         /// <summary>2D 판 (MinigameView)</summary>
         Board,
-        Book, FreeThrow, FreeKick, Batting, Study, Dance, Piano, Clean,
+        Book, FreeThrow, FreeKick, Batting, Rally, Study, Dance, Piano, Clean,
     }
 
     public static class Activities
@@ -35,6 +35,7 @@ namespace LifeRpg.Core
             "basketball" => ActScene.FreeThrow,
             "soccer" => ActScene.FreeKick,
             "baseball" => ActScene.Batting,
+            "tennis" => ActScene.Rally,
             "night_study" => ActScene.Study,
             "dance" => ActScene.Dance,
             "piano" => ActScene.Piano,
@@ -71,6 +72,7 @@ namespace LifeRpg.Core
             { "study", "문제를 보고 1 · 2 · 3 으로 정답을 골라 풀어요. 빨리 풀면 PERFECT" },
             { "soccer", "← → 로 방향, Space를 꾹 눌렀다 떼면 슛! 모으면서 ← → 를 누르면 휘어요" },
             { "baseball", "공이 몸 앞에 올 때 Space로 휘둘러요. 공의 빠르기가 조금씩 달라요!" },
+            { "tennis", "← → 로 공을 따라가 동그라미에서 Space로 받아쳐요. 이어질수록 점수가 커져요!" },
             { "drums", "음표가 북에 닿을 때 ← → (1 2)로 드럼을 쳐요" },
             { "council", "1 · 2 · 3 으로 회의에서 할 말을 골라요" },
             { "night_study", "졸음 게이지가 빨간 칸에 오면 Space로 정신 차리고 계속 공부해요" },
@@ -104,6 +106,7 @@ namespace LifeRpg.Core
                 case "taekwondo": return new PowerGame(rng, 3, 0.2);
                 case "soccer": return new FreeKickGame(rng); // Unity 본편: 프리킥 (웹판은 PowerGame)
                 case "baseball": return new BattingGame(rng);
+                case "tennis": return new RallyGame(rng);
                 case "basketball": return new FreeThrowGame(rng); // Unity 본편: 자유투 (웹판은 PowerGame)
                 case "party":
                 case "council": return new TalkGame(rng, data);
@@ -122,7 +125,7 @@ namespace LifeRpg.Core
             StageKey.High => HighSports,
             _ => Array.Empty<string>(),
         };
-        static readonly string[] MiddleSports = { "soccer", "baseball" }, HighSports = { "basketball", "baseball" };
+        static readonly string[] MiddleSports = { "soccer", "baseball", "tennis" }, HighSports = { "basketball", "baseball", "tennis" };
 
         /// <summary>운동 이름 (제목 · 알림 · 일기에 쓴다)</summary>
         public static string SportName(string id) => id switch { "soccer" => "축구 하기", "basketball" => "농구 하기", "baseball" => "야구 하기", "tennis" => "테니스 치기", _ => null };

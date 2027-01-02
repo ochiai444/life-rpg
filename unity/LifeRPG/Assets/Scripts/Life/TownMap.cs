@@ -10,14 +10,14 @@ public static class TownMap
     public static readonly Rect World = Rect.MinMaxRect((float)Extras.WorldBounds[0], (float)Extras.WorldBounds[1], (float)Extras.WorldBounds[2], (float)Extras.WorldBounds[3]);
 
     static readonly Color32 Ground = Hex(0x171E2E), Yard = Hex(0x2B3549), Road = Hex(0x59677F), Mark = Hex(0x8793A8), Wall = Hex(0x425B86), Roof = Hex(0x5878AC),
-        Water = Hex(0x2D6C9E), Walk = Hex(0x333F55), Trail = Hex(0x4A5468), Green = Hex(0x1B2B33), Court = Hex(0x2A4FA8), Chalk = Hex(0xC9D3E6), Tree = Hex(0x25503C);
+        Water = Hex(0x2D6C9E), Walk = Hex(0x333F55), Trail = Hex(0x4A5468), Green = Hex(0x1B2B33), Court = Hex(0x2A4FA8), Chalk = Hex(0xC9D3E6), Tree = Hex(0x25503C), Lawn = Hex(0x2C5A48), Clay = Hex(0xA85F3C);
     static Color32 Hex(int rgb) => Palette.Hex(rgb);
 
     // 바닥 재료 → 지도 색 (BuildLife 의 재료 이름)
     static readonly Dictionary<string, (int order, Color32 color)> Floors = new()
     {
         ["C5D636E"] = (0, Yard), ["C474A52"] = (0, Yard), ["C4B4560"] = (0, Yard), ["AsphaltCourtApron"] = (0, Yard), ["PaverWalk"] = (1, Yard),
-        ["AsphaltStreet"] = (2, Road), ["AsphaltAlley"] = (2, Road), ["C30353D"] = (3, Road), ["CourtFloor"] = (4, Court),
+        ["AsphaltStreet"] = (2, Road), ["AsphaltAlley"] = (2, Road), ["C30353D"] = (3, Road), ["CourtFloor"] = (4, Court), ["TennisApron"] = (3, Lawn), ["TennisClay"] = (4, Clay),
     };
 
     /// <summary>월드 자리(x, z) → 지도 안의 비율 (0~1)</summary>
@@ -39,6 +39,7 @@ public static class TownMap
         {
             Quad(r.transform, f.color);
             if (r.sharedMaterial.name == "CourtFloor") CourtLines(r.bounds);
+            if (r.sharedMaterial.name == "TennisClay") CourtLines(r.bounds, false);
         }
         foreach (var r in all)
         {
@@ -108,7 +109,7 @@ public static class TownMap
                     if (dx * dx + dz * dz <= 1) Put(x, y, c);
                 }
         }
-        void CourtLines(Bounds b)
+        void CourtLines(Bounds b, bool circle = true)
         {
             int x0 = X(b.min.x + 0.4f), x1 = X(b.max.x - 0.4f), y0 = Y(b.min.z + 0.4f), y1 = Y(b.max.z - 0.4f), mx = X(b.center.x), my = Y(b.center.z);
             for (int k = 0; k < 2; k++)
@@ -116,7 +117,7 @@ public static class TownMap
                 for (int x = x0; x <= x1; x++) { Put(x, y0 + k, Chalk); Put(x, y1 - k, Chalk); }
                 for (int y = y0; y <= y1; y++) { Put(x0 + k, y, Chalk); Put(x1 - k, y, Chalk); Put(mx + k, y, Chalk); }
             }
-            for (int d = 0; d < 360; d += 2)
+            for (int d = 0; circle && d < 360; d += 2)
                 for (int k = 0; k < 2; k++) Put(mx + Mathf.RoundToInt(Mathf.Cos(d * Mathf.Deg2Rad) * (12 + k)), my + Mathf.RoundToInt(Mathf.Sin(d * Mathf.Deg2Rad) * (12 + k)), Chalk);
         }
     }

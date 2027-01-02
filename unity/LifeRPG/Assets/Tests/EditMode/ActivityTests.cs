@@ -31,6 +31,8 @@ namespace LifeRpg.Tests
             [(StageKey.Middle, ActionKey.Social, null)] = ("council", ActScene.Board, typeof(TalkGame)),
             [(StageKey.Middle, ActionKey.Strength, "soccer")] = ("soccer", ActScene.FreeKick, typeof(FreeKickGame)),
             [(StageKey.Middle, ActionKey.Strength, "baseball")] = ("baseball", ActScene.Batting, typeof(BattingGame)),
+            [(StageKey.Middle, ActionKey.Strength, "tennis")] = ("tennis", ActScene.Rally, typeof(RallyGame)),
+            [(StageKey.High, ActionKey.Strength, "tennis")] = ("tennis", ActScene.Rally, typeof(RallyGame)),
             [(StageKey.High, ActionKey.Strength, "basketball")] = ("basketball", ActScene.FreeThrow, typeof(FreeThrowGame)),
             [(StageKey.High, ActionKey.Strength, "baseball")] = ("baseball", ActScene.Batting, typeof(BattingGame)),
             // 그 시기에 없는 운동 · 다른 행동에 붙은 운동 이름은 원래 행동으로

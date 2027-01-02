@@ -407,8 +407,14 @@ public static class CheckCamera
         if (G.ModalOpen) G.CloseModal();
         await Frames(2); G.DoAction(ActionKey.Intel, "book"); await Frames(8);
         Ok(G.BookRead.Open && L.Dedicated && Normal, "책 읽기: 전용 카메라"); EndGame(G.BookRead); await Back("책 읽기");
-        await Goto(Spot(s => s.key == "strength"), 1.2f); await Key(UnityEngine.InputSystem.Key.E); await Frames(8);
+        await Goto(Spot(s => s.key == "strength" && !s.IsSport), 1.2f); await Key(UnityEngine.InputSystem.Key.E); await Frames(8);
+        Ok(G.ModalOpen, "농구장 E: 운동 고르기"); if (G.ModalOpen) G.CloseModal(); await Frames(2); G.DoAction(ActionKey.Strength, "basketball"); await Frames(8);
         Ok(G.FreeThrow.Open && L.Dedicated && Normal, "자유투(E): 전용 카메라"); if (G.FreeThrow.Open) EndGame(G.FreeThrow); await Back("자유투");
+        foreach (var (spot, view, name) in new (string, SportView, string)[] { ("field", G.Batting, "야구"), ("tennis", G.Tennis, "테니스") })
+        {
+            await Goto(Spot(s => s.variant == spot), 1.2f); await Key(UnityEngine.InputSystem.Key.E); await Frames(8);
+            Ok(view.Open && L.Dedicated && Normal, $"{name}(E): 전용 카메라"); if (view.Open) EndGame(view); await Back(name);
+        }
         // 이야기 (유치원)
         await Start("kinder", CameraView.First);
         var st = G.Session.StoryToStart(null);

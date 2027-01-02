@@ -31,6 +31,7 @@ public partial class LifeGame : MonoBehaviour
     public FreeThrowView FreeThrow { get; private set; }
     public FreeKickView FreeKick { get; private set; }
     public BattingView Batting { get; private set; }
+    public RallyView Tennis { get; private set; }
     public BookView BookRead { get; private set; }
     /// <summary>행동의 실제 동작 미니게임 (야간 자율학습 · 댄스 · 봉사 · 피아노)</summary>
     public ActionView Acting { get; private set; }
@@ -529,6 +530,7 @@ public partial class LifeGame : MonoBehaviour
     {
         ActScene.FreeKick => FreeKick,
         ActScene.Batting => Batting,
+        ActScene.Rally => Tennis,
         _ => null,
     };
 

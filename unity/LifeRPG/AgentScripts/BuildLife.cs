@@ -433,6 +433,8 @@ public static class BuildLife
         Spot("strength", "운동", -36, -8, 5, "notUni");
         Spot("strength", "작은 운동장", 13.6f, -25.9f, 2.4f, "teen", null, "field");   // 축구 · 야구 (중 · 고등학생)
         Area("Park", ParkArea);
+        TennisCourt(-42, -34.5f);
+        Spot("strength", "테니스장", -27.6f, -33.2f, 2.4f, "teen", null, "tennis");   // 중 · 고등학생
         Block(-44, 14, 13, 9);
 
         // 상점가 (동쪽): 빵집 · 카페 · 매점 · 알바
@@ -2276,6 +2278,34 @@ public static class BuildLife
         Cube(color, x, 0.58f, z, 0.05f, 0.06f, 0.75f); Cube(color, x, 0.45f, z - 0.2f, 0.05f, 0.4f, 0.05f); Cube(0x23262E, x, 0.76f, z - 0.25f, 0.13f, 0.06f, 0.26f); Cube(0x23262E, x, 0.86f, z + 0.36f, 0.5f, 0.05f, 0.05f); Cube(color, x, 0.68f, z + 0.38f, 0.05f, 0.4f, 0.05f);
     }
 
+    // ---------- 테니스장 (햇살 공원 북쪽) ----------
+    /// <summary>작은 흙 코트 (17 x 7.6 m, 동서로 길다). 동쪽이 들어오는 곳이고 내 자리. 크기는 Core 의 RallyConfig 와 같다</summary>
+    static void TennisCourt(float cx, float cz)
+    {
+        const float HL = 8.5f, HW = 3.8f;
+        Slab(M("TennisApron", Palette.Hex(0x3A5F4A), 0.08f), cx, cz, 23, 11.4f, 0.025f);
+        Slab(M("TennisClay", Palette.Hex(0x96573F), 0.06f), cx, cz, HL * 2 + 0.3f, HW * 2 + 0.3f, 0.04f);
+        void Line(float x, float z, float w, float d) { var l = Cube(0xF1EFE6, cx + x, 0.056f, cz + z, w, 0.01f, d); l.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off; }
+        foreach (float s in new[] { -1f, 1f }) { Line(0, s * HW, HL * 2 + 0.07f, 0.07f); Line(s * HL, 0, 0.07f, HW * 2 + 0.07f); Line(s * 4.4f, 0, 0.06f, HW * 2); Line(s * HL - s * 0.15f, 0, 0.3f, 0.06f); }
+        Line(0, 0, 8.8f, 0.06f);
+        // 네트
+        foreach (float s in new[] { -1f, 1f }) Cyl(0x2A2F37, cx, 0.5f, cz + s * 4.25f, 0.05f, 1.0f, true);
+        var net = Cube(0xFFFFFF, cx, 0.46f, cz, 8.5f, 0.84f, 0.015f, false, 0, null, 90);
+        var nm = TexMat("TennisNet", texChain, null, new Vector2(8.5f / 0.3f, 0.84f / 0.3f), 0.5f, true); nm.SetColor("_BaseColor", new Color(1.5f, 1.5f, 1.5f)); net.GetComponent<Renderer>().sharedMaterial = nm;
+        Cube(0xF4F1E8, cx, 0.9f, cz, 0.05f, 0.08f, 8.5f); Cube(0xF4F1E8, cx, 0.47f, cz, 0.03f, 0.86f, 0.05f);
+        Block(cx, cz, 0.12f, 8.5f, 0.95f); Thin(root.GetChild(root.childCount - 1).gameObject);
+        // 낮은 철망 (동쪽은 열려 있다) · 벤치 · 조명
+        ChainRun(cx - 11.5f, cz - 5.7f, cx + 8.5f, cz - 5.7f, 1.5f); ChainRun(cx - 11.5f, cz + 5.7f, cx + 8.5f, cz + 5.7f, 1.5f); ChainRun(cx - 11.5f, cz - 5.7f, cx - 11.5f, cz + 5.7f, 1.5f);
+        Bench2(cx - 2.2f, cz - 5.0f, 0); Bench2(cx + 2.2f, cz - 5.0f, 0);
+        foreach (float s in new[] { -1f, 1f })
+        {
+            Cyl(0x2A2F37, cx + s * 5.2f, 2.9f, cz - 6.1f, 0.08f, 5.8f, true); Cube(0x2A2F37, cx + s * 5.2f, 5.85f, cz - 5.85f, 1.1f, 0.5f, 0.16f);
+            for (int i = 0; i < 2; i++) CubeM(Lit("FloodGlass", 0xFFF1D6, 0xFFE2B0, 4, 0.05f), cx + s * 5.2f - 0.26f + i * 0.52f, 5.85f, cz - 5.75f, 0.42f, 0.34f, 0.05f);
+        }
+        TierLight("Tennis Light", LightType.Spot, cx, 6.4f, cz - 6.2f, 0xFFE8C8, 20, 34, 0, Quaternion.LookRotation(P(cx, cz + 1, 0) - P(cx, cz - 6.2f, 6.4f)), 125, 70);
+        MarkBox(TownPlan.Kind.Path, cx, cz, 23, 11.4f);
+    }
+
     // ---------- 햇살 공원 ----------
     static void ParkArea()
     {
@@ -2285,6 +2315,7 @@ public static class BuildLife
         Trail(2.2f, -30, 3.6f, -31.6f, 7, -34.2f, 10.5f, -35.2f, 15.5f, -34.5f, 20, -34, 24);
         Trail(2.0f, -34.6f, 9.6f, -38, 6.9f, -43, 6.6f, -48.5f, 6.9f, -52.6f, 10.5f, -52.8f, 16, -50.2f, 20.3f);
         Trail(2.2f, -21.4f, -15.2f, -24, -16.2f, -26.2f, -18.2f);
+        Trail(2.2f, -21.4f, -31.4f, -25, -32.3f, -30.6f, -34.2f);   // 테니스장
         // 놀이터: 고운 모래빛 바닥 · 미끄럼틀 · 그네 · 시소 · 스프링 말
         var sand = Rounded(2.4f, -32, -25, -22.8f, -25, -22.8f, -17.6f, -32, -17.6f);
         Ground(Hex(0xC9955F, 0.1f), sand, 0.026f, 1, TownPlan.Kind.Path); Rim(Hex(0xE8A13C, 0.3f), sand, 0.22f, 0.14f);
@@ -2334,8 +2365,8 @@ public static class BuildLife
         // 나무: 가장자리는 빽빽하게, 안쪽은 듬성듬성 (길 · 벤치 · 연못 앞 이야기 자리는 비운다)
         int n = 0;
         foreach (var (x, z, s, st) in new[] {
-            (-54f, -27f, 1.3f, 0), (-50f, -24.5f, 1.15f, 0), (-45.5f, -27.5f, 1.25f, 0), (-41f, -24.8f, 1.1f, 2), (-37f, -28f, 1.3f, 0), (-33.8f, -29.5f, 1.1f, 0), (-54.2f, -20.5f, 1.2f, 0), (-50.5f, -18f, 1.0f, 2), (-54f, -13.5f, 1.25f, 0), (-50.4f, -9f, 1.1f, 0), (-54.2f, -5f, 1.2f, 0),
-            (-54.3f, 8.6f, 1.1f, 0), (-54.6f, 14f, 1.2f, 0), (-54.4f, 19.5f, 1.15f, 0), (-46f, 3f, 1.05f, 0), (-41.6f, 3.2f, 1.1f, 2), (-25.4f, 6.6f, 1.15f, 0), (-23.6f, 12.5f, 1.1f, 2), (-26.6f, 17f, 1.2f, 0), (-40.8f, 19.6f, 0.9f, 0), (-25f, -28.5f, 1.2f, 0), (-29.5f, -28f, 1.1f, 2), (-23f, -9.5f, 1.0f, 0), (-23.2f, -36f, 1.2f, 0), (-28.5f, -39f, 1.3f, 0), (-36f, -40f, 1.35f, 0), (-44f, -38f, 1.3f, 0), (-51f, -41f, 1.35f, 0), (-47.5f, -33f, 1.2f, 2), (-40f, -33.5f, 1.15f, 0), (-54f, -34f, 1.3f, 0) })
+            (-54f, -27f, 1.3f, 0), (-50f, -24.5f, 1.15f, 0), (-45.5f, -26.4f, 1.15f, 0), (-41f, -24.8f, 1.1f, 2), (-36.6f, -26.3f, 1.15f, 0), (-32.6f, -27.2f, 0.95f, 0), (-54.2f, -20.5f, 1.2f, 0), (-50.5f, -18f, 1.0f, 2), (-54f, -13.5f, 1.25f, 0), (-50.4f, -9f, 1.1f, 0), (-54.2f, -5f, 1.2f, 0),
+            (-54.3f, 8.6f, 1.1f, 0), (-54.6f, 14f, 1.2f, 0), (-54.4f, 19.5f, 1.15f, 0), (-46f, 3f, 1.05f, 0), (-41.6f, 3.2f, 1.1f, 2), (-25.4f, 6.6f, 1.15f, 0), (-23.6f, 12.5f, 1.1f, 2), (-26.6f, 17f, 1.2f, 0), (-40.8f, 19.6f, 0.9f, 0), (-25f, -28.5f, 1.2f, 0), (-29.5f, -28f, 1.1f, 2), (-23f, -9.5f, 1.0f, 0), (-23.2f, -36f, 1.2f, 0), (-28.5f, -39f, 1.3f, 0), (-35.2f, -43.4f, 1.3f, 0), (-43.4f, -43.6f, 1.25f, 0), (-51.4f, -43.2f, 1.3f, 0), (-47.4f, -43.9f, 1.1f, 2), (-39.2f, -44.2f, 1.1f, 2), (-55.6f, -33f, 1.3f, 0) })
             Tree2(x, z, s, n++, st);
         foreach (var (x, z, c) in new[] { (-23.4f, 4.6f, 0xE88FB0), (-28f, 0.4f, 0), (-33.4f, 5.9f, 0), (-38.4f, 9.2f, 0xF2C14E), (-33f, 17.6f, 0xE88FB0), (-49.6f, 9.4f, 0), (-47.8f, 0.2f, 0), (-26.8f, -13.6f, 0xF2C14E), (-33.4f, -18.6f, 0), (-23.4f, 19.2f, 0) }) Bush(x, z, 1.05f, n++, c);
         foreach (var (x, z) in new[] { (-28.2f, 10.8f), (-24.8f, 0.2f), (-39.6f, -19.8f), (-48.8f, -3.2f) }) for (int i = 0; i < 5; i++) { float a = i * 1.3f + x; Cube(new[] { 0xFFC93C, 0xF06A93, 0xFFF3E6 }[i % 3], x + Mathf.Cos(a) * 0.5f, 0.28f, z + Mathf.Sin(a) * 0.4f, 0.14f, 0.14f, 0.14f, false, 0, null, i * 30); Cube(0x3B7D3A, x + Mathf.Cos(a) * 0.5f, 0.12f, z + Mathf.Sin(a) * 0.4f, 0.04f, 0.24f, 0.04f); }
